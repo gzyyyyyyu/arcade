@@ -3,7 +3,7 @@
  * 开局读存档算驻守台、基地加成、能造的塔（不花木材）；结算按星数给金币木材（奖励表 content/tdreward.ts），每天有上限（超了只记星数、不给资源），
  * 首次拿到星的奖励另算、不计入上限。纯函数，不改入参。
  */
-import { BUILDINGS, HQ_LEVELS, TD_BONUS_PER_STAR, TD_CAP_RUNS, TD_RUN_REWARD, TD_STAR_PCT } from '../content/index.ts';
+import { BUILDINGS, TD_BONUS_PER_STAR, TD_HQ_TOP, TD_CAP_RUNS, TD_RUN_REWARD, TD_STAR_PCT } from '../content/index.ts';
 import { TD2_CHAPTER_SIZE, TD2_LEVELS, TD2_LEVEL_BY_ID } from '../content/tdmaps.ts';
 import { branchOptions } from '../content/branches.ts';
 import { TD_CHALLENGE_BY_ID, vetLevel } from '../content/tdchallenge.ts';
@@ -23,7 +23,7 @@ import type { Placed, Profile, Res, Result } from './types.ts';
 const ok = <T>(value: T): Result<T> => ({ ok: true, value });
 const err = <T>(error: string): Result<T> => ({ ok: false, error });
 
-const runAt = (hq: number): Res => TD_RUN_REWARD[Math.max(1, Math.min(HQ_LEVELS.length, hq)) - 1]!;
+const runAt = (hq: number): Res => TD_RUN_REWARD[Math.max(1, Math.min(TD_HQ_TOP, hq)) - 1]!;
 
 /** 每天守岛收入上限：当前主寨等级 3★ 一局 × TD_CAP_RUNS */
 export function tdDailyCap(p: Profile): Res {
@@ -452,7 +452,7 @@ export type TdGrowth = 'zero' | 'suggest' | 'max';
  */
 export function tdGrowthProfile(level: Pick<TdLevel, 'hq'>, growth: TdGrowth, hero?: 'nav'): Profile {
   const p0 = newProfile();
-  const hq = growth === 'max' ? HQ_LEVELS.length : Math.max(1, Math.min(HQ_LEVELS.length, level.hq));
+  const hq = growth === 'max' ? TD_HQ_TOP : Math.max(1, Math.min(TD_HQ_TOP, level.hq));
   // 新档自带的防御塔也去掉：每种塔只留下面按档位摆的那一座
   const buildings = p0.base.buildings.filter((b) => !(TD_TOWER_KINDS as readonly string[]).includes(b.kind)).map((b) => (b.kind === 'hq' ? { ...b, level: hq } : b));
   let nextId = p0.base.nextId;

@@ -119,9 +119,9 @@ const CROP: Partial<Record<BuildingKind, [number, number, number, number]>> = {
 };
 
 /** 等级分三代（1–2 木、3–5 石、6–8 玄武岩），rank = 这一代里的第几级（1–2 级 1–2，3–5 级 1–3，6–8 级 1–3）。地坪垫和名次钉都按它画 */
-function levelBand(level: number): { tier: 0 | 1 | 2; rank: number } {
-  const tier = level <= 2 ? 0 : level <= 5 ? 1 : 2;
-  return { tier, rank: level - [1, 3, 6][tier]! + 1 };
+function levelBand(level: number): { tier: 0 | 1 | 2 | 3; rank: number } {
+  const tier = level <= 2 ? 0 : level <= 5 ? 1 : level <= 8 ? 2 : 3;
+  return { tier, rank: level - [1, 3, 6, 9][tier]! + 1 };
 }
 
 /**
@@ -140,9 +140,11 @@ const FOOT: Partial<Record<BuildingKind, Pt>> = {
 };
 
 /** 细圆塔脚下的圆地坪：tier 0/1/2 = 1–2 级压实沙土 / 3–5 级切石（厚 4）/ 6–8 级玄武岩石座（厚 7，带一道箍） */
-function plinth(r: number, tier: 0 | 1 | 2): string {
+function plinth(r: number, tier: 0 | 1 | 2 | 3): string {
   if (tier === 0) return ell(0, 1, r, r / 2, C.sandD!, { sw: 0, op: 0.55 });
-  return cyl(0, 0, r, 0, tier === 1 ? 4 : 7, mat(tier === 1 ? C.stone! : C.wallDark!, 'stone'), tier === 2 ? 1 : 0, 1.6);
+  const o = cyl(0, 0, r, 0, tier === 1 ? 4 : 7, mat(tier === 1 ? C.stone! : C.wallDark!, 'stone'), tier >= 2 ? 1 : 0, 1.6);
+  // 9–10 级：玄武岩垫上沿一圈金边
+  return tier === 3 ? o + ell(0, -7, r, r / 2, 'none', { stroke: C.gold!, sw: 2 }) : o;
 }
 
 /**
@@ -163,8 +165,9 @@ export function rankPegSpots(kind: BuildingKind, level: number): Pt[] {
 }
 /** 底座的半边长（格，已乘整体放大倍数）：钉子不能离它太远（测试用） */
 export const baseHalf = (kind: BuildingKind): number => (BUILDING_SIZE[kind] / 2) * (SCALE[kind] ?? 1);
-function rankPegs(spots: Pt[]): string {
-  const m = mat(C.copperD!, 'iron');
+function rankPegs(spots: Pt[], gold = false): string {
+  // 9–10 级的钉换成金的：这一代只有 1、2 颗，不会满岛亮点
+  const m = mat(gold ? C.gold! : C.copperD!, 'iron');
   let o = '';
   for (const [x, y] of spots) {
     o += rect(x - 4.5, y - 6, 9, 6, m.l, { sw: 1.2, stroke: OUT }) + poly([[x - 4.5, y - 6], [x, y - 8.5], [x + 4.5, y - 6], [x, y - 3.5]], m.t, { sw: 1.2, stroke: OUT });
@@ -183,7 +186,7 @@ function shell(kind: BuildingKind, body: string, level: number, shadowK = 1): Ar
   const band = levelBand(level);
   const pl = PLINTH[kind];
   const base = deco || pl === undefined ? '' : plinth(pl, band.tier);
-  const pegs = deco ? '' : rankPegs(rankPegSpots(kind, level));
+  const pegs = deco ? '' : rankPegs(rankPegSpots(kind, level), band.tier === 3);
   const scaled = SCALE[kind] ? `<g transform="scale(${SCALE[kind]})">${body}</g>` : body;
   // 光从左上来：一层偏向右下的长投影 + 脚下一圈更深更紧的接触阴影，建筑才像落在地上
   const bodyAll = shadow(size * 28, size * 14.5, size * 5, size * 2.8, 0.26 + (shadowK - 1) * 0.1) + shadow(size * 24, size * 12, size * 1, size * 1.2, 0.4 + (shadowK - 1) * 0.1) + base + scaled + pegs;
@@ -275,12 +278,14 @@ function hqGeom(lv: number): HqGeom {
   const roof = 38 + (lv - 7) * 6;
   return { top, roof, pole: [0, 0, top + 5 + roof, 36 + lv * 3], chim: [-0.95, 0.1, 66, 100] };
 }
-/** 主寨大旗：1–2 级红色小三角布标，3–4 级红底骷髅，5–6 级黑底大骷髅，7–8 级红底金边主帅旗；旗布帧（hqFlagFrames）和静态画用同一份 */
+/** 主寨大旗：1–2 级红色小三角布标，3–4 级红底骷髅，5–6 级黑底大骷髅，7–8 级红底金边主帅旗，9–10 级深蓝海王旗；旗布帧（hqFlagFrames）和静态画用同一份 */
 function hqFlagLook(lv: number): { fw: number; fh: number; color: string; skull: boolean; trim?: string } {
   if (lv <= 2) return { fw: 18 + lv * 2, fh: 11 + lv, color: C.red!, skull: false };
   if (lv <= 4) return { fw: 28 + (lv - 3) * 3, fh: 18 + (lv - 3) * 2, color: C.red!, skull: true };
   if (lv <= 6) return { fw: 36 + (lv - 5) * 4, fh: 23 + (lv - 5) * 2, color: C.black!, skull: true };
-  return { fw: 42 + (lv - 7) * 4, fh: 26 + (lv - 7) * 2, color: C.red!, skull: true, trim: C.gold! };
+  if (lv <= 8) return { fw: 42 + (lv - 7) * 4, fh: 26 + (lv - 7) * 2, color: C.red!, skull: true, trim: C.gold! };
+  // 9–10 级海王旗：深海蓝底、金边金骷髅位，尺寸同 8 级（旗杆不加高，画布不变）
+  return { fw: 46, fh: 28, color: '#1f3a68', skull: true, trim: C.gold! };
 }
 
 /**
@@ -330,7 +335,9 @@ function gateR(x: number, z: number, hw: number, hh: number, plank: string): str
   return poly(archR(0, hw, x, z, z + hh, hw * 22), DARK, { sw: 2 }) + poly(archR(0, hw * 0.8, x + 0.01, z, z + hh - 1, hw * 18), plank, { sw: 1.4 });
 }
 
-function hq(lv: number, noFlag = false): string {
+function hq(level: number, noFlag = false): string {
+  // 9、10 级沿用 8 级的楼（画布高度不变），另加金顶角楼、金冠和海王旗
+  const lv = Math.min(level, 8);
   const g = hqGeom(lv);
   const { top, roof } = g;
   let o = '';
@@ -395,7 +402,7 @@ function hq(lv: number, noFlag = false): string {
     const basalt = mat(C.wallDark!, 'stone');
     o += box(-1.95, -1.95, 1.95, 1.95, 0, 18, mat(C.wallDarkD!, 'stone'), 'brick');
     o += box(-1.75, -1.75, 1.75, 1.75, 18, 32, basalt, 'brick');
-    if (lv === 8) for (const [x, y] of [[-1.95, 1.95], [1.95, -1.95], [1.95, 1.95]] as const) o += line(P(x, y, 3), P(x, y, 18), C.copper!, 3.4);
+    if (lv === 8) for (const [x, y] of [[-1.95, 1.95], [1.95, -1.95], [1.95, 1.95]] as const) o += line(P(x, y, 3), P(x, y, 18), level >= 9 ? C.gold! : C.copper!, 3.4);
     o += box(-1.4, -1.4, 1.4, 1.4, 32, 66, mat(C.wallMid!, 'stone'), 'brick');
     o += merlons(-1.4, -1.4, 1.4, 1.4, 66, 10, 3, mat(C.wallMid!, 'stone'), true);
     o += gate(1.75, 18, 0.42, 20, C.ironD!);
@@ -403,13 +410,23 @@ function hq(lv: number, noFlag = false): string {
     o += chimney0();
     o += cyl(0, 0, 36, 66, top, mat(C.wallDarkL!, 'stone'), 3);
     o += win(Lq(-0.22, 0.22, 0.62, top - 30, top - 16)) + win(Rq(0.62, -0.22, 0.22, top - 30, top - 16), darken(GLOW, 0.2));
-    o += cyl(0, 0, 40, top, top + 6, mat(lv === 8 ? C.copper! : C.wallDarkD!, 'stone'), 0, 1.6);
+    o += cyl(0, 0, 40, top, top + 6, mat(level >= 10 ? C.gold! : lv === 8 ? C.copper! : C.wallDarkD!, 'stone'), 0, 1.6);
     o += cone(0, 0, 38, top + 5, roof, mat(C.roofSlate!, 'stone'), 4);
     const apex = P(0, 0, top + 5 + roof);
     o += ell(apex[0], apex[1], 5, 3.2, lv === 7 ? C.copperL! : C.gold!, { sw: 1.2 });
     o += merlons(-1.4, -1.4, 1.4, 1.4, 66, 10, 3, mat(C.wallMid!, 'stone'), false);
+    if (level >= 9) {
+      // 左右两角各一座玄武岩角楼，金尖顶；10 级角楼加高、尖顶拔高、腰上一圈金箍
+      const tall = level >= 10 ? 62 : 44;
+      for (const [x, y] of [[-1.72, 1.72], [1.72, -1.72]] as const) {
+        o += cyl(x, y, 20, 0, tall, basalt, 2);
+        if (level >= 10) o += cyl(x, y, 21, tall - 22, tall - 18, mat(C.gold!, 'stone'), 0, 1.4);
+        o += cyl(x, y, 23, tall, tall + 6, mat(C.wallDarkD!, 'stone'), 0, 1.6);
+        o += cone(x, y, 22, tall + 6, level >= 10 ? 28 : 16, mat(C.gold!, 'stone'), 3);
+      }
+    }
   }
-  const fl = hqFlagLook(lv);
+  const fl = hqFlagLook(level);
   const [px, py, pz, ph] = g.pole;
   o += noFlag ? poleOnly(px, py, pz, ph) : flag(px, py, pz, ph, fl.fw, fl.fh, fl.color, fl.skull, fl.trim);
   return o;
@@ -1966,13 +1983,13 @@ const DRAW: Record<BuildingKind, (lv: number) => string> = {
 
 const cache = new Map<string, ArtPiece>();
 export function buildingArt(kind: BuildingKind, level: number): ArtPiece {
-  const lv = isDecoKind(kind) || kind === 'treasure' ? 1 : Math.max(1, Math.min(8, Math.floor(level)));
+  const lv = isDecoKind(kind) || kind === 'treasure' ? 1 : artLv(level);
   const key = `${kind}.${lv}`;
   if (kind === 'kraken') return krakenArt('idle', lv);
   if (kind === 'wall') return wallArt(lv, 0);
   let p = cache.get(key);
   if (!p) {
-    const base = shell(kind, DRAW[kind](lv), lv, kind === 'hq' ? 1.2 : 1);
+    const base = shell(kind, DRAW[kind](kind === 'hq' ? lv : Math.min(lv, 8)), lv, kind === 'hq' ? 1.2 : 1);
     p = { ...base, key: `b.${key}` };
     cache.set(key, p);
   }
@@ -1981,20 +1998,22 @@ export function buildingArt(kind: BuildingKind, level: number): ArtPiece {
 
 // ================================================================= 给场景动画准备的素材
 
+/** 楼本身画到 8 级；9、10 级在 shell 里换地坪金边和金钉（主寨另加角楼和海王旗），见 levelBand */
 const clampLv = (level: number): number => Math.max(1, Math.min(8, Math.floor(level)));
+const artLv = (level: number): number => Math.max(1, Math.min(10, Math.floor(level)));
 
 /** 会转的塔（加农炮、火枪塔、臼炮、喷火塔、鱼叉炮、火箭塔） */
 type TurretB = 'cannon' | 'gunTower' | 'mortar' | 'flame' | 'harpoon' | 'rocket' | 'shock' | 'sniper';
 const tbCache = new Map<string, ArtPiece>();
 /** 炮台底座：同 buildingArt 的尺寸、锚点，只是不画会转的部分（炮管等在 turrets.ts 按方向另画，场景叠在 TURRET_PIVOT 上） */
 export function turretBaseArt(kind: TurretB, level: number): ArtPiece {
-  const lv = clampLv(level);
+  const lv = artLv(level);
   const key = `${kind}.${lv}`;
   let p = tbCache.get(key);
   if (!p) {
     NOGUN = true;
     try {
-      p = { ...shell(kind, DRAW[kind](lv), lv), key: `b.${kind}.${lv}.ng` };
+      p = { ...shell(kind, DRAW[kind](Math.min(lv, 8)), lv), key: `b.${kind}.${lv}.ng` };
     } finally {
       NOGUN = false;
     }
@@ -2083,7 +2102,7 @@ export function decoFrames(kind: DecoAnimKind): ArtPiece[] {
 const nfCache = new Map<number, ArtPiece>();
 /** 主寨不画旗布的版本（旗杆保留），尺寸、锚点同 buildingArt('hq', level)；旗布由 hqFlagFrames 在 HQ_FLAG_AT 处叠上 */
 export function hqNoFlagArt(level: number): ArtPiece {
-  const lv = clampLv(level);
+  const lv = artLv(level);
   let p = nfCache.get(lv);
   if (!p) {
     p = { ...shell('hq', hq(lv, true), lv, 1.2), key: `b.hqnf.${lv}` };
@@ -2103,7 +2122,7 @@ export function HQ_FLAG_AT(level: number): { dx: number; dy: number } {
 const flCache = new Map<number, ArtPiece[]>();
 /** 主寨旗布 3 帧（只含旗布，波浪相位不同）；锚点是旗杆挂点（旗布左上角），和 HQ_FLAG_AT 对上 */
 export function hqFlagFrames(level: number): ArtPiece[] {
-  const lv = clampLv(level);
+  const lv = artLv(level);
   let r = flCache.get(lv);
   if (r) return r;
   const { fw, fh, color, skull: withSkull, trim: edge } = hqFlagLook(lv);

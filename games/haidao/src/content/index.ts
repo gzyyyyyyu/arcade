@@ -7,7 +7,7 @@ export { RANKS, RANK_HQ } from './rank.ts';
 export { LEAGUES, type League } from './league.ts';
 export { CAMPAIGN } from './campaign.ts';
 export { INCOME_PCT, REPLAY_PCT, income } from './income.ts';
-export { TD_BONUS_PER_STAR, TD_CAP_RUNS, TD_RUN_RAIDS, TD_RUN_REWARD, TD_STAR_PCT } from './tdreward.ts';
+export { TD_BONUS_PER_STAR, TD_CAP_RUNS, TD_HQ_TOP, TD_RUN_RAIDS, TD_RUN_REWARD, TD_STAR_PCT } from './tdreward.ts';
 export { BRANCHES, BRANCH_BY_ID, BRANCH_LEVEL, branchOptions } from './branches.ts';
 export * from './tdunits.ts';
 export * from './escortmaps.ts';

@@ -1,6 +1,5 @@
 import type { Res } from '../core/types.ts';
 import { CAMPAIGN } from './campaign.ts';
-import { HQ_LEVELS } from './hq.ts';
 import { INCOME_PCT, REPLAY_PCT } from './income.ts';
 
 /**
@@ -26,5 +25,8 @@ function runReward(hq: number): Res {
   return { gold: f('gold'), wood: f('wood') };
 }
 
+/** 守岛的奖励和养成档按主寨最高算到几级：主寨 9、10 级（0.60.0）没跟着改守岛，9 级起按 8 级算 */
+export const TD_HQ_TOP = 8;
+
 /** 主寨 1–8 级（下标 0–7）守岛 3★ 一局的金币木材 */
-export const TD_RUN_REWARD: readonly Res[] = Array.from({ length: HQ_LEVELS.length }, (_, i) => runReward(i + 1));
+export const TD_RUN_REWARD: readonly Res[] = Array.from({ length: TD_HQ_TOP }, (_, i) => runReward(i + 1));

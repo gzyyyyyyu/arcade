@@ -33,8 +33,8 @@ export const FX_FRAME_KINDS = ['hit', 'boom', 'collapse', 'slash', 'muzzle'] as 
 export const TROOP_SKINS = ['gold', 'shadow', 'royal'] as const;
 export const FX_KINDS = ['ball', 'bullet', 'shell', 'flame', 'boom', 'smoke', 'spark', 'rubble', 'flare', 'heal', 'rocket', 'harpoon', 'tar', 'tentacle', 'fog', 'levelup', 'coins', 'grenade', 'stars', 'shock', 'snipe'] as const;
 export const ICON_KINDS = ['gold', 'wood', 'star', 'starEmpty', 'energy', 'hammer', 'sword', 'shield', 'ship', 'map', 'home', 'skull', 'barrage', 'flare', 'medkit', 'bounty', 'trophy', 'shieldOn', 'replay', 'revenge', 'treasure', 'ingot'] as const;
-/** 建筑外观的最大等级（更高的等级沿用这一级的样子） */
-export const ART_MAX_LEVEL = 8;
+/** 建筑外观的最大等级：楼画到 8 级，9、10 级换金边地坪、金钉，主寨加角楼和海王旗 */
+export const ART_MAX_LEVEL = 10;
 
 
 /** 某一级的全部建筑外观（含这一级的城墙各邻接、海怪拍打姿态）：主寨升到这一级、或第一次出现时按需烘焙（默认开局只带 1 级的城墙和海怪拍打） */
@@ -52,7 +52,7 @@ export function levelArt(level: number): ArtPiece[] {
 /**
  * 烘成纹理的通用素材。为了控制纹理内存（全部 2 倍烘焙 ≤ 60 MB），默认只带建筑 1–2 级（城墙只 1 级）和兵种动画帧；
  * 更高等级用 `levelArt(n)` 按需补烘焙，皮肤帧用 `troopFrames(kind, anim, skin)` 按需补烘焙。海图的岛、纪念章只进 DOM（ui.ts 的 img），不烘。
- * opts.maxLevel：带到第几级（默认 2，最多 8）；
+ * opts.maxLevel：带到第几级（默认 2，最多 ART_MAX_LEVEL）；
  * opts.troops = false：不带兵的动作帧（开局用，兵帧见 troopArt3）。
  */
 export function allArt(opts: { maxLevel?: number; troops?: boolean } = {}): ArtPiece[] {

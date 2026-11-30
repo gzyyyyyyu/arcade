@@ -4,7 +4,7 @@ import {
   RULES_VERSION, canLand, createBattle, hqLevel, islandExt, move, newProfile, produce, research, researchCost, setBoat, totalStars, upgrade, upgradeCost,
 } from '../src/core/index.ts';
 import type { BuildingKind, Profile } from '../src/core/index.ts';
-import { TD_RUN_REWARD } from '../src/content/tdreward.ts';
+import { TD_HQ_TOP, TD_RUN_REWARD } from '../src/content/tdreward.ts';
 import { maxCapacity, validateBase } from '../src/core/validate.ts';
 
 function rich(p: Profile): Profile {
@@ -16,23 +16,23 @@ function val<T>(r: { ok: true; value: T } | { ok: false; error: string }): T {
 }
 
 describe('内容表', () => {
-  it('32 种建筑（含守岛六章的纪念装饰）、1–8 级；装饰和宝藏箱 1 级', () => {
+  it('32 种建筑（含守岛六章的纪念装饰）、1–10 级；装饰和宝藏箱 1 级', () => {
     expect(Object.keys(BUILDINGS)).toHaveLength(32);
     for (const [k, d] of Object.entries(BUILDINGS)) {
       expect(d.levels.length, k).toBe(d.maxLevel);
-      expect(d.maxLevel).toBe(d.category === 'deco' || k === 'treasure' ? 1 : 8);
+      expect(d.maxLevel).toBe(d.category === 'deco' || k === 'treasure' ? 1 : 10);
     }
   });
   it('主寨等级表：要求星数和能量递增', () => {
-    expect(HQ_LEVELS.map((h) => h.needStars)).toEqual([0, 3, 7, 11, 16, 21, 27, 36]);
+    expect(HQ_LEVELS.map((h) => h.needStars)).toEqual([0, 3, 7, 11, 16, 21, 27, 36, 48, 60]);
     for (let i = 1; i < HQ_LEVELS.length; i++) expect(HQ_LEVELS[i]!.energy).toBeGreaterThanOrEqual(HQ_LEVELS[i - 1]!.energy);
   });
-  it('战役 30 关，主寨等级不降、最终到 8；每 5 关一个首领', () => {
-    expect(CAMPAIGN).toHaveLength(30);
-    expect(CAMPAIGN.filter((l) => l.boss).map((l) => l.id)).toEqual(['c05', 'c10', 'c15', 'c20', 'c25', 'c30']);
+  it('战役 36 关，主寨等级不降、最终到 10；每 5 关一个首领', () => {
+    expect(CAMPAIGN).toHaveLength(36);
+    expect(CAMPAIGN.filter((l) => l.boss).map((l) => l.id)).toEqual(['c05', 'c10', 'c15', 'c20', 'c25', 'c30', 'c35']);
     for (const l of CAMPAIGN.filter((q) => q.boss)) expect(l.bossName && l.mechanic).toBeTruthy();
     for (let i = 1; i < CAMPAIGN.length; i++) expect(CAMPAIGN[i]!.hq).toBeGreaterThanOrEqual(CAMPAIGN[i - 1]!.hq);
-    expect(CAMPAIGN[29]!.hq).toBe(8);
+    expect(CAMPAIGN[35]!.hq).toBe(10);
   });
   it('每关布局合法：不越界、不重叠、有主寨、建筑等级不超过主寨、数量不超过名额', () => {
     for (const lv of CAMPAIGN) {
@@ -73,8 +73,8 @@ describe('内容表', () => {
 describe('研究价', () => {
   it('老存档研究到 N 级：改价只影响下一次花费，已研究的不退不补，资源不出负数', () => {
     const base = newProfile();
-    const armory = { id: 90, kind: 'armory' as const, level: 8, x: 0, y: 0 };
-    const hq = { ...base.base.buildings.find((b) => b.kind === 'hq')!, level: 8 };
+    const armory = { id: 90, kind: 'armory' as const, level: 10, x: 0, y: 0 };
+    const hq = { ...base.base.buildings.find((b) => b.kind === 'hq')!, level: 10 };
     const old: Profile = {
       ...base,
       base: { ...base.base, buildings: [...base.base.buildings.filter((b) => b.kind !== 'hq'), hq, armory], nextId: 91 },
@@ -83,9 +83,9 @@ describe('研究价', () => {
     };
     const snap = JSON.stringify(old);
     // 公式只看「当前级」，不看存档里是怎么花到这一级的
-    for (let c = 1; c < 8; c++) {
+    for (let c = 1; c < 10; c++) {
       const cost = researchCost('sailor', c);
-      expect(cost).toEqual({ gold: 100 * c * c, wood: 80 * c * c });
+      expect(cost).toEqual({ gold: 70 * c * c, wood: 130 * c * c });
       expect(cost.gold).toBeGreaterThan(0);
     }
     const r = val(research(old, 'sailor'));
@@ -143,7 +143,7 @@ describe('基地', () => {
     const r = val(upgrade(q, 1));
     expect(hqLevel(r)).toBe(2);
     expect(val(upgrade(r, 4)).base.buildings.find((b) => b.id === 4)!.level).toBe(2);
-    expect(upgradeCost('cannon', 8)).toBeNull();
+    expect(upgradeCost('cannon', 10)).toBeNull();
     expect(upgradeCost('cannon', 1)).toEqual(BUILDINGS.cannon.levels[1]!.cost);
     expect(upgrade({ ...q, res: { gold: 1, wood: 0 } }, 1)).toEqual({ ok: false, error: 'no_gold' });
   });
@@ -170,8 +170,8 @@ describe('基地', () => {
     let p = { ...newProfile(), res: { gold: 0, wood: 0 } };
     p = produce(p, 3600);
     expect(p.base.buildings.find((b) => b.id === 2)!.stored).toBeCloseTo(BUILDINGS.goldmine.levels[0]!.rate!, 5);
-    expect(BUILDINGS.goldmine.levels.map((l) => l.rate)).toEqual([255, 340, 442, 561, 714, 884, 1088, 1326]);
-    expect(BUILDINGS.sawmill.levels.map((l) => l.rate)).toEqual([156, 208, 273, 351, 442, 546, 676, 832]);
+    expect(BUILDINGS.goldmine.levels.map((l) => l.rate)).toEqual([255, 340, 442, 561, 714, 884, 1088, 1326, 1530, 1768]);
+    expect(BUILDINGS.sawmill.levels.map((l) => l.rate)).toEqual([156, 208, 273, 351, 442, 546, 676, 832, 988, 1144]);
     p = produce(p, 3600 * 100);
     const cap = BUILDINGS.goldmine.levels[0]!.cap!;
     expect(p.base.buildings.find((b) => b.id === 2)!.stored).toBe(cap);
@@ -244,7 +244,8 @@ describe('仓库上限：每个主寨等级建满后装得下这一级要花的�
     for (let hq = 1; hq <= HQ_LEVELS.length; hq++) {
       const cap = maxCapacity(hq);
       const top = priciest(hq);
-      const run = TD_RUN_REWARD[hq - 1]!;
+      // 守岛奖励按主寨最高 TD_HQ_TOP 级算（9、10 级同 8 级）
+      const run = TD_RUN_REWARD[Math.min(hq, TD_HQ_TOP) - 1]!;
       for (const k of ['gold', 'wood'] as const) {
         expect(cap[k], `主寨 ${hq} ${k}`).toBeGreaterThanOrEqual(Math.ceil(top[k] * 1.25));
         expect(cap[k], `主寨 ${hq} ${k}`).toBeGreaterThanOrEqual(2 * run[k]);
@@ -258,7 +259,7 @@ describe('仓库上限：每个主寨等级建满后装得下这一级要花的�
       const caps = BUILDINGS[k].levels.map((l) => l.cap!);
       const old = k === 'hq' ? OLD_HQ : OLD;
       caps.forEach((c, i) => {
-        expect(c).toBeGreaterThanOrEqual(old[i]!);
+        expect(c).toBeGreaterThanOrEqual(old[i] ?? 0);
         if (i > 0) expect(c).toBeGreaterThan(caps[i - 1]!);
       });
     }
@@ -271,7 +272,7 @@ describe('岛按主寨等级扩圈（HQ_LEVELS.ext）', () => {
     const p = rich(newProfile());
     return { ...p, base: { ...p.base, buildings: p.base.buildings.map((b) => (b.kind === 'hq' ? { ...b, level: lv } : b)) } };
   };
-  it('主寨 8 级满名额折成占地不超过岛的七成，扩圈只往外加、中心不动', () => {
+  it('各级主寨满名额折成占地不超过岛的七成，扩圈只往外加、中心不动', () => {
     for (const h of HQ_LEVELS) {
       const side = 22 + 2 * h.ext;
       let area = 0;

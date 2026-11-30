@@ -12,13 +12,15 @@ const FLEET: Record<number, TroopKind[]> = {
   6: ['brute', 'brute', 'captain', 'gunner', 'gunner', 'bomber'],
   7: ['brute', 'brute', 'captain', 'harpooner', 'sailor', 'bomber'],
   8: ['brute', 'brute', 'captain', 'cannoneer', 'medic', 'sailor', 'bomber'],
+  9: ['brute', 'brute', 'captain', 'cannoneer', 'medic', 'sailor', 'bomber'],
+  10: ['brute', 'brute', 'captain', 'cannoneer', 'medic', 'sailor', 'bomber', 'gunner'],
 };
 /** 该主寨等级的典型船队编成 */
 export function fleetFor(hq: number): TroopKind[] {
   return FLEET[hq] ?? FLEET[1] ?? [];
 }
 
-const RESEARCH = [1, 1, 1, 2, 3, 4, 5, 6];
+const RESEARCH = [1, 1, 1, 2, 3, 4, 5, 6, 7, 8];
 
 export function sampleProfile(hq: number): Profile {
   const p = newProfile();

@@ -4,7 +4,8 @@ import { hqLevel, totalStars } from './base.ts';
 import type { Profile, Res } from './types.ts';
 
 export interface UnlockItem {
-  type: 'troop' | 'building' | 'skill';
+  /** perk：不是新东西、是看得见的加量（kind 'ext' 岛扩一圈、'boat' 船坞多一条船），从内容表推出来 */
+  type: 'troop' | 'building' | 'skill' | 'perk';
   kind: string;
   name: string;
 }
@@ -18,6 +19,9 @@ export function unlocksAt(hq: number): UnlockItem[] {
   }
   for (const [kind, d] of Object.entries(TROOPS)) if (d.unlockHq === hq) out.push({ type: 'troop', kind, name: d.name });
   for (const [kind, d] of Object.entries(SKILLS)) if (d.unlockHq === hq) out.push({ type: 'skill', kind, name: d.name });
+  const boats = (lv: number): number => BUILDINGS.dock.levels[lv - 1]?.boats ?? 0;
+  if (BUILDINGS.dock.unlockHq < hq && boats(hq) > boats(hq - 1)) out.push({ type: 'perk', kind: 'boat', name: `第 ${boats(hq)} 条船` });
+  if ((HQ_LEVELS[hq - 1]?.ext ?? 0) > (HQ_LEVELS[hq - 2]?.ext ?? 0)) out.push({ type: 'perk', kind: 'ext', name: '岛扩一圈' });
   return out;
 }
 

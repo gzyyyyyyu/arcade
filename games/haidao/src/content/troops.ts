@@ -3,7 +3,7 @@ import type { SkillDef, TroopDef, TroopLevel } from './defs.ts';
 
 function lv(base: Omit<TroopLevel, 'hp' | 'dmg'> & { hp: number; dmg: number }, hpPct: number, dmgPct: number): TroopLevel[] {
   const out: TroopLevel[] = [];
-  for (let l = 1; l <= 8; l++) {
+  for (let l = 1; l <= 10; l++) {
     out.push({
       ...base,
       hp: Math.floor((base.hp * (100 + hpPct * (l - 1))) / 100),
@@ -108,7 +108,7 @@ export const TROOPS: Record<TroopKind, TroopDef> = {
 export const TROOP_KINDS = Object.keys(TROOPS) as TroopKind[];
 
 function skillLevels(f: (l: number) => { energy: number; dmg?: number; radius: number; heal?: number; duration?: number }) {
-  return [1, 2, 3, 4, 5, 6, 7, 8].map(f);
+  return [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(f);
 }
 
 export const SKILLS: Record<SkillKind, SkillDef> = {
