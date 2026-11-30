@@ -1356,7 +1356,7 @@ body::before {
    按钮本身不小于 44×44 屏幕像素（--hit 已按舞台缩放换算），相邻的缝 8 屏幕像素 */
 .stage.tall .hud > .pill { padding: 0 var(--s-2); min-width: var(--hit); min-height: var(--hit); }
 /* 按钮放大到 44 以后，SE 上好友房再加"叫朋友来"还是排不下：这时把"第几手"藏起来，让出位置 */
-.stage.tall .hud.inviting .hand-no { display: none; }
+.stage.tall .hud.inviting .hand-info { display: none; }
 /* 加注面板展开时盖住这一排：一排收起来，kit 的"互动""聊天"按钮挂在 body 上，要单独收。
    类由 actions.ts 切在 body 上，不写 body:has(...)：iOS Safari 上它让每次 DOM 变动都整页重算样式 */
 body.texas-raising-tall .stage.tall .hud,
@@ -1367,6 +1367,13 @@ body.texas-raising-tall .atf-btn { visibility: hidden; }
 /* 竖屏我凑成的牌（"一对 10"）：放名牌右边。底牌左上方挨着左下那家名牌下的动作签 */
 .stage.tall .seat.me .hand { left: 76px; top: 22px; transform: none; }
 .stage.tall .where { display: none; }
+/* 竖屏顶栏放不下盲注、第几级（.where 藏了）：抄一份写在"第几手"下面（dom.ts copyWhereShort），两行叠着不占这一排的宽（补筹码、歇一手都在时也放得下）；
+   别的布局里 .hand-info 不占位，"第几手"照旧是这一排的一项 */
+.hand-info { display: contents; }
+.where-short { display: none; }
+.stage.tall .hud .hand-info { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; margin-right: auto; min-width: 0; }
+.stage.tall .hud .hand-info .hand-no { margin-right: 0; }
+.stage.tall .hud .where-short:not(:empty) { display: block; max-width: 100%; font-size: var(--fs-1); line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* 竖屏桌心窄，下注筹码会压到水印上：不画水印 */
 .stage.tall .felt-mark { display: none; }
 /* 底下的拇指区：三个主按钮铺满一行，快捷下注、赔率在上面，和主按钮之间多留一截，别误触 */

@@ -313,8 +313,9 @@ export class Lobby {
     this.dailyTourBtn.dataset.act = 'daily-tour';
     this.dailyTourBtn.title = '每天一场 6 人极速赛，牌堆和对手每天固定；每天第一场记分上榜';
     plays.title = `${PF_HANDS} 手、每人 ${PF_STACK_BB} 个大盲，只点全下或弃牌；今日全下每天同一副牌、记一次分上榜`;
-    // 锦标赛的赛制：挨着锦标赛的说明
+    // 锦标赛的赛制：挨着锦标赛的说明；行头写"锦标赛"，不然这排和上面的"今日锦标赛"等按钮分不清是给谁选的
     const fmts = (this.fmtRow = el('div', 'tour-fmts', panel));
+    el('span', 'label', fmts, '锦标赛');
     for (const f of FORMATS) this.fmtBtns.set(f, button(fmts, 'size tfmt', FORMAT_LABEL[f], () => this.pickFormat(f)));
     this.tourNote = el('div', 'tour-note', fmts, tourRule(this.tourFmt, false));
 

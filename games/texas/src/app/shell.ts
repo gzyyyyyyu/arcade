@@ -14,7 +14,7 @@ import { TP_OFF, takeProfitLabel } from '../core/takeprofit.ts';
 import { DEFAULT_PREFS, resetSettings, savePrefs } from '../store.ts';
 import { ActionBar } from '../view/actions.ts';
 import { AchToasts, achPanel } from '../view/ach.ts';
-import { el, setText, setWhere, toggle } from '../view/dom.ts';
+import { copyWhereShort, el, setText, setWhere, toggle } from '../view/dom.ts';
 import { Lobby } from '../view/lobby.ts';
 import { Reads } from '../view/reads.ts';
 import { RoomPanel } from '../view/room.ts';
@@ -96,7 +96,10 @@ export function buildShell(app: HTMLElement, s: State, fn: Fns) {
   /** 称号：这一场公开发生的事，结算页给 */
   const tally = new Tally();
   const hud = el('div', 'hud', screen);
-  const handNo = el('span', 'hand-no', hud);
+  // "第几手"；竖屏顶栏放不下盲注、第几级，在它下面再写一份（只在竖屏显示，style.css 的 .hand-info）
+  const handInfo = el('div', 'hand-info', hud);
+  const handNo = el('span', 'hand-no', handInfo);
+  copyWhereShort(where, el('span', 'where-short', handInfo));
   // 重看新手指引（顶栏，只在牌桌上显示；放在右边那排图标或牌桌左下那一排都会把别的东西挤到头像上，所以挨着"大厅"）：单机、锦标赛、好友房的牌桌上都在（好友房不自动出，想看自己点）
   const helpBtn = el('button', 'icon help', top);
   top.insertBefore(helpBtn, where);

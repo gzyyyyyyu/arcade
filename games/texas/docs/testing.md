@@ -18,7 +18,7 @@
 | 房间（workerd） | 每步 ≤ 2 行；德州的批量出手 CPU；结算失败重试、关房前先结算；挂机的桌每小时写入上限；接管电脑座位"下一手换买入" |
 | 锦标赛、止盈（vitest） | `test/tour/tour.test.ts` 规则（盲注表、淘汰、名次、奖金）；`test/tour/tour-solo.test.ts`、`test/tour/tour-room.test.ts`、`test/worker/tour-room.test.ts`（14.2、14.3）；`test/core/takeprofit.test.ts` 止盈的目标和判定（8.13） |
 | 配平、互动（vitest） | `test/ai/tuning.test.ts` 娱乐新手档小白平均赢、高手档平均输（4.10）；`test/ai/levels.test.ts` 场地和难度到强弱档的映射；`test/core/moments.test.ts` 名场面怎么认、电脑的互动性格（13.7） |
-| 新手指引（vitest） | `test/core/guide.test.ts`：状态只出一次（走完、跳过、怎么玩重置、老玩家的旧标记）、结果/摊牌提示各一次、五种屏幕尺寸下说明框摆在屏内且不压目标 |
+| 新手指引（vitest） | `test/core/guide.test.ts`：状态只出一次（走完、跳过、怎么玩重置、老玩家的旧标记）、结果/摊牌提示各一次、五种屏幕尺寸下说明框摆在屏内且不压目标、四边放不下时挑离目标最近的空处 |
 | 冒烟（无头 Chromium，`scripts/smoke.ts`） | 主流程走一遍、控制台零报错；分段和用途见下表 |
 
 冒烟分段（`node scripts/smoke.ts --only <段>`；不带 `--only` 时跑前六段）：

@@ -87,6 +87,8 @@ describe('public/moments.json（平台按模板拼文字）', () => {
       for (const h of holes) expect(['{name}', '{n}'], `${id} ${h}`).toContain(h);
       // 去掉占位符后不能再有花括号（平台见了就不显示）
       expect(m.text.replace(/\{name\}|\{n\}/g, ''), id).not.toMatch(/[{}]/);
+      // n 是拿下的底池（含自己投入），不是净赢：说成"底池"，免得和平台的"单把最多赢"对不上
+      if (m.text.includes('{n}')) expect(m.text, id).toMatch(/\{n\} 筹码的(大)?底池/);
     }
   });
 });

@@ -16,7 +16,7 @@ export const FEED_MOMENTS: readonly FeedMoment[] = ['royal_flush', 'straight_flu
 export const BIG_POT_BB = 100;
 
 /**
- * 这一手 seat 有没有名场面：n 是这一手赢下的筹码（各个池加起来）。没赢、没有就是 null。
+ * 这一手 seat 有没有名场面：n 是这一手拿下的底池（各个池加起来，含自己投入，不是净赢）。没赢、没有就是 null。
  * 皇家同花顺、同花顺、四条要摊牌亮出来、赢了；全下翻盘是自己全下（盲注被迫全下的不算）、转牌落后河牌逆转赢了主池
  */
 export function feedMoment(r: HandResult, log: readonly LogEntry[], seat: number, bb: number): { moment: FeedMoment; n: number } | null {
