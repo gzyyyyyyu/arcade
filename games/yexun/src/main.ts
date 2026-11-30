@@ -132,6 +132,11 @@ async function boot(): Promise<void> {
       Object.assign(save, loadSave());
       if (menu.visible) menu.show(menuState());
     },
+    // 第一轮回来前菜单的铜钱、角色锁先不画（menuViews 的 loading），回来了重画开着的那一屏
+    onSettled: () => {
+      if (menu.visible) menu.show(menuState());
+      if (prep.open) prep.update(prepState());
+    },
   });
   saveHooks.onWrite = () => cloud.touch('profile');
   // 实盘（DESIGN.md 第 4 节）：进行中那一份记在 yexun.live；上次没结完的（中途关页面）开页时按输结回
@@ -189,7 +194,7 @@ async function boot(): Promise<void> {
   };
   /** 流水 id 的随机后缀：两台设备同时买同一样东西也不会撞成一条（画面层，不进规则核心） */
   const nonce = (): string => Math.random().toString(36).slice(2, 10);
-  const { prepState, menuState } = createMenuViews(save, live, icon, () => xcView);
+  const { prepState, menuState } = createMenuViews(save, live, icon, () => xcView, () => cloud.loading);
   const refreshPrep = (): void => {
     writeSave(save);
     prep.update(prepState());

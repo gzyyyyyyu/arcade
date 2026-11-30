@@ -337,7 +337,7 @@ export class Select {
       const curse = s.curses.length ? s.curses.map((c) => CURSES[c].name).join('') : '无';
       const prep =
         (s.cursesOpen && !raid ? `<button type="button" class="yx-chip yx-prep${s.curses.length ? ' hot' : ''}" data-a="prep" data-t="curse"><b>${curse}</b><small>咒印</small></button>` : '') +
-        `<button type="button" class="yx-chip yx-prep" data-a="prep" data-t="perk"><b>买加成</b><small>有 ${s.coins.toLocaleString('zh-CN')} 铜钱</small></button>`;
+        `<button type="button" class="yx-chip yx-prep" data-a="prep" data-t="perk"><b>买加成</b><small>有 ${s.loading ? '…' : s.coins.toLocaleString('zh-CN')} 铜钱</small></button>`;
       const endless = s.cursesOpen && !raid ? `<button type="button" class="yx-chip yx-map${this.endless ? ' on' : ''}" data-a="endless"><b>无尽</b><small>不收工</small></button>` : '';
       const dg = raid && s.raidFirst ? '' : dangers;
       const bt = bestText(s.best[this.diff]);

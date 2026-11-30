@@ -1,6 +1,6 @@
 import { describe as group, expect, it } from 'vitest';
 import { WEAPON_IDS, PASSIVE_IDS } from '../../src/content/weapons.ts';
-import { createWorld, Pick, rushRoute, step, type World } from '../../src/core/index.ts';
+import { createWorld, Pick, step, type World } from '../../src/core/index.ts';
 import { describe } from '../../src/view/ui/cards.ts';
 
 /** 放逐掉所有法器和被动：连战卡池抽空，核心只能发铜钱卡（rush-flow drawCard） */
@@ -12,10 +12,10 @@ function emptyPool(seed: number): World {
 
 group('连战：卡池抽空发铜钱卡，画面不崩', () => {
   it('商店的卡格是铜钱卡，describe 不崩', () => {
-    let seed = 1;
-    let path = -1;
-    for (; seed < 500 && path < 0; seed++) path = rushRoute(seed).layers[0]!.findIndex((o) => o.stop === 'shop');
-    const w = emptyPool(seed - 1);
+    // 第 1 列不出商店：拿一条普通路改成商店
+    const w = emptyPool(1);
+    const path = w.rush!.layers[0]!.findIndex((o) => !o.elite);
+    w.rush!.layers[0]![path]!.stop = 'shop';
     step(w, 0, Pick.Route + path);
     expect(w.stop).toBe('shop');
     const cards = w.stopGoods.filter((g) => g.kind === 'card');

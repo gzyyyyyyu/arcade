@@ -30,6 +30,7 @@ describe('连战：路线图', () => {
       const all = r.layers.flat();
       expect(all.filter((o) => o.stop === 'shop').length).toBeGreaterThanOrEqual(RUSH.minShops);
       expect(all.filter((o) => o.stop === 'rest').length).toBeGreaterThanOrEqual(RUSH.minRests);
+      for (const o of r.layers[0]!) expect(o.stop).not.toBe('shop');
     }
   });
 });
@@ -239,9 +240,25 @@ describe('连战：流程', () => {
   });
 });
 
+describe('连战：卡池', () => {
+  const passives = (w: World): string[] => RUSH_API.pool(w).filter((p) => p.c.kind === 'passive').map((p) => p.c.id);
+  it('引魂灯不进；灵芝只在手上有没进化的桃花雨时进；守夜照旧都进', () => {
+    const w = createWorld(setup(5, { pool: 'all' }));
+    expect(w.weapons.some((o) => o.id === 'petals')).toBe(false);
+    expect(passives(w)).not.toContain('yinhun');
+    expect(passives(w)).not.toContain('lingzhi');
+    w.weapons.push({ ...w.weapons[0]!, id: 'petals', level: 1, evolved: false });
+    expect(passives(w)).toContain('lingzhi');
+    w.weapons[w.weapons.length - 1]!.evolved = true;
+    expect(passives(w)).not.toContain('lingzhi');
+    const v = createWorld({ seed: 5, mode: 'vigil', danger: 2, pool: 'all' });
+    expect(passives(v)).toEqual(expect.arrayContaining(['yinhun', 'lingzhi']));
+  });
+});
+
 describe('连战：驿站', () => {
   /** 找一条带某种驿站的种子和列 */
-  function find(kind: 'shop' | 'rest' | 'event', event?: string): { seed: number; col: number; path: number } {
+  function find(kind: 'rest' | 'event', event?: string): { seed: number; col: number; path: number } {
     for (let seed = 1; seed < 500; seed++) {
       const r = rushRoute(seed);
       const p = r.layers[0]!.findIndex((o) => o.stop === kind && (!event || o.event === event));
@@ -251,8 +268,10 @@ describe('连战：驿站', () => {
   }
 
   it('商店：钱够才买，买了扣钱、每格（含重抽、放逐）只卖一次；满血不卖回血', () => {
-    const { seed, path } = find('shop');
-    const w = createWorld(setup(seed));
+    // 第 1 列不出商店：拿一条普通路改成商店
+    const w = createWorld(setup(1));
+    const path = w.rush!.layers[0]!.findIndex((o) => !o.elite);
+    w.rush!.layers[0]![path]!.stop = 'shop';
     step(w, 0, Pick.Route + path);
     expect(w.menu).toBe('stop');
     expect(w.stop).toBe('shop');

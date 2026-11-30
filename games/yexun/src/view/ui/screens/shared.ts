@@ -106,6 +106,8 @@ export interface MenuState {
   map: MapId;
   /** 铜钱、角色、咒印（开局准备里改，这里只显示） */
   coins: number;
+  /** 云存档第一次还没回来：铜钱先写「…」 */
+  loading: boolean;
   character: CharacterId;
   /** 出战角色的头像（data URL） */
   charFace?: string;

@@ -14,9 +14,10 @@ import { heroKey } from '../view/art/heroes.ts';
 import type { PrepState } from '../view/ui/prep.ts';
 
 /** 角色页和主页要的状态：都是存档（和实盘能不能开）算出来的快照，每次打开现算 */
-export function createMenuViews(save: ReturnType<typeof loadSave>, live: ReturnType<typeof createLive>, icon: (key: string, px?: number) => string, xc: () => ExchangeView) {
+export function createMenuViews(save: ReturnType<typeof loadSave>, live: ReturnType<typeof createLive>, icon: (key: string, px?: number) => string, xc: () => ExchangeView, loading: () => boolean) {
   const prepState = (): PrepState => ({
     coins: coins(save),
+    loading: loading(),
     character: save.character,
     chars: Object.fromEntries(CHARACTER_IDS.map((c) => [c, { open: charOpen(save, c), price: CHAR_PRICE[c], progress: charProgress(save, c) }])) as PrepState['chars'],
     curses: save.curses,
@@ -39,6 +40,7 @@ export function createMenuViews(save: ReturnType<typeof loadSave>, live: ReturnT
     map: save.map,
     maps: Object.fromEntries(MAP_IDS.map((m) => [m, mapOpen(save, m)])) as Record<MapId, boolean>,
     coins: coins(save),
+    loading: loading(),
     character: charOpen(save, save.character) ? save.character : ('xiaodao' as CharacterId),
     charFace: icon(heroKey(charOpen(save, save.character) ? save.character : 'xiaodao'), 64),
     loadout: loadoutView(charOpen(save, save.character) ? save.character : 'xiaodao'),

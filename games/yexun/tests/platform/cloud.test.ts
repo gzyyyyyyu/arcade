@@ -99,6 +99,29 @@ const withRun = (id: string, n: number, extra: Partial<Save> = {}): Save => ({ .
 beforeEach(() => resetKeepalive());
 
 describe('云存档', () => {
+  it('第一轮回话前 loading、收工后只报一次 onSettled（连不上也算收工）', async () => {
+    const e = setup();
+    let settled = 0;
+    e.deps.onSettled = () => settled++;
+    expect(e.cloud.loading).toBe(false);
+    const p = e.cloud.start();
+    expect(e.cloud.loading).toBe(true);
+    await p;
+    await settle();
+    expect(e.cloud.loading).toBe(false);
+    expect(settled).toBe(1);
+    await e.cloud.start();
+    expect(settled).toBe(1);
+
+    const d = setup();
+    d.server.down = true;
+    let n = 0;
+    d.deps.onSettled = () => n++;
+    await d.cloud.start();
+    expect(d.cloud.loading).toBe(false);
+    expect(n).toBe(1);
+  });
+
   it('首次同步：本地和云端各有进度，合并后写回本地并上传', async () => {
     const e = setup();
     put(e.store, withRun('a', 100, { maxKills: 50 }));

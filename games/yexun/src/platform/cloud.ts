@@ -98,6 +98,8 @@ export interface CloudDeps {
   onChange?(v: CloudView): void;
   /** 云端的数据写进了本地（画面要按新档案重画） */
   onApplied?(): void;
+  /** 打开页面后第一轮同步收工了（不管成没成），画面把「…」换回数字 */
+  onSettled?(): void;
 }
 
 export const META_KEY = 'yexun.cloud';
@@ -195,6 +197,8 @@ export class Cloud {
   private starting = false;
   private started = false;
   private applying = false;
+  /** 打开页面后的第一轮 start 收工了没有 */
+  private settled = false;
   private merged = false;
   private puts = 0;
   private hiddenAt = -Infinity;
@@ -230,6 +234,11 @@ export class Cloud {
     if (!this.started || this.meta.dirty.length > 0) return { state: 'pending', note };
     if (this.merged) return { state: 'merged', note: NOTE.merged };
     return { state: 'synced', note: null };
+  }
+
+  /** 第一轮同步还在等平台回话：铜钱、解锁可能还是旧的，画面先不画数 */
+  get loading(): boolean {
+    return this.starting && !this.settled;
   }
 
   /** 打开游戏时调一次；发现换了账号时也从这里重来。 */
@@ -271,7 +280,10 @@ export class Cloud {
       this.stop('paused');
     } finally {
       this.starting = false;
+      const first = !this.settled;
+      this.settled = true;
       this.changed();
+      if (first) this.d.onSettled?.();
       if (this.again) {
         this.again = false;
         void this.start();
@@ -703,7 +715,7 @@ export const profileSlot: SlotDef<Save> = {
 };
 
 /** 浏览器里的默认依赖。 */
-function browserDeps(hooks: Pick<CloudDeps, 'onChange' | 'onApplied'> = {}): CloudDeps {
+function browserDeps(hooks: Pick<CloudDeps, 'onChange' | 'onApplied' | 'onSettled'> = {}): CloudDeps {
   return {
     store: defaultStore(),
     fetch: (url, init) => globalThis.fetch(url, init),
@@ -720,7 +732,7 @@ function browserDeps(hooks: Pick<CloudDeps, 'onChange' | 'onApplied'> = {}): Clo
  * 启动云存档并接好页面事件：切后台补传、切回前台重新确认、别的标签页改了元数据（storage 事件）。
  * 返回的 Cloud 由 main 在每次存档写入后调 `cloud.touch('profile')`；点"大厅"离开前调 `cloud.hidden(true)`。
  */
-export function startCloud(hooks: Pick<CloudDeps, 'onChange' | 'onApplied'> = {}): Cloud {
+export function startCloud(hooks: Pick<CloudDeps, 'onChange' | 'onApplied' | 'onSettled'> = {}): Cloud {
   const cloud = new Cloud(browserDeps(hooks));
   if (typeof document !== 'undefined') {
     document.addEventListener('visibilitychange', () => (document.visibilityState === 'hidden' ? cloud.hidden() : cloud.visible()));

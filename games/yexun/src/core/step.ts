@@ -3180,6 +3180,16 @@ function cardAllowed(w: World, id: WeaponId | PassiveId): boolean {
   return inPool(w.setup.pool ?? w.setup.character, id);
 }
 
+/**
+ * 连战等级固定、不涨经验和铜钱：引魂灯只剩「怪多、怪快」，不进卡池；
+ * 灵芝只剩桃花雨的进化材料，手上有没进化的桃花雨才进
+ */
+function rushPassiveUseful(w: World, id: PassiveId): boolean {
+  if (id === 'yinhun') return false;
+  if (id === 'lingzhi') return w.weapons.some((o) => o.id === 'petals' && !o.evolved);
+  return true;
+}
+
 /** 三选一的候选：手上没满级的法器、还能拿的新法器、被动同理 */
 function choicePool(w: World): { c: Choice; weight: number }[] {
   const pool: { c: Choice; weight: number }[] = [];
@@ -3198,7 +3208,7 @@ function choicePool(w: World): { c: Choice; weight: number }[] {
   }
   const owned = Object.keys(w.passives).length;
   for (const id of PASSIVE_IDS) {
-    if (w.banned.includes(id) || !cardAllowed(w, id)) continue;
+    if (w.banned.includes(id) || !cardAllowed(w, id) || (w.rush && !rushPassiveUseful(w, id))) continue;
     const lv = w.passives[id];
     if (lv !== undefined) {
       if (lv < PASSIVES[id].max) pool.push({ c: { kind: 'passive', id }, weight: 1 + w.stats.luck });

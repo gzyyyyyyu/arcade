@@ -118,7 +118,7 @@ export class Home {
         weeklyEntry(beijingDate(Date.now())) +
         '<div class="yx-stats">' +
         `<div><span>危险 ${d} 最好</span><b>${b.big}</b><small>${b.small}</small></div>` +
-        `<div><span>铜钱</span><b><i class="yx-coin"></i>${s.coins.toLocaleString('zh-CN')}</b><small>${s.character === 'xiaodao' ? '' : CHARACTERS[s.character].name}</small></div>` +
+        `<div><span>铜钱</span><b><i class="yx-coin"></i>${s.loading ? '…' : s.coins.toLocaleString('zh-CN')}</b><small>${s.character === 'xiaodao' ? '' : CHARACTERS[s.character].name}</small></div>` +
         '</div>';
     }
     this.root.style.display = '';
