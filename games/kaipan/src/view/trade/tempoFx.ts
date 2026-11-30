@@ -188,8 +188,9 @@ export function monthCard(
   ring.lineStyle(2.5, boss ? COLOR.gold : COLOR.ink, 1).strokeCircle(ringX, ringY, R + 1);
   const goalBig = addText(scene, ringX, ringY - 2, badge.big, { size: TYPE.big, bold: true, num: true, color: boss ? COLOR.gold : COLOR.accentDark, originX: 0.5, originY: 0.5 });
   const goalLabel = addText(scene, ringX, ringY + R + 8, badge.label, { size: TYPE.label, bold: true, color: ink, originX: 0.5 });
-  // 目标进度：放在奖励框下面，一行数字
-  const progT = g ? addText(scene, pad + 162, ringY + R + 20, goalShort(g).text, { size: TYPE.label, bold: true, num: true, color: muted, originY: 1 }) : null;
+  // 奖励框下面一行：完整的目标句（环下的短标签说不清「当天买、当天收盘就赚」这类条件，手机上又没有悬停）；放不下才写进度数字
+  const progT = g ? addText(scene, pad + 162, ringY + R + 20, `目标：${info.goalText}`, { size: TYPE.label, bold: true, num: true, color: muted, originY: 1 }) : null;
+  if (progT && g && progT.width > colW - 162) progT.setText(goalShort(g).text);
   if (progT) body.push(progT);
   const goalTarget = addGlyph(scene, ringX + R - 6, ringY - R + 8, 'target', 30);
   const ringHit = scene.add.circle(ringX, ringY, R + 4, 0xffffff, 0.001);

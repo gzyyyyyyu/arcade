@@ -78,13 +78,14 @@ export function flashScoreText(score: number): string {
  * 只写在开局面板和账户的悬停里的话，手机上整局看不到，玩家直到最后一天才知道够不够；只比首付也不行（新手首付是开局资产的 0.9，一开局就「够了」）。
  * 顶栏账户下面一行（电脑 / 手机）；以后几个月的账单是估的，全文和「约」在悬停里。
  */
-export function downPaymentLine(account: number, need: number, phone: boolean): { text: string; enough: boolean } {
+export function downPaymentLine(account: number, need: number, phone: boolean): { text: string; enough: boolean; shorter: string[] } {
   const enough = account >= need;
   const gap = formatMoney(need - account);
+  const total = formatMoney(need);
   // 首付最后一个月才交：写「到期」，不让人以为今天就要交（首付和账单的明细在悬停里）
-  // 手机上也留着要交的总数（全局最要紧的一个数），只是写短
-  if (phone) return { text: enough ? `到期交${formatMoney(need)}·够` : `到期还差${gap}`, enough };
-  return { text: enough ? `到期共交 ${formatMoney(need)} · 够了` : `到期共交 ${formatMoney(need)} · 还差 ${gap}`, enough };
+  // 手机上也留着要交的总数（全局最要紧的一个数），只是写短；竖屏右边挨着「怎么玩」，再放不下换 shorter（金额不省；不能只剩「¥x·够」，挨着账户会读成账户余额）
+  if (phone) return enough ? { text: `到期交${total}·够`, enough, shorter: [`够交${total}`] } : { text: `到期还差${gap}`, enough, shorter: [`还差${gap}`] };
+  return { text: enough ? `到期共交 ${total} · 够了` : `到期共交 ${total} · 还差 ${gap}`, enough, shorter: [] };
 }
 
 /** 月底账单上的一行收据（和「房租」「还前账户」同样排）：剩下的账单加首付还差多少，够了写「够了」。 */
