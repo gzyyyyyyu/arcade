@@ -1,7 +1,7 @@
 {
   "name": "arcade",
   "private": true,
-  "version": "0.43.14",
+  "version": "0.43.15",
   "type": "module",
   "engines": {
     "node": ">=22"

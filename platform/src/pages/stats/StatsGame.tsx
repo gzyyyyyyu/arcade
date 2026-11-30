@@ -1,11 +1,11 @@
-/** 战绩页的游戏页签：这个游戏的局数、胜率、最大一把、本周净赢，加它的称号墙（按高度翻页） */
+/** 战绩页的游戏页签：这个游戏的局数、胜率、单把最多赢、本周净赢，加它的称号墙（按高度翻页） */
 import { useEffect, useState } from 'react';
 import type { CareerView, StatsResponse } from '../../api.ts';
 import { dateText, num, signed, tone } from '../../lib/format.ts';
 import { PageTabs, Paged } from '../../features/fit/Fit.tsx';
 import { togetherLines } from '../../lib/mates.ts';
 import { loadTitles, type TitleCatalog } from '../../lib/titles.ts';
-import { rateText } from './stats-logic.ts';
+import { noRounds, rateText } from './stats-logic.ts';
 
 type Item = { id: string; name: string; desc?: string; date: string; locked: boolean };
 
@@ -57,10 +57,11 @@ function TitleWall({ game, earned }: { game: string; earned: CareerView['titles'
 }
 
 export function GameTab({ game, c, together }: { game: string; c: CareerView; together?: NonNullable<StatsResponse['together']>[string] }) {
+  // 不报局数的游戏（夜巡）局数那行去掉，下面"上桌"一行已经写了次数
   const facts: { k: string; v: string; cls?: string }[] = [
-    { k: '局数', v: c.rounds > 0 ? num(c.rounds) : '—' },
+    ...(noRounds(c) ? [] : [{ k: '局数', v: c.rounds > 0 ? num(c.rounds) : '—' }]),
     { k: '胜率', v: rateText(c) },
-    { k: '最大一把', v: c.best > 0 ? `${num(c.best)} 筹码` : '—' },
+    { k: '单把最多赢', v: c.best > 0 ? `${num(c.best)} 筹码` : '—' },
     { k: '本周净赢', v: `${signed(c.wnet)} 筹码`, cls: tone(c.wnet) },
     { k: '上桌', v: `${num(c.n)} 次` },
   ];

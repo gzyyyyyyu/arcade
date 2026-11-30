@@ -26,15 +26,18 @@ export async function statsPage(browser: Browser): Promise<void> {
     kaipan: career({ n: 2, wnet: 12_000, rounds: 2, wins: 1, best: 12_000, titles: [{ id: 'first_year', at: Date.UTC(2026, 9, 13, 3) }, { id: 'diamond_hands', at: Date.UTC(2026, 9, 15, 3) }] }),
     // 照真号那张卡：雀馆 25 局 4%、最近拿到的是"点炮王"——卡上都不该出现（小格是德州胜率、最大一把、称号数，昵称旁挂"钻石手"）
     mahjong: career({ n: 3, rounds: 25, wins: 1, best: 12, titles: [{ id: 'xz_pao_king', at: Date.UTC(2026, 9, 16, 3) }] }),
+    // 夜巡不报局数和胜负：概览写"上桌 N 次""不分胜负"，不是两个破折号
+    yexun: career({ n: 5, wnet: 800 }),
   };
   const catalog = { first_year: { name: '熬过一年', desc: '实盘打满 12 个月' }, diamond_hands: { name: '钻石手', desc: '一只票拿满半年' }, all_in: { name: '满仓侠', desc: '满仓过一个月' } };
   for (const screen of ['desktop', 'portrait'] as const) {
-    console.log(`战绩页（${screen}）：局数、胜率、最大一把、本周净赢、称号墙`);
+    console.log(`战绩页（${screen}）：局数、胜率、单把最多赢、本周净赢、称号墙`);
     const { ctx, page } = await newPage(browser, `战绩 ${screen}`, screen);
     await mockSession(page);
     await page.route('**/api/stats/me', (r) => r.fulfill(json({ user: { userId: FAKE_USER.id, displayName: FAKE_USER.displayName, avatar: null }, relation: 'self', week: '2026-10-12', games })));
     await page.route('**/games/kaipan/titles.json', (r) => r.fulfill(json(catalog)));
     await page.route('**/games/mahjong/titles.json', (r) => r.fulfill(json({ xz_pao_king: { name: '点炮王', desc: '一场点炮最多' } })));
+    await page.route('**/games/yexun/titles.json', (r) => r.fulfill(json({})));
     // 德州还没放称号文件：显示"神秘称号"，不报错
     await page.route('**/games/texas/titles.json', (r) => {
       expectHttp(404, '/games/texas/titles.json');
@@ -46,12 +49,14 @@ export async function statsPage(browser: Browser): Promise<void> {
     await pane(page, 'games');
     await page.getByTestId('career-texas').getByText('21%').waitFor();
     await page.getByTestId('career-kaipan').getByText('+12,000').waitFor();
+    await page.getByTestId('career-yexun').getByText('上桌 5 次', { exact: true }).waitFor();
+    await page.getByTestId('career-yexun').getByText('不分胜负').waitFor();
     const order = await page.locator('[data-testid^="career-"]').evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')));
-    check(order.join() === 'career-kaipan,career-texas,career-mahjong', `战绩应该按大厅顺序排：${order}`);
+    check(order.join() === 'career-kaipan,career-texas,career-mahjong,career-yexun', `战绩应该按大厅顺序排：${order}`);
     await shot(page, `stats-${screen}`);
     // 页签：总览 + 玩过的每个游戏；游戏页签里是称号墙，目录读不到的显示"神秘称号"
     const tabs = await page.locator('[data-testid^="stab-"]').evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')));
-    check(tabs.join() === 'stab-all,stab-kaipan,stab-texas,stab-mahjong', `战绩页签不对：${tabs}`);
+    check(tabs.join() === 'stab-all,stab-kaipan,stab-texas,stab-mahjong,stab-yexun', `战绩页签不对：${tabs}`);
     await page.getByTestId('stab-kaipan').click();
     await page.getByTestId('gstats-kaipan').getByText('+12,000').waitFor();
     await pane(page, 'titles');
@@ -62,6 +67,9 @@ export async function statsPage(browser: Browser): Promise<void> {
     await page.getByTestId('gstats-texas').getByText('18,400').waitFor();
     await pane(page, 'titles');
     await page.getByText('神秘称号').waitFor();
+    await page.getByTestId('stab-yexun').click();
+    await page.getByTestId('gstats-yexun').getByText('不分胜负').waitFor();
+    check((await page.getByTestId('gstats-yexun').getByText('局数', { exact: true }).count()) === 0, '夜巡游戏页签不该有局数那行');
     // 街机厅徽章：假战绩（德州 1000 局、开盘、雀馆 25 局）按算法正好解锁 10 个；点一枚出怎么拿；窄屏不横向溢出
     await page.getByTestId('stab-all').click();
     await pane(page, 'badges');
