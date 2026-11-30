@@ -51,7 +51,8 @@ export function dailyEntry(box: HTMLElement, variant: DailyVariant, onStart: () 
     netText(state, mine.net);
     state.append(' 分 · 再打算练习');
   }
-  const more = el('span', 'daily-state', b, `连续 ${run} 天 · 全天同一副牌，普通档 ${pageOf(variant).daily.lengthText}`);
+  // 还没打过（或断了）不写「连续 0 天」：第一次来的人看着像欠了什么
+  const more = el('span', 'daily-state', b, `${run ? `连续 ${run} 天 · ` : ''}全天同一副牌，普通档 ${pageOf(variant).daily.lengthText}`);
   if (d.best !== null) {
     more.append(' · 最好 ');
     netText(more, d.best);

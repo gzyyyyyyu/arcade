@@ -99,7 +99,7 @@ export interface VariantUi<V extends TableView, A> {
   banNote?(v: V): string | null;
   /** 推荐打哪张（按自己这一家的视图、普通玩家的打法算，src/ai/coach.ts）；这一步不是打牌返回 null。只在牌桌开了推荐（setCoach）时调 */
   suggest?(v: V): Tile | null;
-  /** 声明窗口里推荐点哪个（胡、杠、碰、过，同上按普通玩家的打法算）；不在声明窗口返回 null。同样只在开了推荐时调 */
+  /** 按钮条上推荐点哪个（同上按普通玩家的打法算）：声明窗口里的胡、杠、碰、过，轮到自己能自摸时的 'zimo'；没有可推荐的返回 null。同样只在开了推荐时调 */
   suggestClaim?(v: V): string | null;
 }
 
@@ -115,7 +115,7 @@ export interface BarCtx<A> extends Paint {
   act(a: A): void;
   /** 改了选择、要重画 */
   setSelected(tiles: Tile[]): void;
-  /** 声明窗口里推荐点哪个（suggestClaim）；没开推荐、不在声明窗口是 null。玩法自己画的声明条用 recMark 标出来 */
+  /** 按钮条上推荐点哪个（suggestClaim）；没开推荐、没有可推荐的是 null。玩法自己画的按钮条用 recMark 标出来 */
   rec: string | null;
 }
 
@@ -741,8 +741,9 @@ export class TableUi<V extends TableView, A> {
     // 血战：胡了的牌单独摆在手牌后面；血流：手牌锁住照常画 13+1，不单摆
     const out = !!s.won && !v.opts.flow;
     if (out) tiles = me.hand.filter((t) => t !== s.won!.tile);
-    // 轮到我打：打了能听的牌头上标个"听"（同种牌只算一次）
+    // 轮到我打：打了能听的牌头上标个"听"（同种牌只算一次）。能自摸时不标：胡了的手打哪张多半都听，满手"听"盖住了该点自摸
     const ting = new Map<number, boolean>();
+    const zimo = !!v.prompt?.zimo;
     // 推荐的那一张（具体到哪一张，同种的另一张不标）：只在一张一张打、轮到我打的时候
     const rec = this.coach && discard && multi === 0 ? this.suggestMemo(v, null) : null;
     const put = (t: Tile, extra = ''): void => {
@@ -750,7 +751,7 @@ export class TableUi<V extends TableView, A> {
       if (extra) e.classList.add(...extra.split(' '));
       if (discard?.includes(t) && multi === 0) {
         const k = kindOf(t);
-        if (!ting.has(k)) ting.set(k, this.tingMemo(v, t) !== null);
+        if (!ting.has(k)) ting.set(k, !zimo && this.tingMemo(v, t) !== null);
         if (ting.get(k)) e.classList.add('ting');
         if (t === rec) {
           e.classList.add('rec');
@@ -914,7 +915,7 @@ export class TableUi<V extends TableView, A> {
         this.drawBar();
       },
       // 开了推荐（娱乐新手、实盘小档）时才算
-      rec: this.coach && v.prompt?.claim ? (this.ui.suggestClaim?.(v) ?? null) : null,
+      rec: this.coach && (v.prompt?.claim || v.prompt?.zimo) ? (this.ui.suggestClaim?.(v) ?? null) : null,
     };
     if (this.ui.bar(v, bar, ctx)) return;
     const p = v.prompt;
@@ -942,7 +943,10 @@ export class TableUi<V extends TableView, A> {
       el('span', 'bar-clock', bar);
       return;
     }
-    if (p.zimo) button('act ron', bar, '自摸', () => this.send({ t: 'zimo' }));
+    if (p.zimo) {
+      const b = button('act ron', bar, '自摸', () => this.send({ t: 'zimo' }));
+      if (ctx.rec === 'zimo') recMark(b);
+    }
     for (const t of p.kan ?? []) {
       const b = button('act kan', bar, '杠', () => this.send({ t: 'kan', tile: t }));
       this.tile(t, 'xs', b);

@@ -61,9 +61,9 @@ export const xuezhanUi: VariantUi<XzView, XzAction> = {
   // 血流里胡过的手牌锁着、只能打摸的那张，不用推荐
   suggest: (v) => (v.me && v.prompt?.discard && !(v.opts.flow && v.seats[v.me.seat]!.won) ? discardOf(decideAs(v, COACH_STYLE)) : null),
   suggestClaim: (v) => {
-    if (!v.me || !v.prompt?.claim) return null;
+    if (!v.me || !(v.prompt?.claim || v.prompt?.zimo)) return null;
     const a = decideAs(v, COACH_STYLE);
-    return a.t === 'claim' ? a.c : null;
+    return a.t === 'claim' ? a.c : a.t === 'zimo' ? 'zimo' : null;
   },
 
   bar(v, bar, ctx) {
