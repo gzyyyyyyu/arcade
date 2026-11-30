@@ -25,6 +25,7 @@ import { Button, fitWidth, iconButton, modal, signedLine, text, worldH, worldW }
 import { toast } from '../ui/bubble.ts';
 import { confirm } from '../ui/panels.ts';
 import { burst, rain, rays } from '../table/fx.ts';
+import { SETTLE_RIGHT_W } from '../table/layout.ts';
 import { dealHighlights, highlightText, storyPicks } from './highlights.ts';
 import { feedPick } from './feed.ts';
 import { postFeed } from '../common/social.ts';
@@ -212,7 +213,12 @@ export function showSettle(sc: TableScene, r: DealResult): void {
   let tribLine = '';
   if (next?.anti) tribLine = '下副：抗贡！不用进贡';
   else if (next && next.payers.length === 2) tribLine = `下副：${next.payers.map(seatName).join('、')} 进贡`;
-  else if (next && next.payers.length === 1) tribLine = `下副：${seatName(next.payers[0]!)} 进贡给 ${seatName(next.to)}`;
+  // 写上"末游""头游"：1、4 名同队时新手以为队友之间给牌；真人昵称长、右栏放不下时退回不带名次的短句
+  let tribShort = '';
+  if (next && !next.anti && next.payers.length === 1) {
+    tribShort = `下副：${seatName(next.payers[0]!)} 进贡给 ${seatName(next.to)}`;
+    tribLine = `下副：末游 ${seatName(next.payers[0]!)} 进贡给头游 ${seatName(next.to)}`;
+  }
   const st = sc.stake;
   const ns = sc.netStake;
   // 实盘：这一副的分和本场合计（好友房只在我到账了时写）；一场结束了就不预告下一副的进贡
@@ -233,7 +239,9 @@ export function showSettle(sc: TableScene, r: DealResult): void {
   }
   const matchOver = !!st?.over || !!ns?.over || !!dl?.over;
   if (matchOver) tribLine = '这一场打完了';
-  b.add(text(sc, rx, stakeLine || dl ? 78 : 90, tribLine, { size: TYPE.body, bold: true, color: COLOR.ink }));
+  const trib = text(sc, rx, stakeLine || dl ? 78 : 90, tribLine, { size: TYPE.body, bold: true, color: COLOR.ink });
+  if (!matchOver && tribShort && trib.width > SETTLE_RIGHT_W) trib.setText(tribShort);
+  b.add(trib);
   const net = sc.net;
   // 左下：这一副的复盘和称号（只看公开的出牌、名次和播过的接风）
   sc.logMatch();

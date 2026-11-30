@@ -248,6 +248,9 @@ export const TOAST_Y = BUTTON_Y - 92;
 /** 结算页"还在等谁"那一行的位置和行距 */
 export const SETTLE_WAIT_AT = { y: 190, gap: 60 } as const;
 
+/** 掼蛋结算框右栏（中心在框心右边 190）能放多宽的一行字：左边是名次表，右边是框沿 */
+export const SETTLE_RIGHT_W = 380;
+
 /** 对家头像中心离顶栏左侧控件（"大厅"、邀请）右缘再让开的距离：头像半径加空隙 */
 export const PARTNER_AVATAR_CLEAR = 49;
 

@@ -70,8 +70,9 @@ export class SeatView {
     this.badge.add([bg, scene.add.image(0, 0, 'icon:robot').setDisplaySize(20, 20).setTint(0x9fe0ff)]);
     this.root.add(this.badge);
     this.netTag = text(scene, 0, this.self ? -r - 18 : ny + 30, '', { size: 16, color: 0xffe3a0, bold: true, stroke: 0x2b1d14, strokeWidth: 4 });
-    // 对家头像紧贴顶栏，读秒放头上会压住比分：放到左边（右边是剩余张数）
-    const [kx, ky] = seat === 2 ? [-r - 30, 0] : [0, -r - 20];
+    // 对家头像紧贴顶栏，读秒放头上会压住比分：放到左边（右边是剩余张数）；
+    // 我头上是左边那家的名牌，读秒放头像下面（手牌最高一列的顶还在它下面）
+    const [kx, ky] = seat === 2 ? [-r - 30, 0] : this.self ? [0, r + 14] : [0, -r - 20];
     this.clock = text(scene, kx, ky, '', { size: TYPE.body, color: 0xffffff, bold: true, font: 'num', stroke: 0x7d121a, strokeWidth: 5 });
     this.root.add([this.netTag, this.clock]);
     this.refreshIdentity();
