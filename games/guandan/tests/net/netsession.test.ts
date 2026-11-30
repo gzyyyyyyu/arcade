@@ -7,7 +7,9 @@ import { CLOSE, CLOSE_REASON, type RoomInfo, type StateMsg, type WelcomeMsg } fr
 import { describe, expect, it, vi } from 'vitest';
 import { testKey, guandanRoom as R, type NetAction, type NetState, type NetView } from '../../src/variants/guandan/net/rules.ts';
 import { seatIdentity, seatName } from '../../src/view/common/labels.ts';
-import { fullSeatName, isWatching } from '../../src/view/common/labels.ts';
+import { fullSeatName, isWatching, seatPerson, seatVoice } from '../../src/view/common/labels.ts';
+import { GUEST } from '../../worker/gate.ts';
+import { SEAT_PERSONA } from '../../src/variants/guandan/ai/index.ts';
 import { updateSettings } from '../../src/view/store.ts';
 import { NetSession } from '../../src/view/guandan/net.ts';
 import { QUOTA_TEXT, autoSeat, closeText, createRoom, currentUserId, isFinalForRoom, myRoom, roomOwnerCheck, savedRoom, type SavedRoom } from '../../src/view/common/room-link.ts';
@@ -85,6 +87,21 @@ describe('联机会话', () => {
     expect(seatName(2)).toBe('阿一');
     expect(seatIdentity[1]?.human).toBe(false);
     expect(seatIdentity[0]).toEqual({ human: true, name: '小二', away: true, auto: false });
+    ses.close();
+  });
+
+  it('真实 0、1 号都是电脑（两个真人坐 2、3）：0 号只换成老周的头像和名字，台词、打法照老张；老周游客不能取', () => {
+    const { ses } = make();
+    const st = walk(3);
+    const w = welcome(st[3]!, 2);
+    const ai = { kind: 'ai', name: null, away: false, auto: false } as const;
+    const human = (name: string) => ({ kind: 'human', name, away: false, auto: false }) as const;
+    ses.handle({ ...w, room: { ...w.room, seats: [ai, ai, human('阿一'), human('小二')] } });
+    // 画面 2 号（对家）= 真实 0 号，画面 3 号（上家）= 真实 1 号
+    expect([seatName(2), seatPerson(2), seatVoice(2)]).toEqual(['老周', 'wengge', 'laozhang']);
+    expect([seatName(3), seatPerson(3), seatVoice(3)]).toEqual(['老张', 'laozhang', 'laozhang']);
+    expect(seatIdentity[2]?.persona).toBe(SEAT_PERSONA[0]);
+    expect(GUEST.reserved).toContain('老周');
     ses.close();
   });
 

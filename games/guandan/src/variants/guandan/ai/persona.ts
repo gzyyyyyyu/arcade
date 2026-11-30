@@ -99,7 +99,7 @@ const STYLE_SCALE: Record<Difficulty, number> = { novice: 1, easy: 1, normal: 1,
 
 /**
  * 联机房间里每个真实座位坐的电脑是谁（单机我坐 0，1、2、3 就是老张、小美、阿强）。
- * 0 号一般是房主；房主离开后真没人了才会是电脑，借老张的性格（和 1 号不在一队）。
+ * 0 号是房主或快速匹配排到的座位，坐电脑时借老张的性格（和 1 号不在一队）；画面上它叫老周、换头像（view/guandan/net.ts），打法不变。
  * 页面上按真实座位显示名字，所以同一个电脑在每个人的屏幕上都叫同一个名字、说同一种话。
  */
 export const SEAT_PERSONA: readonly PersonaId[] = ['laozhang', 'laozhang', 'xiaomei', 'aqiang'];
