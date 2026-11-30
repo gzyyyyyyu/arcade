@@ -135,8 +135,9 @@ html[data-fit='desk'] .atf-btn svg { width: 26px; height: 26px; }
 [data-orient='port'] .opp-hand.r3:has(.tile) { width: 42px; }
 /* 中控盘缩小一点，让出位置给牌河：四个牌河围着它，上下两块各四张一行、左右两块各三张一行竖着往下长，横向互不重叠 */
 [data-orient='port'] .center { left: 228px; top: calc(var(--c) - 50px); width: 104px; height: 100px; }
-/* 三行字（剩几张、剩余、第几局）收在上下方向灯条之间，不踩灯条 */
-[data-orient='port'] .center .mid { inset: 12px 8px 13px; }
+/* 手机上字号放大后三行字（剩几张、剩余、第几局）在 100 高里放不宽裕：上下方向灯贴着盘边、细一点（离边 2、高 5），
+ * 字收在两条灯之间，离灯条各留 2 以上（360 宽以前只差 1，立直四行还压住灯条）。盘子不加高：上下牌河离它只有 8 */
+[data-orient='port'] .center .mid { inset: 9px 8px; }
 [data-orient='port'] .center .wall { font-size: 28px; }
 [data-orient='port'] .center .wall-label { margin-top: 0; }
 [data-orient='port'] .center .round { margin-top: 1px; }
@@ -144,7 +145,9 @@ html[data-fit='desk'] .atf-btn svg { width: 26px; height: 26px; }
 [data-orient='port'] .center .dir.r1.on::after { margin-left: 2px; border-width: 6px 0 6px 8px; margin-top: -6px; }
 [data-orient='port'] .center .dir.r3.on::after { margin-right: 2px; border-width: 6px 8px 6px 0; margin-top: -6px; }
 [data-orient='port'] .center .dir.r0,
-[data-orient='port'] .center .dir.r2 { left: 26px; right: 26px; }
+[data-orient='port'] .center .dir.r2 { left: 26px; right: 26px; height: 5px; }
+[data-orient='port'] .center .dir.r0 { bottom: 2px; }
+[data-orient='port'] .center .dir.r2 { top: 2px; }
 [data-orient='port'] .river .tile { width: var(--pw); height: calc(var(--pw) * 1.39); }
 [data-orient='port'] .river.r2 { left: calc(280px - var(--pw) * 2 - 2px); bottom: calc(1080px - var(--cut, 0px) - var(--c) + 58px); width: calc(var(--pw) * 4 + 3px); flex-wrap: wrap-reverse; flex-direction: row-reverse; }
 [data-orient='port'] .river.r0 { left: calc(280px - var(--pw) * 2 - 2px); top: calc(var(--c) + 58px); width: calc(var(--pw) * 4 + 3px); }

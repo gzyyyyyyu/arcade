@@ -67,6 +67,16 @@
   inset: 12px 11px;
   gap: 0;
 }
+/* 竖屏盘子只有 100 高，上下灯条贴边（table-layout.css）：四行收在两条灯之间的 82 里，剩几张的数字小一号 */
+[data-orient='port'] .table.rc .center .mid.rc-mid {
+  inset: 9px 8px;
+}
+[data-orient='port'] .table.rc .center .rc-wall {
+  line-height: 1;
+}
+[data-orient='port'] .table.rc .center .rc-wall .wall {
+  font-size: 22px;
+}
 .table.rc .rc-dora {
   display: flex;
   justify-content: center;
@@ -123,7 +133,6 @@
   border: 0;
   background: none;
   color: inherit;
-  font: inherit;
   cursor: pointer;
 }
 .table.rc .center .rc-sub::after {
