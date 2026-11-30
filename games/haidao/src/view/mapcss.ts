@@ -293,11 +293,11 @@ ${U} .hd-seacards .hd-mapcard { animation:none; min-height:52px; }
 }
 /* 手机竖屏一行塞不下今日航线、实盘、护航、抢劫四样（390 上标题被挤到 20 宽、360 上护航抢劫只有 42 宽）：护航、抢劫换到第二行平分 */
 @media (max-width:559px) and (orientation:portrait) {
-  ${U} .hd-seacards { flex-wrap:wrap; }
+  ${U} .hd-seacards { flex-wrap:wrap; row-gap:10px; }
   ${U} .hd-seacards > .hd-mc-row { flex:1 1 100%; }
   ${U} .hd-seacards > .hd-mapcard { flex:1 1 0; min-width:44px; }
 }
-/* 竖屏顶上一行是「今日 N/3」「今日航线」加登录后的「实盘」小钮，390 宽每张卡也只有 90 来宽，图标 + 字放不下（字被切）：这一行的卡只留字 */
+/* 竖屏顶上一行是「小事 N/3」「今日航线」加登录后的「实盘」小钮，390 宽每张卡也只有 90 来宽，图标 + 字放不下（字被切）：这一行的卡只留字 */
 @media (max-width:559px) and (orientation:portrait) {
   ${U} .hd-seacards .hd-mc-row .hd-mapcard .hd-img { display:none; }
 }

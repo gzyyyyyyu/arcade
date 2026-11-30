@@ -1,5 +1,5 @@
 import { app } from './app.ts';
-import { button, el } from './ui.ts';
+import { button, el, uiRoot } from './ui.ts';
 
 /**
  * 新手引导：气泡 + 高亮框 + 箭头，每步一句大白话，随时可以"跳过"。
@@ -134,9 +134,17 @@ export class Tutorial {
     let bottom = root.height;
     let left = 0;
     let right = root.width;
-    for (const e of this.root.querySelectorAll('.hd-bottom, .hd-cards, .hd-place, .hd-sheet, .hd-bounty, .hd-mapcard, .hd-map-close, .hd-map-home, .hd-fitbtn, .hd-claimfab')) {
+    const portrait = root.height > root.width;
+    // 海图的悬赏卡和入口卡容器挂在总界面根上，不在本页的 root 里，单独取
+    const seaCards = uiRoot().querySelectorAll(':scope > .hd-bounty, :scope > .hd-seacards');
+    for (const e of [...this.root.querySelectorAll('.hd-bottom, .hd-cards, .hd-place, .hd-sheet, .hd-bounty, .hd-mapcard, .hd-map-close, .hd-map-home, .hd-fitbtn, .hd-claimfab'), ...seaCards]) {
       const b = e.getBoundingClientRect();
       if (b.width === 0 || b.height === 0) continue;
+      // 手机竖屏海图顶上那一条悬赏、航线、护航小卡：算顶栏，横幅停在它们下面（当侧栏让的话横幅正好盖住它们）
+      if (portrait && e.matches('.hd-bounty, .hd-seacards') && b.top - root.top < root.height * 0.3) {
+        top = Math.max(top, b.bottom - root.top);
+        continue;
+      }
       // 浮在底栏正上方的「一键收取」：横幅停在它上面，不盖住它（手机横屏它贴在右侧竖排旁边，按竖排让）
       if (e.classList.contains('hd-claimfab') && b.top - root.top > root.height * 0.5) {
         bottom = Math.min(bottom, b.top - root.top);
