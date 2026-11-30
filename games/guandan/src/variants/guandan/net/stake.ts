@@ -19,7 +19,7 @@ import { stream, type Entropy } from 'arcade-kit/rng';
 import { stakeTableKit, type TableEffect, type TableView } from '../../../net/stake-table.ts';
 import type { DealResult, Phase, PlayRecord } from '../core/index.ts';
 import { emptyTally, statsOf, tallyDeal, type SettleStats, type Tally } from '../stake/stats.ts';
-import { RULES_V1, RULES_V2, isTier, newRoomBook, payout, roomAddDeal, roomOver, roomRef, rulesOf, type GdBook, type StakeRules, type TierId } from '../stake/index.ts';
+import { isTier, newRoomBook, payout, roomAddDeal, roomOver, roomRef, type RoomBook, type TierId } from '../stake/index.ts';
 
 /** 开房选项：stake 为 null 是娱乐房间 */
 export interface RoomOpts {
@@ -41,8 +41,7 @@ export type StakeEffect = TableEffect<SettleStats>;
 export interface StakeTable {
   tier: TierId;
   ref: string;
-  /** book.rules 记着这一场用哪一套数；没有的是版本 1（老房间），按版本 1 打完 */
-  book: GdBook;
+  book: RoomBook;
   /** 还没办完的事 */
   pending: StakeEffect[];
   /** 这一场结束了（带回已经记下） */
@@ -60,15 +59,12 @@ export interface StakeTable {
 }
 
 /** 每个座位看到的（公开的分和到账情况；被拒的原因只给自己） */
-export type StakeView = TableView & { rules?: number };
+export type StakeView = TableView;
 
 /** 一副打到一半（进贡、还贡、出牌）：这时离开要等这一副打完再带回 */
 const midDeal = (phase: string | undefined): boolean => phase === 'tribute' || phase === 'return' || phase === 'play';
 
-const kitFor = (rules: StakeRules) => stakeTableKit<SettleStats, Tally>({ seats: 4, payout: (tier, points) => payout(tier, points, rules), midDeal, tally: { empty: emptyTally, stats: statsOf } });
-const KITS = { 1: kitFor(RULES_V1), 2: kitFor(RULES_V2) };
-/** 这一桌的带回额按它自己那一套数算 */
-const kitOf = (t: { book: GdBook }) => KITS[rulesOf(t.book.rules).id];
+const kit = stakeTableKit<SettleStats, Tally>({ seats: 4, payout, midDeal, tally: { empty: emptyTally, stats: statsOf } });
 
 /** 这一场的 ref：从牌局密钥另分一条流取 64 位（和发牌的流互不相干，看到 ref 也推不出牌） */
 export function stakeRef(key: Entropy): string {
@@ -77,7 +73,7 @@ export function stakeRef(key: Entropy): string {
 }
 
 /** 座位现在这一份的 ref（钱包按它分开好几份） */
-export const shareRef = (t: StakeTable, seat: number): string => kitOf(t).shareRef(t, seat);
+export const shareRef = (t: StakeTable, seat: number): string => kit.shareRef(t, seat);
 
 export function stakeBegin(key: Entropy, tier: TierId, seats: readonly SeatKind[]): StakeTable {
   const t: StakeTable = {
@@ -86,36 +82,36 @@ export function stakeBegin(key: Entropy, tier: TierId, seats: readonly SeatKind[
     share: [0, 0, 0, 0],
   };
   const humans = [0, 1, 2, 3].filter((i) => seats[i] === 'human');
-  if (humans.length < 2) return kitOf(t).needTwo(t, humans);
-  return humans.reduce((a, i) => kitOf(a).addIn(a, i), t);
+  if (humans.length < 2) return kit.needTwo(t, humans);
+  return humans.reduce((a, i) => kit.addIn(a, i), t);
 }
 
 /**
  * 座位换人：接管开局时就是电脑、从没带入过的座位要带入；到账（或带入在办）的人离开要带回——一副打到一半的等这副结束（stakeDeal），
  * 两副之间的当场；走了又回来的再带入一份。phase 是牌局现在的阶段
  */
-export const stakeSeated = (t: StakeTable, seat: number, kind: 'human' | 'ai', phase?: Phase): StakeTable => kitOf(t).seated(t, seat, kind, phase);
+export const stakeSeated = (t: StakeTable, seat: number, kind: 'human' | 'ai', phase?: Phase): StakeTable => kit.seated(t, seat, kind, phase);
 
 /** 能不能（再）带入一份：这一场没完、这个座位离开过或带入被拒、没有在路上的带入；开局真人不到 2 个的桌整场不计输赢 */
-export const canRebuy = (t: StakeTable, seat: number): boolean => kitOf(t).canRebuy(t, seat);
+export const canRebuy = (t: StakeTable, seat: number): boolean => kit.canRebuy(t, seat);
 
 /** 点了"重新带入"（带入被拒以后）：能带就带一份，不能就原样 */
-export const stakeRebuy = (t: StakeTable, seat: number): StakeTable => kitOf(t).rebuy(t, seat);
+export const stakeRebuy = (t: StakeTable, seat: number): StakeTable => kit.rebuy(t, seat);
 
 /** 一副结束：记账（战绩小结只记到账的座位）；一场结束就记下每个到账座位的带回。history 是这一副的出牌记录 */
 export function stakeDeal(t: StakeTable, r: DealResult, phase: Phase, history: readonly PlayRecord[] = []): StakeTable {
   if (t.over || r.dealNo !== t.book.deals + 1) return t;
-  const tally = t.tally.map((x, seat) => (t.book.seats[seat]!.paid === 'yes' ? tallyDeal(x, r, history, seat, t.tier, t.book.rules) : x));
+  const tally = t.tally.map((x, seat) => (t.book.seats[seat]!.paid === 'yes' ? tallyDeal(x, r, history, seat, t.tier) : x));
   // 这一副打到一半离开的：这副算完了，按现在的分带回
-  const next = kitOf(t).leaveDone<StakeTable>({ ...t, book: roomAddDeal(t.book, r), tally });
-  return roomOver(next.book, phase) ? kitOf(next).finish(next) : next;
+  const next = kit.leaveDone<StakeTable>({ ...t, book: roomAddDeal(t.book, r), tally });
+  return roomOver(next.book, phase) ? kit.finish(next) : next;
 }
 
 /** 这一场就地结束（打完，或者关房）：每个到账的座位按目前的分带回 */
-export const stakeFinish = (t: StakeTable): StakeTable => kitOf(t).finish(t);
+export const stakeFinish = (t: StakeTable): StakeTable => kit.finish(t);
 
 /** 一笔办完了。result 是房间的 perform 回的：{ ok: true } 或 { ok: false, error }（钱包的业务拒绝；暂时的毛病 perform 自己抛，房间按退避重试）。 */
-export const stakeSettled = (t: StakeTable, id: string, result: unknown): StakeTable => kitOf(t).settled(t, id, result);
+export const stakeSettled = (t: StakeTable, id: string, result: unknown): StakeTable => kit.settled(t, id, result);
 
-export const stakeView = (t: StakeTable, seat: number): StakeView => ({ ...kitOf(t).view(t, seat), ...(t.book.rules ? { rules: t.book.rules } : {}) });
+export const stakeView = (t: StakeTable, seat: number): StakeView => kit.view(t, seat);
 

@@ -7,7 +7,7 @@ import type { DdzResult } from '../../src/variants/doudizhu/core/index.ts';
 import { hallRoom as H } from '../../src/net/hall.ts';
 import { ddzView } from '../../src/variants/doudizhu/net/rules.ts';
 import { canRebuy, parseStake, shareRef, stakeBegin, stakeDeal, stakeFinish, stakeRebuy, stakeRef, stakeSeated, stakeSettled, stakeView, type DdzStakeTable } from '../../src/variants/doudizhu/net/stake.ts';
-import { RULES_V1, RULES_V2, ROOM_DEALS, WALLET_ID, payout, roomRef, stakeOptions } from '../../src/variants/doudizhu/stake/index.ts';
+import { RULES_V2, ROOM_DEALS, WALLET_ID, payout, roomRef, stakeOptions } from '../../src/variants/doudizhu/stake/index.ts';
 import { testKey } from '../../src/variants/guandan/net/rules.ts';
 
 const KEY = testKey('ddz-net-stake');
@@ -152,42 +152,11 @@ describe('视图', () => {
   });
 });
 
-describe('老房间（没有 rules 字段）按老数打完', () => {
-  /** 现行规则出的桌去掉 rules 字段，就是 3 副之前开的房间；它的核心选项是老的 6 副、封顶 24、±40 */
-  const legacy = (): DdzStakeTable => {
-    const { rules: _drop, ...old } = settleAll(stakeBegin(KEY, 'small', HHA));
-    return old;
-  };
-
-  it('新开的桌记着版本 2；老桌没有这个字段，规则回版本 1', () => {
-    expect(stakeBegin(KEY, 'small', HHA).rules).toBe(RULES_V2.v);
-    expect('rules' in legacy()).toBe(false);
-    expect(stakeOptions(RULES_V1.roomDeals, RULES_V1)).toEqual({ deals: 6, dealCap: 24, cap: 40 });
-  });
-
-  it('6 副才收场：新规则 3 副就收，老桌打了 3 副还在继续', () => {
-    let t = legacy();
-    for (let d = 1; d <= 3; d++) t = stakeDeal(t, deal(1), d, 'dealEnd');
-    expect(t.over).toBe(false);
-    for (let d = 4; d < 6; d++) t = stakeDeal(t, deal(1), d, 'dealEnd');
-    expect(t.over).toBe(false);
-    t = stakeDeal(t, deal(1), 6, 'dealEnd');
-    expect(t.over).toBe(true);
-  });
-
-  it('每分按老的 1/40：带回额 = 一份 + 分 × 50；分的封顶是 ±40 不是 ±50', () => {
-    let t = legacy();
-    t = { ...t, book: { ...t.book, seats: t.book.seats.map((s, i) => (i === 0 ? { ...s, points: 36 } : s)), house: t.book.house - 36 } };
-    t = stakeDeal(t, deal(10), 1, 'gameOver');
-    expect(t.book.seats[0]!.points).toBe(40);
-    expect(t.pending.map((e) => [e.id, e.amount])[0]).toEqual([`${t.ref}-s0-out`, 2_000 + 40 * 50]);
-    expect(payout('small', 40, RULES_V1)).toBe(4_000);
+describe('规则记在桌上', () => {
+  it('新开的经典桌记着 2，带回额按每分 1/50', () => {
+    const t = settleAll(stakeBegin(KEY, 'small', HHA));
+    expect(t.rules).toBe(RULES_V2.v);
+    expect(stakeView(t, 0).rules).toBe(RULES_V2.v);
     expect(payout('small', 50, RULES_V2)).toBe(4_000);
-  });
-
-  it('老桌离开 / 关房的带回也按老的每分', () => {
-    const t = stakeDeal(legacy(), deal(2), 1, 'dealEnd');
-    expect(stakeFinish(t).pending.map((e) => e.amount)).toEqual([payout('small', 4, RULES_V1), payout('small', -2, RULES_V1)]);
-    expect(payout('small', 4, RULES_V1)).toBe(2_200);
   });
 });

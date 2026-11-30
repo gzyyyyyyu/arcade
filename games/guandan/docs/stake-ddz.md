@@ -17,7 +17,7 @@
 | 流程 | 带入、带回、放弃、重试、no_stake / expired 算办完，全部沿用掼蛋（第 2 节）；请求体多一个 `variant: 'ddz'`，没有就是掼蛋 |
 | ref | `solo-ddz-<档位>-<32 位十六进制>`（47 位，拼上 `-refund` 不过 64 位），和掼蛋的 `solo-…` 互不匹配；op 是 `<ref>-in / -out / -refund` |
 | 存档 | `guandan.ddz.stake`：`{ v, userId, ref, tier, share, until, rules, state, settle }`；只在这台设备上，不进云同步。钱包里 game 仍是 `guandan`；同一游戏可以同时有几份在桌上，掼蛋和斗地主的单机实盘互不影响，"别的设备上开的那一份"按 ref 分（`strayStake` 不认 `solo-ddz-`，`strayDdzStake` 只认它） |
-| 规则版本 | `StakeRules`（`stake/index.ts`）：版本 1 = 最早的 8 副 / 6 副、每分 1/40、封顶 24；版本 2 = 现行。存档（`rules`）、好友房的桌（`DdzStakeTable.rules`）、带回请求体（`rules`）都带版本，**没有这个字段就是版本 1**：开着的旧一场、正在打的旧房间按老数打完（核心状态里的 `opts` 本来就是开局时定的），带回额、分的封顶、Worker 的校验都按它自己的版本；版本 1 的带回请求体和从前一字不差。新开的经典发牌一律版本 2；版本 3 是不洗牌（和版本 2 并列，开一场时选，第 5 节）。Worker 斗地主认 1–3，掼蛋只认 1、2 |
+| 两套数 | `StakeRules`（`stake/index.ts`）：2 = 经典发牌，3 = 不洗牌（开一场时选，第 5 节）。存档（`rules`）、好友房的桌（`DdzStakeTable.rules`）、带回请求体（`rules`）都带着，一定有；带回额、分的封顶、Worker 的校验按它算（核心状态里的 `opts` 本来就是开局时定的）。Worker 只认 2、3，没有或别的值 400。改数直接改，在途的一场（单机 ≤24 小时、房间 ≤10 小时）按新数带回，见 `docs/stake.md` 1.5 |
 
 ## 2. 模拟
 
@@ -90,8 +90,8 @@ pps 50 / cap 24 是这样选的：每小时期望要和别的游戏对齐（小�
 | 项 | 值 |
 |---|---|
 | 开房 | 请求体 `{ variant: 'ddz', stake: 档位 }`，房间的 `options` 校验；没带 `stake` 是娱乐 |
-| 一场 | 3 副，或任何一家累计到 ±50 分（核心选项 `stakeOptions(ROOM_DEALS)`：`deals 3`、`dealCap 24`、`cap 50`，最后那副截 `s`，仍然零和）；版本 1 的老房间按 6 副、±40 打完 |
-| 记账 | 每副用核心给的每家的分 `delta`，只记到到账座位上并夹在 ±50（老房间 ±40；走了又回来的新一份从 0 记，不等于核心里的累计）；其余座位和夹掉的部分归庄家，庄家 + 到账座位恒为 0 |
+| 一场 | 3 副，或任何一家累计到 ±50 分（核心选项 `stakeOptions(ROOM_DEALS)`：`deals 3`、`dealCap 24`、`cap 50`，最后那副截 `s`，仍然零和） |
+| 记账 | 每副用核心给的每家的分 `delta`，只记到到账座位上并夹在 ±50（走了又回来的新一份从 0 记，不等于核心里的累计）；其余座位和夹掉的部分归庄家，庄家 + 到账座位恒为 0 |
 | 带回额 | 一份 + 分 × 每分（0 到 2 份），和单机同一个 `payout`；没有战绩小结 |
 | 钱包 ref | `ddz-<16 位十六进制>`，op 是 `<ref>-s<座位>-in / out`，第 n 份是 `<ref>s<座位>n<n>`；和掼蛋的 `gd-…`、斗地主单机的 `solo-ddz-…` 互相区分得开 |
 | 视图 | `DdzNetView.stake` 公开每个座位的分和到账，被拒的原因只给自己；桌在 `src/variants/doudizhu/net/stake.ts`，状态里是 `DdzNet.stake` |

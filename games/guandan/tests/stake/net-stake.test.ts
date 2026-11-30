@@ -7,7 +7,7 @@ import type { DealResult, Seat } from '../../src/variants/guandan/core/index.ts'
 import { rotateNetView } from '../../src/variants/guandan/net/rotate.ts';
 import { guandanRoom as R, testKey, type NetState } from '../../src/variants/guandan/net/rules.ts';
 import { canRebuy, parseRoomOpts, shareRef, stakeBegin, stakeDeal, stakeFinish, stakeRef, stakeSeated, stakeSettled, stakeView, type StakeTable } from '../../src/variants/guandan/net/stake.ts';
-import { ROOM_DEALS, WALLET_ID, type GdBook } from '../../src/variants/guandan/stake/index.ts';
+import { ROOM_DEALS, WALLET_ID } from '../../src/variants/guandan/stake/index.ts';
 
 const KEY = testKey('net-stake');
 const HHAA = ['human', 'human', 'ai', 'ai'] as const;
@@ -213,25 +213,6 @@ describe('一副打到一半离开（0.12.4 审计）', () => {
 
 describe('一场结束', () => {
   const US = [0, 2, 1, 3]; // 0、2 那一队双下：+3
-
-  it('旧房间（桌上没有 rules 字段，3 副之前开的）按旧的数打完：5 副、每分 1/20，带回额按旧的算', () => {
-    const fresh = settleAll(stakeBegin(KEY, 'small', ['human', 'human', 'human', 'human']));
-    expect((fresh.book as GdBook).rules).toBe(2);
-    expect(stakeView(fresh, 0).rules).toBe(2);
-    const { rules: _drop, ...oldBook } = fresh.book as GdBook;
-    let t: typeof fresh = { ...fresh, book: oldBook };
-    expect(stakeView(t, 0).rules).toBeUndefined();
-    for (let i = 1; i <= 3; i++) t = stakeDeal(t, deal(i, US), 'dealEnd');
-    // 新规则 3 副就结束了，旧房间还在打
-    expect(t.over).toBe(false);
-    expect(t.book.rules).toBeUndefined();
-    t = stakeDeal(t, deal(4, US), 'dealEnd');
-    t = stakeDeal(t, deal(5, US), 'dealEnd');
-    expect(t.over).toBe(true);
-    expect(t.book.seats.map((s) => s.points)).toEqual([15, -15, 15, -15]);
-    // 小档一份 2,000、旧的每分 100
-    expect(t.pending.map((e) => e.amount)).toEqual([3500, 500, 3500, 500]);
-  });
 
   it('打满 3 副结束：每个到账的座位记一笔带回（一份 + 分 × 每分）；带回办完才算 out', () => {
     let t = settleAll(stakeBegin(KEY, 'small', ['human', 'human', 'human', 'human']));

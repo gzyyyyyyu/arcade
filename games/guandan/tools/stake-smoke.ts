@@ -2,12 +2,12 @@
  * 单机实盘冒烟（0.4.0，docs/stake.md 第 2 节）：本地联机栈（tools/online-dev.ts：真的掼蛋 Worker + 假平台的钱包 RPC），无头浏览器从标题页走：
  * ① "开始"先选娱乐 / 实盘，实盘选档位：钱包不够的档灰掉；
  * ② 进小档，第一副没打完就回标题：确认后原样退回，存档删掉；
- * ③ 再进一场，把存档换成"已经打了 7 副"的局（Node 里用规则核心推出来），回标题点"接着打实盘"，电脑代打完最后一副，
+ * ③ 再进一场，把存档换成"已经打了 2 副"的局（Node 里用规则核心推出来），回标题点"接着打实盘"，电脑代打完最后一副，
  *    结算页点"结算"，带回钱包（这个号今天已经赢满了，看到"到顶了"）；结算页"再来一场"直接开下一场；
  * ④ 打了几副后回标题选"现在结算"；再开一场打两副，点实盘条选"现在结算，回大厅"，带回后到大厅；
  * ⑤ 钱包说余额不够（no_funds）：进不了场、留在标题页；钱包里有一份不在本机的单机实盘：不挡开新的（平台 0.9.5 起能同时有好几份），给"原样退回那一份"。
  * ⑥ 好友房实盘（0.5.0，docs/stake.md 第 3 节）：开实盘房间选小档，大厅写着档位；一个人时开局灰掉；第二个人坐下后开局，两边都到账，
- *    电脑代打（autoplay）打完 5 副，结算页写"已经带回钱包"，两人的分正好相反。约几分钟；--no-room 跳过。
+ *    电脑代打（autoplay）打完 3 副，结算页写"已经带回钱包"，两人的分正好相反。约几分钟；--no-room 跳过。
  * 控制台零报错。浏览器的 /api/me、/api/wallet 用 Playwright 拦下来答（本地栈的掼蛋 Worker 不管 /api）。
  *
  * ⑦ 斗地主好友房实盘（牌馆 ⑥）：--ddz-room 单独跑，从斗地主面板开实盘房间选小档，两个人 + 一个电脑代打打完一场，两人的分相加为 0、都带回；
@@ -20,7 +20,7 @@ import { mkdirSync } from 'node:fs';
 import { chromium, type Browser, type Page } from 'playwright-core';
 import { decide } from '../src/variants/guandan/ai/index.ts';
 import { createGame, dispatch, seatsToAct, viewFor, type GameState } from '../src/variants/guandan/core/index.ts';
-import { soloAddDeal, soloOver, type SoloMatch } from '../src/variants/guandan/stake/index.ts';
+import { newSoloMatch, soloAddDeal, soloOver, type SoloMatch } from '../src/variants/guandan/stake/index.ts';
 import { layoutIssuesOf, overflowsOf } from './no-scroll.ts';
 import { startOnlineStack, type OnlineStack } from './online-dev.ts';
 
@@ -51,14 +51,14 @@ async function wide1920(browser: Browser, stack: OnlineStack): Promise<void> {
   await until(page, '选档位', "'tier:small' in g.controls()");
   await shot(page, '91-wide-tiers');
   await enterTier(page, 'small');
-  await inject(page, 7, [3, 2, 1, 3, -1, 2, 1]);
+  await inject(page, 2, [3, 2]);
   await click(page, 'resumeStake');
-  await until(page, '第 7 副的结算页', "g.scene === 'table' && g.overlay === 'settle'");
-  await shot(page, '92-wide-deal7');
+  await until(page, '第 2 副的结算页', "g.scene === 'table' && g.overlay === 'settle'");
+  await shot(page, '92-wide-deal2');
   await page.evaluate(() => window.__game!.setAutoplay(true));
   await until(page, '打完一场、带回', "g.overlay === 'stake' && g.stake()?.outcome !== null", 180_000);
   await shot(page, '93-wide-result');
-  notes.push('1920×1080：实盘主页、选档、第 7 副结算、带回页都没有要滚动的地方');
+  notes.push('1920×1080：实盘主页、选档、第 2 副结算、带回页都没有要滚动的地方');
   await page.context().close();
 }
 
@@ -154,7 +154,7 @@ async function enterTier(page: Page, tier: string): Promise<string> {
 function stateAfter(n: number): { state: GameState; deals: number } {
   for (let k = 0; k < 50; k++) {
     let s = createGame(`stake-smoke-${k}`).state;
-    let m: SoloMatch = { tier: 'small', deals: [] };
+    let m: SoloMatch = newSoloMatch('small');
     for (let guard = 0; guard < 50_000; guard++) {
       if (s.phase === 'gameOver') break;
       if (s.phase === 'dealEnd') {
@@ -396,14 +396,14 @@ async function guandanParts(browser: Browser, stack: OnlineStack): Promise<void>
     assert(!(await page.evaluate(() => 'resumeStake' in window.__game!.controls())), '退回后标题页不该再有"接着打实盘"');
     notes.push('第一副没打完回标题：确认后原样退回，存档删掉');
 
-    // ③ 再进一场，换成打了 7 副的局，接着打完最后一副、结算
+    // ③ 再进一场，换成打了 2 副的局，接着打完最后一副、结算
     const ref2 = await enterTier(page, 'small');
     assert(ref2 !== ref1, '每场一个新 ref');
-    await inject(page, 7, [3, 2, 1, 3, -1, 2, 1]);
+    await inject(page, 2, [3, 2]);
     await shot(page, '30-title-resume');
     await click(page, 'resumeStake');
-    await until(page, '接着打：第 7 副的结算页', "g.scene === 'table' && g.overlay === 'settle'");
-    await shot(page, '31-deal7');
+    await until(page, '接着打：第 2 副的结算页', "g.scene === 'table' && g.overlay === 'settle'");
+    await shot(page, '31-deal2');
     await page.evaluate(() => window.__game!.setAutoplay(true));
     await until(page, '打完一场、带回', "g.overlay === 'stake' && g.stake()?.outcome !== null", 180_000);
     const out = await page.evaluate(() => window.__game!.stake());
@@ -412,7 +412,7 @@ async function guandanParts(browser: Browser, stack: OnlineStack): Promise<void>
     assert(o.capped > 0 && o.credited === 2000, `今天赢满了：只退回带入的 2,000，其余到顶（${JSON.stringify(o)}）`);
     assert(out!.save === null, '带回后存档删掉');
     await shot(page, '32-result');
-    notes.push(`接着打实盘：第 8 副打完自动结算，带回 ${o.credited}、到顶 ${o.capped}，存档删掉`);
+    notes.push(`接着打实盘：第 3 副打完自动结算，带回 ${o.credited}、到顶 ${o.capped}，存档删掉`);
 
     // 结算页"再来一场"：还是小档
     await until(page, '"再来一场"可点', "g.controls().again?.enabled === true");
@@ -422,13 +422,13 @@ async function guandanParts(browser: Browser, stack: OnlineStack): Promise<void>
     assert(ref3 !== ref2, '再来一场是新的 ref');
     notes.push('结算页"再来一场"：同一档直接开下一场');
 
-    // ④ 打了 3 副后回标题："现在结算"
-    await inject(page, 3, [2, -1, 1]);
+    // ④ 打了 1 副后回标题："现在结算"
+    await inject(page, 1, [2]);
     await click(page, 'resumeStake');
     await until(page, '接着打', "g.scene === 'table' && g.overlay === 'settle'");
-    // 开第 4 副，打着打着回标题
+    // 开第 2 副，打着打着回标题
     await click(page, 'next');
-    await until(page, '第 4 副', "g.overlay === null && g.view().dealNo === 4");
+    await until(page, '第 2 副', "g.overlay === null && g.view().dealNo === 2");
     await click(page, 'top0');
     await until(page, '离开的两个选项', "'settleNow' in g.controls() && 'ok' in g.controls()");
     await shot(page, '40-leave-ask');

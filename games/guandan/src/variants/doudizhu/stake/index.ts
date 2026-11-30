@@ -4,7 +4,7 @@
  * （ref 里的随机数由调用方给）。
  * 一场的截断（每副 s 封顶、任何一家累计到 ±一份（pps 分）就结束、最后那副截 s 仍然零和）由规则核心做（DdzOptions.dealCap / cap），
  * 这里只给实盘用的选项，不再算一遍；单机里我的分就是核心状态里 scores[0]。
- * 一场的数按版本取（StakeRules）：新开的用现行版本，打到一半的老存档、老房间按它自己的版本（核心状态里的 opts 本来就是开局时定的）。
+ * 一场的数按发牌分两套（StakeRules）：经典 2、不洗牌 3，开一场时定，记在存档、桌里的 `rules`（核心状态里的 opts 本来就是开局时定的）。
  */
 import { TIERS, type Paid, type RoomBook, type TierId } from '../../../core/stake.ts';
 import type { DdzLevel } from '../ai/index.ts';
@@ -13,9 +13,8 @@ import type { DdzOptions, DdzResult } from '../core/index.ts';
 export { SOLO_HOURS, TIERS, TIER_IDS, WALLET_ID, isTier, seatOp, setPaid, soloOp, type Paid, type RoomBook, type TierId } from '../../../core/stake.ts';
 
 /**
- * 一场的规则，按版本记（存档、好友房的桌里带 `rules` 字段，没有就是版本 1）：
- * 版本 1 是最早的 8 副 / 6 副、每分一份的 1/40；版本 2 把一场缩成 3 副（实盘一场要 3–6 分钟、能利用碎片时间，docs/stake-ddz.md 第 1 节），每分按比例放大。
- * 老的一场按老数打完：打到一半的存档、房间不换规则，带回额也按它自己的每分算。
+ * 一场的规则（存档、好友房的桌里带 `rules` 字段）：经典发牌是 2，一场 3 副（实盘一场要 3–6 分钟、能利用碎片时间，docs/stake-ddz.md 第 1 节）；
+ * 不洗牌是 3。带回额按这一场自己的每分算。
  */
 export interface StakeRules {
   v: number;
@@ -28,7 +27,6 @@ export interface StakeRules {
   /** 不洗牌发牌（核心的 noShuffle）：炸弹多、一副的分大，所以每分、每副封顶、电脑单配一套（版本 3） */
   noShuffle?: true;
 }
-export const RULES_V1: StakeRules = { v: 1, pps: 40, dealCap: 24, soloDeals: 8, roomDeals: 6 };
 /** 现行规则。pps 要整除四档的一份（2,000 起，只有 10 / 16 / 20 / 25 这类数能整除），15 不行。50 / 24 是 CI 上 `tools/ddz-stake-sim.ts --pps P --cap C` 的模拟定的，理由：每小时期望和别的游戏对齐（docs/stake-ddz.md 第 2 节） */
 export const RULES_V2: StakeRules = { v: 2, pps: 50, dealCap: 24, soloDeals: 3, roomDeals: 3 };
 export const CURRENT_RULES = RULES_V2;
@@ -38,9 +36,8 @@ export const CURRENT_RULES = RULES_V2;
  */
 export const RULES_CLUMP: StakeRules = { v: 3, pps: 200, dealCap: 48, soloDeals: 3, roomDeals: 3, noShuffle: true };
 
-/** 存档、桌里的规则版本字段 → 规则；没有这个字段是版本 1（老数）；不认识的版本回 null */
+/** 存档、桌里、带回请求里的 `rules` 字段 → 规则；没有或不认识的回 null */
 export function rulesOf(v: unknown): StakeRules | null {
-  if (v === undefined || v === 1) return RULES_V1;
   return v === 2 ? RULES_V2 : v === 3 ? RULES_CLUMP : null;
 }
 
@@ -49,7 +46,7 @@ export function newRules(noShuffle: boolean): StakeRules {
   return noShuffle ? RULES_CLUMP : CURRENT_RULES;
 }
 
-/** 现行规则的数（新开的一场用；老的一场用 rulesOf 取它自己的） */
+/** 经典发牌的数（不洗牌的一场用 rulesOf 取它自己的） */
 export const POINTS_PER_SHARE = CURRENT_RULES.pps;
 /** 一场打几副：单机、好友房现在都是 3 副 */
 export const SOLO_DEALS = CURRENT_RULES.soloDeals;

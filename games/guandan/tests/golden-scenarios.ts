@@ -17,7 +17,7 @@ import { dealMoment, momentOf, victimOf } from '../src/variants/guandan/net/fun-
 import { rotateNetView } from '../src/variants/guandan/net/rotate.ts';
 import { guandanRoom as R, testKey, type NetAction, type NetState } from '../src/variants/guandan/net/rules.ts';
 import { matchEnd } from '../src/variants/guandan/net/together.ts';
-import { RULES_V1, TIER_IDS, payout, soloAddDeal, soloOver, soloPoints, type SoloMatch, type TierId } from '../src/variants/guandan/stake/index.ts';
+import { TIER_IDS, payout, soloAddDeal, soloOver, soloPoints, type SoloMatch, type TierId } from '../src/variants/guandan/stake/index.ts';
 import { statsOf, tallyDeal, emptyTally } from '../src/variants/guandan/stake/stats.ts';
 import { bombsBy, dealTitles, emptyMatchLog, logDeal, matchTitles, type MatchLog } from '../src/variants/guandan/stake/titles.ts';
 import { feedPick } from '../src/view/guandan/feed.ts';
@@ -76,7 +76,7 @@ function matchExtras(rec: Rec, log: MatchLog, gameWinner: number): void {
   rec.add('share', [
     shareCardOf({ kind: 'game', win: gameWinner === 0, room: null }, log, titles, null),
     shareCardOf({ kind: 'game', win: gameWinner === 0, room: '123456', goal: '打到 10' }, log, titles, '小明'),
-    shareCardOf({ kind: 'stake', tier: 'mid', points: 7, chips: payout('mid', 7, RULES_V1), deals: log.deals, room: null }, log, titles, null),
+    shareCardOf({ kind: 'stake', tier: 'mid', points: 7, chips: payout('mid', 7), deals: log.deals, room: null }, log, titles, null),
   ]);
 }
 

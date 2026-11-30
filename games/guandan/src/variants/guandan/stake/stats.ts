@@ -4,7 +4,7 @@
  * 单机（页面攒、经 /api/stake/settle 原样转发）和好友房（房间按座位攒、随带回的 effect 走 RPC）用同一份。纯函数。
  */
 import { teamOf, type DealResult, type PlayRecord } from '../core/index.ts';
-import { dealPoints, pointValue, rulesOf, type TierId } from './index.ts';
+import { dealPoints, pointValue, type TierId } from './index.ts';
 import { bombsBy, dealTitles, type TitleId } from './titles.ts';
 
 /** 平台的类型（照抄 5.10，游戏不能 import 平台的代码）。JSON 后 ≤ 256 字节，不合格整份忽略、钱照常结 */
@@ -36,7 +36,7 @@ export interface Tally {
 export const emptyTally = (): Tally => ({ rounds: 0, wins: 0, best: 0, bombs: 0, firsts: 0, titles: [] });
 
 /** 记一副（seat 是这一份的座位，单机是 0）。history 是这一副的出牌记录（一副结束时还在状态里） */
-export function tallyDeal(t: Tally, r: DealResult, history: readonly PlayRecord[], seat: number, tier: TierId, rulesId?: unknown): Tally {
+export function tallyDeal(t: Tally, r: DealResult, history: readonly PlayRecord[], seat: number, tier: TierId): Tally {
   const d = dealPoints(r, teamOf(seat));
   const got = dealTitles(r, history)
     .filter((x) => x.seat === seat || (x.pair && teamOf(x.seat) === teamOf(seat)))
@@ -49,7 +49,7 @@ export function tallyDeal(t: Tally, r: DealResult, history: readonly PlayRecord[
   return {
     rounds: t.rounds + 1,
     wins: t.wins + (d > 0 ? 1 : 0),
-    best: Math.max(t.best, d * pointValue(tier, rulesOf(rulesId))),
+    best: Math.max(t.best, d * pointValue(tier)),
     bombs: t.bombs + bombsBy(history)[seat]!,
     firsts,
     titles,
