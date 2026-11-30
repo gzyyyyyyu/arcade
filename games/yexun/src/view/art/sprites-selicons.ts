@@ -145,9 +145,9 @@ const TIER_ART: Record<LiveTier, (c: Ctx) => void> = {
 /** 实盘档位：铜钱堆，堆越大档越大 */
 export const tierIcon = (t: LiveTier): string => paint(`t.${t}`, TIER_ART[t]);
 
-/** 连战的小图标（驿站、精英、锁、重抽、放逐、纸钱，以及 12 个符印）；键名同 design 的 RelicId，给连战界面用 */
+/** 连战的小图标（驿站含祠堂、精英、锁、重抽、放逐、纸钱，以及 12 个符印）；键名同 design 的 RelicId，给连战界面用 */
 export type RushIconKey =
-  | 'shop' | 'event' | 'rest' | 'elite' | 'lock' | 'reroll' | 'ban' | 'paper'
+  | 'shop' | 'event' | 'rest' | 'shrine' | 'elite' | 'lock' | 'reroll' | 'ban' | 'paper'
   | 'mirror' | 'lamp' | 'tube' | 'string' | 'charm' | 'boots' | 'ruler' | 'bowl' | 'thunder' | 'cloak' | 'gourd';
 
 const GOLD = '#ffd75a';
@@ -177,6 +177,16 @@ const RUSH_ART: Record<RushIconKey, (c: Ctx) => void> = {
     blob(c, (k) => { k.moveTo(16, 5.5); k.quadraticCurveTo(24, 13, 22, 21); k.quadraticCurveTo(16, 27, 10, 21); k.quadraticCurveTo(8, 14, 13, 11); k.quadraticCurveTo(13.5, 14, 15.5, 15); k.quadraticCurveTo(14.5, 10, 16, 5.5); }, '#ffb02e', '#e8701a', 1.8, 1.4);
     blob(c, (k) => { k.moveTo(16, 14); k.quadraticCurveTo(20, 18.5, 18.6, 22); k.quadraticCurveTo(16, 24.6, 13.4, 22); k.quadraticCurveTo(12.6, 18.6, 16, 14); }, '#fff0a0', null, 1.2);
     stroke(c, (k) => { k.moveTo(8, 27); k.lineTo(24, 27); }, 3, INK);
+  },
+  // 祠堂：一座小庙，两根红柱托着翘角屋檐
+  shrine: (c) => {
+    badge(c, '#4a9a6a', '#2e6a46');
+    blob(c, poly(5, 13, 16, 6, 27, 13, 24, 14.5, 8, 14.5), '#3a3a48', INK, 1.6, 1.2);
+    blob(c, rrect(10, 14.5, 12, 10, 0.6), '#f4e4c0', '#c9b088', 1.4, 1);
+    dab(c, rrect(10, 14.5, 2.6, 10, 0.4), '#c43a2a');
+    dab(c, rrect(19.4, 14.5, 2.6, 10, 0.4), '#c43a2a');
+    dab(c, circle(16, 19, 2.2), GOLD);
+    stroke(c, (k) => { k.moveTo(7, 26); k.lineTo(25, 26); }, 2.6, INK);
   },
   // 精英：骷髅印
   elite: (c) => {

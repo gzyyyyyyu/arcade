@@ -43,7 +43,7 @@ export function fingerprint(w: World): number {
   if (w.raid) h = num(h, raidHooks().fingerprint(w.raid));
   // 首领连战的进度：只在连战局进指纹（别的局的金标准指纹不变）
   if (w.rush) {
-    for (const v of [w.rushStage, w.rushAt, w.rushLeft, w.rushDown, w.rushEnd, w.rushRest, w.rushFrom, w.rushRage, w.rushCoins, w.rushTake, w.rushLocks, MAP_IDS.indexOf(w.mapId), ...w.rushPath]) h = num(h, v);
+    for (const v of [w.rushStage, w.rushAt, w.rushLeft, w.rushDown, w.rushEnd, w.rushRest, w.rushFrom, w.rushRage, w.rushCoins, w.rushTake, w.rushLocks, w.rushStreak, w.rushBoonHp, MAP_IDS.indexOf(w.mapId), ...w.rushPath]) h = num(h, v);
     for (const r of w.rushRelics) h = mix(h, RELIC_IDS.indexOf(r));
     for (const r of w.rRush.snapshot()) h = mix(h, r >>> 0);
     h = arr(arr(arr(h, w.eRush), w.eAffix), w.eAtk);

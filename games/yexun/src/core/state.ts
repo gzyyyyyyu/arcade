@@ -22,7 +22,7 @@ import type { SchoolId } from '../content/guide.ts';
 import { ArmsState } from './arms/state.ts';
 import { FoeState } from './foes/state.ts';
 
-export const RULES_VERSION = 80;
+export const RULES_VERSION = 81;
 export { TICKS_PER_SECOND } from '../content/clock.ts';
 /**
  * 刷怪的一圈：刚好在屏幕外（横屏一屏约 1000 × 560 到 1080 × 500 单位，画面层 viewport.ts 的 worldZoom），
@@ -621,8 +621,17 @@ export class World {
   /** 这一轮还能锁几张；锁住留到下一手的卡 */
   rushLocks = 0;
   rushLocked: Choice[] = [];
-  /** 下一关的手牌多几张、挑卡多几张、首领多几条词缀、更黑（事件给的，上场时用掉） */
-  readonly rushNext = { hand: 0, take: 0, affix: 0, dark: false, gold: 0 };
+  /**
+   * 下一关的手牌多几张、挑卡多几张（可负：渡口少挑）、首领多几条词缀（可负：庙祝签少一条）、更黑、金框卡几张、
+   * 首领血打折（渡口）、押了打更人（事件给的，上场或过关时用掉）
+   */
+  readonly rushNext = { hand: 0, take: 0, affix: 0, dark: false, gold: 0, cut: false, watch: false };
+  /** 这一关押着打更人（上场时从 rushNext 接过来，过关时结） */
+  rushWatch = false;
+  /** 快清连击：连着几关在快清时限内清完（不叫「连斩」：那是对局里连杀的横幅） */
+  rushStreak = 0;
+  /** 半程奇遇拿了几次「血上限」 */
+  rushBoonHp = 0;
   /** 这一关夜更黑（咒「暗」以外的：灯下黑事件） */
   rushDark = false;
   /** 清完一关喘口气：到这一拍开选卡（-1 = 没在喘） */

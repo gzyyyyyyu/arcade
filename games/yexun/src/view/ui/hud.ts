@@ -44,6 +44,8 @@ export interface HudRush {
   /** 计时位：小字、秒数（-1 = 不走秒，写 short）、要不要红（view/game/rush.ts rushTimer） */
   timer: { label: string; left: number; short: string; red: boolean };
   coins: number;
+  /** 快清连击层数（0 不显示）和悬停说明 */
+  streak: { n: number; tip: string };
   /** 带着的符印：单字 + 名字和说明（悬停看） */
   relics: { char: string; tip: string }[];
   /** 这一关首领的词缀：单字 + 说明 */
@@ -307,12 +309,13 @@ export class Hud {
     this.tlabel.textContent = t.label;
     if (t.left < 0) this.time.textContent = t.short;
     this.timer.classList.toggle('red', t.red);
-    const sig = `${r.coins}|${r.relics.map((x) => x.char).join('')}|${r.affixes.map((x) => x.char).join('')}`;
+    const sig = `${r.coins}|${r.streak.n}|${r.relics.map((x) => x.char).join('')}|${r.affixes.map((x) => x.char).join('')}`;
     if (sig === this.rushSig) return;
     this.rushSig = sig;
     const seal = (x: { char: string; tip: string }, cls: string): string => `<i class="${cls}" title="${x.tip.replace(/"/g, '&quot;')}">${x.char}</i>`;
     this.rushTag.innerHTML =
       `<span class="yx-rt-coins" title="纸钱：驿站里买东西用，只在这一局">纸钱 <b>${r.coins}</b></span>` +
+      (r.streak.n > 0 ? `<span class="yx-rt-streak" title="${r.streak.tip}">快清 <b>×${r.streak.n}</b></span>` : '') +
       (r.relics.length ? `<span class="yx-rt-relics">${r.relics.map((x) => seal(x, 'relic')).join('')}</span>` : '') +
       (r.affixes.length ? `<span class="yx-rt-affix">${r.affixes.map((x) => seal(x, 'affix')).join('')}</span>` : '');
   }

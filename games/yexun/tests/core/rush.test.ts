@@ -8,7 +8,8 @@ import { MAPS } from '../../src/content/maps.ts';
 import { ARENA } from '../../src/content/player.ts';
 import { AFFIX_FX } from '../../src/content/rushFoes.ts';
 import { ENEMIES, ENEMY_BY_KIND, MARKETBOSS } from '../../src/content/enemies.ts';
-import { RUSH, RUSH_FOES, RUSH_TOTAL, YELOU } from '../../src/content/rush.ts';
+import { EVENT_FX, RUSH, RUSH_FOES, RUSH_TOTAL, YELOU } from '../../src/content/rush.ts';
+import { MAX_WEAPON_LEVEL } from '../../src/content/weapons.ts';
 import { AFFIX_BIT, rushSkipToFinal } from '../../src/core/foes/index.ts';
 
 describe('连战：路线图', () => {
@@ -441,5 +442,192 @@ describe('连战：接上首领路（夜漏君、词缀、精英招式）', () =
       got.push(want);
     }
     expect(got[1]!).toBeGreaterThan(got[0]!);
+  });
+});
+
+describe('连战 0.39：祠堂、新事件、半程奇遇、快清连击', () => {
+  /** 第 1 列挑一条普通路，改成指定驿站后走上去 */
+  function at(seed: number, patch: Partial<NonNullable<World['rush']>['layers'][number][number]>): World {
+    const w = createWorld(setup(seed));
+    const path = w.rush!.layers[0]!.findIndex((o) => !o.elite);
+    Object.assign(w.rush!.layers[0]![path]!, { event: undefined, ...patch });
+    step(w, 0, Pick.Route + path);
+    return w;
+  }
+  /** 推到这一关清完、到选卡（slow = 把开打时间往前挪，算没快清） */
+  function clear(w: World, slow = false): void {
+    let g = 0;
+    while (!(w.phase === 'choose' && w.menu === 'cards') && g++ < 4000) {
+      if (w.phase === 'choose') step(w, 0, w.menu === 'route' ? Pick.Route : Pick.Leave);
+      else {
+        w.hp = w.stats.hpMax;
+        if (slow) w.rushFrom = w.tick - RUSH.coins.fastTicks - 1;
+        for (let i = 0; i < w.eRush.length; i++) if (w.eRush[i] && w.eAlive[i]) w.eHp[i] = Math.min(w.eHp[i]!, 1);
+        step(w, 1 + ((g >> 4) % 32), -1);
+      }
+    }
+  }
+  const bossHp = (w: World): number[] => {
+    const out: number[] = [];
+    for (let i = 0; i < w.eRush.length; i++) if (w.eRush[i] && w.eAlive[i]) out.push(w.eHpMax[i]!);
+    return out;
+  };
+
+  it('路线图：祠堂每局 1 到 shrine.max 处，在 shrine.from 列以后、倒数第二列以前，不在精英路，一列最多一处', () => {
+    for (let seed = 1; seed <= 300; seed++) {
+      const r = rushRoute(seed);
+      const cols = r.layers.map((col) => col.filter((o) => o.stop === 'shrine').length);
+      const n = cols.reduce((a, b) => a + b, 0);
+      expect(n).toBeGreaterThanOrEqual(1);
+      expect(n).toBeLessThanOrEqual(RUSH.shrine.max);
+      cols.forEach((c, k) => {
+        expect(c).toBeLessThanOrEqual(1);
+        if (c) expect(k >= RUSH.shrine.from && k <= RUSH.stages - 2, `seed ${seed} 列 ${k}`).toBe(true);
+      });
+      for (const o of r.layers.flat()) if (o.stop === 'shrine') expect(o.elite).toBe(false);
+    }
+  });
+
+  it('祠堂：三个不同符印、不花钱，拿一个就开打；不拿也能走', () => {
+    const w = at(3, { stop: 'shrine' });
+    expect(w.stop).toBe('shrine');
+    expect(w.stopGoods.length).toBe(RUSH.shrine.offer);
+    expect(new Set(w.stopGoods.map((g) => g.relic)).size).toBe(RUSH.shrine.offer);
+    for (const g of w.stopGoods) expect(g).toMatchObject({ kind: 'relic', price: 0 });
+    const coins = w.rushCoins;
+    const want = w.stopGoods[1]!.relic!;
+    step(w, 0, Pick.Buy + 1);
+    expect(w.rushRelics).toContain(want);
+    expect(w.rushCoins).toBe(coins);
+    expect(w.phase).toBe('play');
+    const v = at(3, { stop: 'shrine' });
+    step(v, 0, Pick.Leave);
+    expect(v.rushRelics.length).toBe(0);
+    expect(v.phase).toBe('play');
+  });
+
+  it('庙祝签：首领有词缀就少一条；没有就给纸钱', () => {
+    const mask = (w: World): number => {
+      let m = 0;
+      for (let i = 0; i < w.eRush.length; i++) if (w.eRush[i] && w.eAlive[i]) m |= w.eAffix[i]!;
+      return m;
+    };
+    const ctl = at(4, { stop: 'event', event: 'lots', affixes: ['tough'] });
+    step(ctl, 0, Pick.Event + 1);
+    drive(ctl, RUSH.first + 2);
+    expect(mask(ctl)).toBe(AFFIX_BIT.tough);
+    const w = at(4, { stop: 'event', event: 'lots', affixes: ['tough'] });
+    step(w, 0, Pick.Event);
+    drive(w, RUSH.first + 2);
+    expect(mask(w)).toBe(0);
+    const v = at(4, { stop: 'event', event: 'lots', affixes: [] });
+    const coins = v.rushCoins;
+    step(v, 0, Pick.Event);
+    expect(v.rushCoins).toBe(coins + EVENT_FX.lotsCoins);
+  });
+
+  it('渡口：这一关首领血打折，过关少挑 1 张；下一关恢复', () => {
+    const a = at(6, { stop: null });
+    drive(a, RUSH.first + 2);
+    const w = at(6, { stop: 'event', event: 'ferry' });
+    step(w, 0, Pick.Event);
+    drive(w, RUSH.first + 2);
+    const base = bossHp(a);
+    bossHp(w).forEach((h, i) => expect(h).toBeCloseTo(base[i]! * EVENT_FX.ferryHp, 6));
+    clear(w);
+    const elite = w.rush!.layers[0]!.find((o) => o.stop === 'event')!.elite;
+    expect(w.rushTake).toBe((elite ? RUSH.take.elite : RUSH.take.normal) - 1);
+    expect(w.rushNext.cut).toBe(false);
+  });
+
+  it('打更人：押不起不收；押了快清拿回 watchWin，慢了只亏押注', () => {
+    const p = at(7, { stop: 'event', event: 'watchman' });
+    p.rushCoins = EVENT_FX.watchBet - 1;
+    step(p, 0, Pick.Event);
+    expect(p.rushCoins).toBe(EVENT_FX.watchBet - 1);
+    expect(p.rushWatch).toBe(false);
+    const run = (slow: boolean): number => {
+      const w = at(7, { stop: 'event', event: 'watchman' });
+      w.rushCoins = 20;
+      step(w, 0, Pick.Event);
+      expect(w.rushCoins).toBe(20 - EVENT_FX.watchBet);
+      clear(w, slow);
+      expect(w.rushWatch).toBe(false);
+      return w.rushCoins;
+    };
+    const fast = run(false);
+    const slow = run(true);
+    expect(fast - slow).toBe(EVENT_FX.watchWin + RUSH.coins.fast);
+  });
+
+  it('走马灯：一件挪 lanternLevels 级给另一件；没法挪只能离开', () => {
+    const w = createWorld(setup(8));
+    const path = w.rush!.layers[0]!.findIndex((o) => !o.elite);
+    Object.assign(w.rush!.layers[0]![path]!, { stop: 'event', event: 'lantern' });
+    const second = rushPresets('xiaodao')[2].second!;
+    applyRushCard(w, { kind: 'weapon', id: second }, RUSH_API);
+    w.weapons[0]!.level = 5;
+    step(w, 0, Pick.Route + path);
+    const t = w.stopChoices.findIndex((c) => c.trade);
+    expect(t).toBeGreaterThanOrEqual(0);
+    const { from, to } = w.stopChoices[t]!.trade!;
+    const lv = (id: string): number => w.weapons.find((o) => o.id === id)!.level;
+    const [f0, t0] = [lv(from), lv(to)];
+    step(w, 0, Pick.Event + t);
+    expect(lv(from)).toBe(f0 - EVENT_FX.lanternLevels);
+    expect(lv(to)).toBe(t0 + EVENT_FX.lanternLevels);
+    const v = at(8, { stop: 'event', event: 'lantern' });
+    expect(v.stopChoices).toEqual([{ event: 'lantern', option: 0 }]);
+  });
+
+  it('半程奇遇：第 boon.after 关挑完卡来三选一，挑完回路线图；回满血加血上限', () => {
+    const w = createWorld(setup(23));
+    drive(w, 60_000, {}, { god: true, kill: true, onTick: (x) => { if (x.menu === 'stop' && x.stopEvent === 'boon') x.phase = 'over'; } });
+    expect(w.rushStage).toBe(RUSH.boon.after);
+    w.phase = 'choose';
+    expect(w.stopChoices.map((c) => c.option)).toContain(2);
+    const max = w.stats.hpMax;
+    w.hp = 1;
+    step(w, 0, Pick.Event + w.stopChoices.findIndex((c) => c.option === 2));
+    expect(w.rushBoonHp).toBe(1);
+    expect(w.stats.hpMax).toBeCloseTo(max * (1 + RUSH.boon.hpMax), 6);
+    expect(w.hp).toBeCloseTo(w.stats.hpMax, 6);
+    expect(w.menu).toBe('route');
+  });
+
+  it('半程奇遇：法器那项升 boon.levels 级（不超满级）', () => {
+    const w = createWorld(setup(23));
+    drive(w, 60_000, {}, { god: true, kill: true, onTick: (x) => { if (x.menu === 'stop' && x.stopEvent === 'boon') x.phase = 'over'; } });
+    w.phase = 'choose';
+    const k = w.stopChoices.findIndex((c) => c.weapon);
+    expect(k).toBeGreaterThanOrEqual(0);
+    const id = w.stopChoices[k]!.weapon!;
+    const lv = w.weapons.find((o) => o.id === id)!.level;
+    step(w, 0, Pick.Event + k);
+    expect(w.weapons.find((o) => o.id === id)!.level).toBe(Math.min(MAX_WEAPON_LEVEL, lv + RUSH.boon.levels));
+  });
+
+  it('快清连击：快清叠层、2 层起多纸钱、4 层起下一手多 1 张；慢一关清零', () => {
+    const w = createWorld(setup(11));
+    const take = (x: World): void => {
+      while (x.phase === 'choose' && x.menu === 'cards') step(x, 0, 0);
+    };
+    clear(w);
+    expect(w.rushStreak).toBe(1);
+    take(w);
+    const c1 = w.rushCoins;
+    clear(w);
+    expect(w.rushStreak).toBe(2);
+    const elite = w.rushElite;
+    expect(w.rushCoins - c1).toBe((elite ? RUSH.coins.elite : RUSH.coins.normal) + RUSH.coins.fast + RUSH.streak.coins);
+    take(w);
+    clear(w);
+    take(w);
+    clear(w);
+    expect(w.rushStreak).toBe(RUSH.streak.handFrom);
+    expect(w.choices.length).toBeGreaterThanOrEqual(RUSH.hand + 1);
+    take(w);
+    clear(w, true);
+    expect(w.rushStreak).toBe(0);
   });
 });

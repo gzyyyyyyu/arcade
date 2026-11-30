@@ -4,8 +4,8 @@
  * 休整（回血 Pick.Rest，或某件法器 +2 级 Pick.Rest + 1 + j）。顶上纸钱和血。只读 World，买不买得起、效果都由核心判。
  */
 import { EVENT_FX, RUSH, RUSH_EVENTS, RUSH_RELICS } from '../../content/rush.ts';
-import { MAX_WEAPON_LEVEL, WEAPONS } from '../../content/weapons.ts';
-import type { RushGood } from '../../core/rush.ts';
+import { MAX_WEAPON_LEVEL, WEAPONS, type WeaponId } from '../../content/weapons.ts';
+import type { RushEventChoice, RushGood } from '../../core/rush.ts';
 import { Pick, type World } from '../../core/state.ts';
 import { rushIcon } from '../art/sprites-selicons.ts';
 import { describe } from './cards.ts';
@@ -97,11 +97,12 @@ export class RushStopPanel {
       text = `现在 ${w.bans} 次`;
     }
     const poor = w.rushCoins < g.price;
+    const price = g.price === 0 ? '不花钱' : `纸钱 ${g.price}`;
     if (g.kind === 'relic' && g.relic) pic = rushIcon(g.relic);
     const img = pic ? `<img class="seal" alt="" src="${pic}">` : `<img alt="" src="${this.icon(icon, 64)}">`;
     // 满血的回血核心不卖（rush-flow buy），这里灰掉
     const off = g.sold || poor || (g.kind === 'heal' && full);
-    return `<button type="button" class="yx-rs-good ${cls}${g.sold ? ' sold' : ''}" data-c="${Pick.Buy + i}" data-k="${i + 1}"${off ? ' disabled' : ''}><i class="yx-rs-key">${i + 1}</i>${img}<b>${esc(name)}</b><small>${esc(text)}</small>${fx}<span class="price">${g.sold ? '买了' : `纸钱 ${g.price}`}</span></button>`;
+    return `<button type="button" class="yx-rs-good ${cls}${g.sold ? ' sold' : ''}" data-c="${Pick.Buy + i}" data-k="${i + 1}"${off ? ' disabled' : ''}><i class="yx-rs-key">${i + 1}</i>${img}<b>${esc(name)}</b><small>${esc(text)}</small>${fx}<span class="price">${g.sold ? '买了' : price}</span></button>`;
   }
 
   show(w: World, onPick: (code: number) => void): void {
@@ -113,6 +114,10 @@ export class RushStopPanel {
       title = '商店';
       sub = '每样买一次，买完点离开';
       body = `<div class="yx-rs-goods">${w.stopGoods.map((g, i) => this.good(w, g, i)).join('')}</div><div class="yx-rs-row"><button type="button" class="yx-big" data-c="${Pick.Leave}"><i class="yx-rs-key">回车</i>离开，开打</button></div>`;
+    } else if (w.stop === 'shrine') {
+      title = '祠堂';
+      sub = '三个符印挑一个，不花钱';
+      body = `<div class="yx-rs-goods">${w.stopGoods.map((g, i) => this.good(w, g, i)).join('')}</div><div class="yx-rs-row"><button type="button" class="yx-big" data-c="${Pick.Leave}"><i class="yx-rs-key">回车</i>不拿，开打</button></div>`;
     } else if (w.stop === 'rest') {
       title = '休整';
       sub = '二选一';
@@ -133,9 +138,10 @@ export class RushStopPanel {
       sub = ev.text;
       const opts = w.stopChoices
         .map((c, i) => {
-          const text = c.trade ? `把${WEAPONS[c.trade.from].name}换成${WEAPONS[c.trade.to].name}（同级）` : (RUSH_EVENTS[c.event].options[c.option] ?? '离开');
+          const text = this.optionText(w, c);
           // 押不起就灰掉（核心不收），免得点了只当离开
-          const off = c.event === 'gamble' && c.option === 0 && w.rushCoins < EVENT_FX.gambleBet;
+          const bet = c.event === 'gamble' ? EVENT_FX.gambleBet : c.event === 'watchman' ? EVENT_FX.watchBet : 0;
+          const off = bet > 0 && c.option === 0 && w.rushCoins < bet;
           return `<button type="button" class="yx-rs-opt" data-c="${Pick.Event + i}" data-k="${i + 1}"${off ? ' disabled' : ''}><i>${i + 1}</i>${esc(text)}${off ? '（纸钱不够）' : ''}</button>`;
         })
         .join('');
@@ -147,6 +153,20 @@ export class RushStopPanel {
       body +
       '</div>';
     this.root.style.display = '';
+  }
+
+  /** 事件一项的字：换法器、挪等级、奇遇的法器和符印按手上的写，其余照 RUSH_EVENTS */
+  private optionText(w: World, c: RushEventChoice): string {
+    const lv = (id: WeaponId): number => w.weapons.find((o) => o.id === id)?.level ?? 0;
+    if (c.trade && c.event === 'lantern') {
+      const { from, to } = c.trade;
+      const n = EVENT_FX.lanternLevels;
+      return `${WEAPONS[from].name} ${lv(from)}→${lv(from) - n} 级，${WEAPONS[to].name} ${lv(to)}→${Math.min(MAX_WEAPON_LEVEL, lv(to) + n)} 级`;
+    }
+    if (c.trade) return `把${WEAPONS[c.trade.from].name}换成${WEAPONS[c.trade.to].name}（同级）`;
+    if (c.weapon) return `${WEAPONS[c.weapon].name}升 ${RUSH.boon.levels} 级（${lv(c.weapon)}→${Math.min(MAX_WEAPON_LEVEL, lv(c.weapon) + RUSH.boon.levels)} 级）`;
+    if (c.relic) return `符印「${RUSH_RELICS[c.relic].name}」：${RUSH_RELICS[c.relic].text}`;
+    return RUSH_EVENTS[c.event].options[c.option] || '离开';
   }
 
   private pick(code: number): void {

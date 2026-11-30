@@ -14,6 +14,7 @@ import { DAILY_DANGER } from '../../online/daily.ts';
 const pct = (v: number): string => `${Math.round(v * 100)}%`;
 import { NIGHT_MARKET } from '../../content/market.ts';
 import { RUSH, RUSH_TOTAL } from '../../content/rush.ts';
+import { RUSH_FOE_IDS } from '../../content/rushFoes.ts';
 import { GUIDE_EXAMPLES, ROLE_NAME, ROLE_TIP, SCHOOL_IDS, SCHOOLS, WEAPON_ROLE, type Role, type SchoolId } from '../../content/guide.ts';
 import { LIVE_MAP_CLOSED, LIVE_MAX_BP, LIVE_RUSH_TIERS, LIVE_TIER_IDS, LIVE_TIERS } from '../../content/live.ts';
 import { SKILLS } from '../../core/skills.ts';
@@ -432,7 +433,10 @@ export class Guide {
         '首领连战：打到天亮',
         '<ul class="yx-glist">' +
           `<li>${this.img('boss')}主页点「连战」：选角色，用三套推荐之一或自己配起手（配装点 ${RUSH.budget} 点，剩下的换重抽），可以加咒换铜钱。</li>` +
-          `<li>路线图 ${RUSH.stages} 列，每列一只首领，挑一条路：哪张图、普通还是精英、路过商店、休整或事件。第 ${RUSH_TOTAL} 关是终局夜漏君，打倒它天就亮了。</li>` +
+          `<li>路线图 ${RUSH.stages} 列，每列一只首领，挑一条路：哪张图、普通还是精英、路过商店、休整、事件或祠堂（${RUSH.shrine.offer} 个符印白挑一个，每局最多 ${RUSH.shrine.max} 处）。首领 ${RUSH_FOE_IDS.length} 种（含双煞）里每局抽 ${RUSH.stages} 只；第 ${RUSH_TOTAL} 关是终局夜漏君，打倒它天就亮了。</li>` +
+          '<li>事件里有赌有稳：庙祝签去掉首领一种强化，走马灯把一件法器的等级挪给另一件，渡口让首领少血但少挑一张卡，打更人押纸钱赌你清得快。</li>' +
+          `<li>第 ${RUSH.boon.after} 关打完有一次半程奇遇：一件法器升 ${RUSH.boon.levels} 级、一个符印、或回满血加 ${Math.round(RUSH.boon.hpMax * 100)}% 血上限，三选一。</li>` +
+          `<li>快清连击：连着 ${RUSH.coins.fastTicks / 30} 秒内清完一关叠一层（左上「快清」），${RUSH.streak.coinsFrom} 层起每关纸钱 +${RUSH.streak.coins}，${RUSH.streak.handFrom} 层起下一手多 1 张卡，慢一关清零。</li>` +
           `<li>每关打完从 ${RUSH.hand} 张卡里挑 ${RUSH.take.normal} 张（精英挑 ${RUSH.take.elite} 张），能重抽、锁一张留到下一关、放逐；首领拖过 ${RUSH.soft / 30} 秒会发狂，越拖越狠。</li>` +
           '<li>「每日」同一天所有人同一张路线图，上每日连战榜：天亮的比快，没天亮的比打到哪；「自由」随机路线、自选危险。</li>' +
           '<li>不记守夜的纪录；按打了几分钟、打倒几只首领发铜钱，打倒夜漏君另给，危险和咒越多给得越多。实盘的连战固定小道士、从三套推荐里选一套，写在「夜探」页最后的「实盘」一段。</li>' +

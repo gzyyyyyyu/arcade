@@ -5,6 +5,7 @@
  * 只读核心的事件和 World 的连战字段，不算规则。DOM 挂在 HUD 根节点下，样式限定在 .yx-hud .yx-rushfx（rush.css）。
  */
 import type Phaser from 'phaser';
+import { TICKS_PER_SECOND } from '../../content/clock.ts';
 import { ENEMIES, ENEMY_BY_KIND } from '../../content/enemies.ts';
 import { MAPS } from '../../content/maps.ts';
 import { PLAYER } from '../../content/player.ts';
@@ -257,6 +258,8 @@ export class RushShow {
     for (let i = 0; i < w.eRush.length; i++) if (w.eRush[i] && w.eAlive[i]) mask |= w.eAffix[i]!;
     const affixes = AFFIX_IDS.filter((_, k) => mask & (1 << k)).map((id) => ({ char: RUSH_AFFIXES[id].char, tip: `${RUSH_AFFIXES[id].name}：${RUSH_AFFIXES[id].text}` }));
     const relics = w.rushRelics.map((id) => ({ char: RUSH_RELICS[id].name[0]!, tip: `${RUSH_RELICS[id].name}：${RUSH_RELICS[id].text}` }));
-    return { timer: rushTimer(w), coins: w.rushCoins, relics, affixes };
+    const st = RUSH.streak;
+    const tip = `连着 ${RUSH.coins.fastTicks / TICKS_PER_SECOND} 秒内清完：${st.coinsFrom} 层起每关纸钱 +${st.coins}，${st.handFrom} 层起下一手多 1 张卡；慢一关清零`;
+    return { timer: rushTimer(w), coins: w.rushCoins, streak: { n: w.rushStreak, tip }, relics, affixes };
   }
 }
