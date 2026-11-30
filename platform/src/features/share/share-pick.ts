@@ -1,8 +1,8 @@
 /**
  * 晒战绩卡挑什么：纯函数，不碰 DOM，测试在 test/share-pick.test.ts。三条规则：
  * - 昵称旁的称号挑体面的：titles.json 没有分级、没有正负（2026-10-17 核对过四个游戏），只能把自嘲类的排除掉，剩下的挑最近拿到的；
- * - 三个小格挑亮眼的：至少 5 局、胜率至少 10% 的游戏才按胜率进候选，不够三项用"最大一把赢""称号 N 个"补；
- * - 底下那句短一点、不在词中间断：kit 按字折行，一行大约 14 个字，所以只写一句"最大一把赢 N 筹码"，放不下先去掉游戏名、再去掉"筹码"。
+ * - 三个小格挑亮眼的：至少 5 局、胜率至少 10% 的游戏才按胜率进候选，不够三项用"单把最多赢""称号 N 个"补；
+ * - 底下那句短一点、不在词中间断：kit 按字折行，一行大约 14 个字，所以只写一句"单把最多赢 N 筹码"，放不下先去掉游戏名、再去掉"筹码"。
  */
 import type { CareerView } from '../../api.ts';
 import { gameName, num } from '../../lib/format.ts';
@@ -72,16 +72,16 @@ export function pickStats(games: Record<string, CareerView>): CardPicks {
   const best = list.reduce<[string, number] | null>((b, [g, c]) => (c.best > (b?.[1] ?? 0) ? [g, c.best] : b), null);
   const titles = list.reduce((t, [, c]) => t + c.titles.length, 0);
   const stats = [...rated];
-  // 不够三项：先补最大一把（补进小格了，底下那句就不再重复），再补称号数
+  // 不够三项：先补单把最多赢（补进小格了，底下那句就不再重复），再补称号数
   let bestInStats = false;
   if (stats.length < 3 && best) {
-    stats.push({ label: '最大一把赢', value: fit(`${num(best[1])} 筹码`, num(best[1]), 10) });
+    stats.push({ label: '单把最多赢', value: fit(`${num(best[1])} 筹码`, num(best[1]), 10) });
     bestInStats = true;
   }
   if (stats.length < 3 && titles > 0) stats.push({ label: '称号', value: `${titles} 个` });
   let line: string | undefined;
   if (best && !bestInStats) {
-    line = fit(`${gameName(best[0])}最大一把赢 ${num(best[1])} 筹码`, fit(`最大一把赢 ${num(best[1])} 筹码`, `最大一把赢 ${num(best[1])}`, LINE_MAX), LINE_MAX);
+    line = fit(`${gameName(best[0])}单把最多赢 ${num(best[1])} 筹码`, fit(`单把最多赢 ${num(best[1])} 筹码`, `单把最多赢 ${num(best[1])}`, LINE_MAX), LINE_MAX);
   }
   return { stats, ...(line ? { line } : {}) };
 }

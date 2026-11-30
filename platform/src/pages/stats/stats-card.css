@@ -218,7 +218,7 @@ html.no-motion .stats-page .ov-row { transition: none; }
   .stats-page .stats-tabs button, .stats-page .ptabs__bar button { min-height: 32px; }
   .stats-page .ptabs__bar button { min-height: 28px; }
   .stats-page .ov-head { display: none; }
-  .stats-page .ov-row span:nth-of-type(1)::after { content: ' 局'; }
+  .stats-page .ov-row span:nth-of-type(1):not(.ov-row__plays)::after { content: ' 局'; }
   .stats-page .badges__tip { display: none; }
 }
 

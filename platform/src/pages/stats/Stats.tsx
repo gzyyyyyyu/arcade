@@ -1,11 +1,11 @@
 /**
  * 战绩页（docs/platform-backend.md 5.10；一屏放下见 docs/ui.md 第 9、11 节）：/me/stats 是自己的，/u/<用户 id> 是别人的（好友列表、排行榜点进来）。
  * 顶上一排页签：总览 + 玩过的每个游戏。总览 = 玩家名片条 + 徽章墙和各游戏概览并排等高；游戏页签 = 这个游戏的局数、胜率、
- * 最大一把、本周净赢和称号墙。战绩对登录的人公开，余额不在这里。
+ * 单把最多赢、本周净赢和称号墙。战绩对登录的人公开，余额不在这里。
  */
 import { useEffect, useState, type ReactNode } from 'react';
 import { api, errorText, type Relation, type StatsResponse } from '../../api.ts';
-import { gameName, num, signed, tone } from '../../lib/format.ts';
+import { gameName, signed, tone } from '../../lib/format.ts';
 import { GAMES } from '../../../shared/games.ts';
 import { PageTabs, Paged } from '../../features/fit/Fit.tsx';
 import { Link, useLocation } from '../../router.tsx';
@@ -18,7 +18,7 @@ import { pickBadge } from '../../features/share/share-pick.ts';
 import { badgesOf, BADGE_COUNT, unlockedCount } from '../../features/badges/badges.ts';
 import { BadgeWall } from './StatsBadges.tsx';
 import { GameTab } from './StatsGame.tsx';
-import { rateText, statsTabs } from './stats-logic.ts';
+import { noRounds, rateText, roundsText, statsTabs } from './stats-logic.ts';
 import './stats-card.css';
 
 /** 按大厅的顺序排，大厅里没有的放最后 */
@@ -144,7 +144,7 @@ function Overview({ games, onPick }: { games: [string, StatsResponse['games'][st
         render={([g, c]) => (
           <button type="button" className="ov-row" data-testid={`career-${g}`} onClick={() => onPick(g)}>
             <strong>{gameName(g)}</strong>
-            <span>{c.rounds > 0 ? num(c.rounds) : '—'}</span>
+            <span className={noRounds(c) ? 'ov-row__plays' : undefined}>{roundsText(c)}</span>
             <span>{rateText(c)}</span>
             <span className={tone(c.wnet)} title="本周净赢（北京时间周一清零）">
               {signed(c.wnet)}
