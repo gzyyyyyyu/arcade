@@ -40,10 +40,10 @@
   bottom: auto;
   height: max(40px, var(--tap));
 }
-/* 顶栏下面紧挨着页面的返回钮（何切、速判、擂台）时，两个按钮的外观只隔十来个像素：
- * 竖屏「大厅」的点按区只伸到两者中间（44），不然点返回钮上沿会回了大厅；返回钮从这里往下撑满 --tap */
-.stage[data-orient='port']:has(.hk-back, .td-back, .ld-back) .topbar .home::after {
-  height: max(40px, min(var(--tap), 44px));
+/* 竖屏何切、速判、擂台的「‹ 主页」就在「大厅」正下方：页面往下让到「大厅」的点按区以下（再空 --sp-2，是返回钮往上撑的那截），
+ * 两个按钮各自点满 --tap，点返回钮上沿不会回了大厅 */
+.stage[data-orient='port'] :is(.hekiri, .ting-drill, .ladder-page) {
+  padding-top: max(var(--sp-3), calc(var(--tap) + var(--sp-2) - var(--topbar-h)));
 }
 /* 不是按钮样式、外观也小于 --tap 的几处能点的东西：头像（点了扔道具）、小册子的页签、音量滑块。
  * 同样用看不见的 ::after 把点按区撑到 --tap，外观不变 */
