@@ -172,6 +172,8 @@ export function rushRoute(seed: number): RushRoute {
       else if (!elite) {
         const r = rng.int(4);
         stop = r === 0 ? 'shop' : r === 1 ? 'rest' : r === 2 ? 'event' : null;
+        // 第 1 关前手上没纸钱，商店什么都买不起
+        if (k === 0 && stop === 'shop') stop = null;
       }
       const opt: RushOption = { map, elite, affixes, stop };
       if (stop === 'event') opt.event = RUSH_EVENT_IDS[rng.int(RUSH_EVENT_IDS.length)]!;
@@ -179,13 +181,16 @@ export function rushRoute(seed: number): RushRoute {
     }
     layers.push(col);
   }
-  // 补够商店和休整：从前往后找不带驿站的普通路改掉（先商店后休整）
+  // 补够商店和休整：随机挑不带驿站的普通路改掉（先商店后休整；商店不补到第 1 关）
   const count = (s: RushStopKind): number => layers.reduce((a, col) => a + col.filter((o) => o.stop === s).length, 0);
   for (const want of ['shop', 'rest'] as const) {
     const min = want === 'shop' ? RUSH.minShops : RUSH.minRests;
     while (count(want) < min) {
       const free: RushOption[] = [];
-      for (const col of layers) for (const o of col) if (!o.elite && (o.stop === null || o.stop === 'event')) free.push(o);
+      for (const [k, col] of layers.entries()) {
+        if (want === 'shop' && k === 0) continue;
+        for (const o of col) if (!o.elite && (o.stop === null || o.stop === 'event')) free.push(o);
+      }
       if (free.length === 0) break;
       const o = free[rng.int(free.length)]!;
       o.stop = want;

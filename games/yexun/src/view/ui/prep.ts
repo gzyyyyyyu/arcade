@@ -26,6 +26,8 @@ export type PrepTab = 'char' | 'curse' | 'perk' | 'kit' | 'look' | 'xc';
 
 export interface PrepState {
   coins: number;
+  /** 云存档第一次还没回来：铜钱写「…」，没开的角色先不画锁、不能请 */
+  loading: boolean;
   character: CharacterId;
   /** 每个角色：开了没有、买得到的价格 */
   chars: Record<CharacterId, { open: boolean; price?: number; progress: string }>;
@@ -178,7 +180,7 @@ export class Prep {
     const body = this.tab === 'char' ? this.chars(s) : this.tab === 'curse' ? this.cursesHtml(s) : this.tab === 'perk' ? this.perksHtml(s) : this.tab === 'kit' ? kitsHtml(s.shop) : this.tab === 'look' ? looksHtml(s.shop) : exchangeHtml(s.shop);
     this.root.innerHTML =
       '<div class="yx-panel yx-prep">' +
-      `<div class="yx-prep-head"><div class="yx-ptabs">${tabs}</div><span class="yx-pcoins"><span class="yx-coin"></span>${s.coins.toLocaleString('zh-CN')}</span>` +
+      `<div class="yx-prep-head"><div class="yx-ptabs">${tabs}</div><span class="yx-pcoins"><span class="yx-coin"></span>${s.loading ? '…' : s.coins.toLocaleString('zh-CN')}</span>` +
       '<button type="button" class="yx-btn yx-pclose" data-a="close" aria-label="关上">✕</button></div>' +
       `<div class="yx-prep-body">${body}</div></div>`;
   }
@@ -224,6 +226,7 @@ export class Prep {
       const canBuy = !st.open && st.price !== undefined;
       const afford = canBuy && s.coins >= st.price!;
       if (st.open) return { foot: id === s.character ? '出战中' : '选他', attrs: `data-a="char" data-id="${id}"` };
+      if (s.loading) return { foot: '…', attrs: `data-a="peek" data-id="${id}" aria-disabled="true"` };
       if (canBuy) {
         const foot = afford ? `<span class="yx-coin"></span>${st.price} 请他` : `<span class="yx-coin"></span>${st.price}<span class="yx-pgap">（还差 ${st.price! - s.coins} 铜钱）</span>`;
         return { foot, attrs: `data-a="buychar" data-id="${id}"${afford ? '' : ' aria-disabled="true"'}` };
@@ -237,7 +240,7 @@ export class Prep {
       const mark = st.open ? (id === s.character ? '<em class="yx-pnow">出战</em>' : '') : `<em>${a.foot}</em>`;
       return (
         // 没请的点卡先看详情（试玩 11-22：铜钱不够时点了没反应），请他在详情区的按钮上
-        `<button type="button" class="yx-pchar${id === sel ? ' on' : ''}${st.open ? '' : ' locked'}${mark ? ' st' : ''}" ${st.open ? a.attrs : `data-a="peek" data-id="${id}"`}${id === sel ? ' aria-pressed="true"' : ''}>` +
+        `<button type="button" class="yx-pchar${id === sel ? ' on' : ''}${st.open || s.loading ? '' : ' locked'}${mark ? ' st' : ''}" ${st.open ? a.attrs : `data-a="peek" data-id="${id}"`}${id === sel ? ' aria-pressed="true"' : ''}>` +
         `<span class="yx-pface"><img alt="" src="${this.icons(heroKey(id), 128)}"></span>` +
         `<b>${esc(CHARACTERS[id].name)}</b><span class="yx-pcsk">${esc(sk.name)}</span>${mark}</button>`
       );
@@ -252,7 +255,7 @@ export class Prep {
     const sk = skillInfo(id);
     const w = WEAPONS[c.start];
     return (
-      `<section class="yx-pdet${st.open ? '' : ' locked'}" data-id="${id}">` +
+      `<section class="yx-pdet${st.open || s.loading ? '' : ' locked'}" data-id="${id}">` +
       `<div class="yx-pd-id"><span class="yx-pface"><img alt="" src="${this.icons(heroKey(id), 128)}"></span>` +
       `<div><b class="yx-pd-name">${esc(c.name)}</b><span class="yx-pstart"><img alt="" src="${this.icons(w.icon)}">起手 ${esc(sk.start)}</span><span class="yx-plook">${esc(c.look)}</span></div></div>` +
       `<div class="yx-pskill"><img alt="" src="${this.icons(sk.icon, 64)}"><b>技能：${esc(sk.name)}<span class="yx-pcd">（冷却 ${sk.cd} 秒）</span></b><small>${esc(sk.detail)}</small></div>` +
@@ -260,7 +263,7 @@ export class Prep {
       this.poolHtml(id) +
       this.statBars(id) +
       (c.privilege ? `<span class="yx-ppriv">小特权：${esc(c.privilege)}</span>` : '') +
-      (st.open ? `<q class="yx-pline">${esc(c.line)}</q>` : `<span class="yx-pneed">${LOCK_SVG} ${esc(st.progress || c.unlock)}</span>`) +
+      (st.open ? `<q class="yx-pline">${esc(c.line)}</q>` : s.loading ? '<span class="yx-pneed">…</span>' : `<span class="yx-pneed">${LOCK_SVG} ${esc(st.progress || c.unlock)}</span>`) +
       `<button type="button" class="yx-pd-act" ${attrs}>${foot}</button></section>`
     );
   }

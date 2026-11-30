@@ -1,5 +1,5 @@
 /**
- * 排行榜界面（DOM）：总榜（守夜 / 夜探 / 无尽）、今天的每日榜（守夜 / 夜探 / 连战）和本周夜事榜，全部 / 好友两个范围。
+ * 排行榜界面（DOM）：总榜（守夜 / 夜探 / 无尽）、今天的每日榜（守夜 / 连战；每日夜探没开，不放页签）和本周夜事榜，全部 / 好友两个范围。
  * 别人的昵称都用 textContent 放进去，不拼 HTML。可点的 ≥ 44×44。
  * 主代理接进菜单：`const boards = new BoardsPanel(root, { deps, today: () => beijingDate(Date.now()), onClose })`，菜单上"排行"按钮调 `boards.show()`。
  */
@@ -25,7 +25,6 @@ export const TABS: readonly Tab[] = [
   { key: 'raid', name: '夜探', kind: 'raid', boardId: () => 'raid' },
   { key: 'endless', name: '无尽', kind: 'endless', boardId: () => 'endless' },
   { key: 'dvigil', name: '每日守夜', kind: 'daily-vigil', boardId: (d) => dailyBoardId(d, 'vigil') },
-  { key: 'draid', name: '每日夜探', kind: 'daily-raid', boardId: (d) => dailyBoardId(d, 'raid') },
   { key: 'drush', name: '每日连战', kind: 'daily-rush', boardId: (d) => rushBoardId(d) },
   { key: 'wvigil', name: '本周夜事', kind: 'weekly-vigil', boardId: (d) => weeklyBoardId(d) },
 ];
