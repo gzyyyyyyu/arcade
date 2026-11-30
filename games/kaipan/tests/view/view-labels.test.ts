@@ -121,10 +121,11 @@ describe('画面文案：结束页与关于', () => {
 
 describe('0.32.0 短局的首付常驻', () => {
   it('顶栏：剩下的账单加首付一共多少、还差多少 / 够了（手机只写差多少）', () => {
-    expect(downPaymentLine(83_000, 95_000, false)).toEqual({ text: '到期共交 ¥9.50万 · 还差 ¥1.20万', enough: false });
-    expect(downPaymentLine(83_000, 95_000, true)).toEqual({ text: '到期还差¥1.20万', enough: false });
-    expect(downPaymentLine(95_000, 95_000, false)).toEqual({ text: '到期共交 ¥9.50万 · 够了', enough: true });
-    expect(downPaymentLine(120_000, 95_000, true).text).toBe('到期交¥9.50万·够');
+    expect(downPaymentLine(83_000, 95_000, false)).toEqual({ text: '到期共交 ¥9.50万 · 还差 ¥1.20万', enough: false, shorter: [] });
+    expect(downPaymentLine(83_000, 95_000, true)).toEqual({ text: '到期还差¥1.20万', enough: false, shorter: ['还差¥1.20万'] });
+    expect(downPaymentLine(95_000, 95_000, false)).toEqual({ text: '到期共交 ¥9.50万 · 够了', enough: true, shorter: [] });
+    // 竖屏放不下时依次换短的，金额始终在
+    expect(downPaymentLine(120_000, 95_000, true)).toEqual({ text: '到期交¥9.50万·够', enough: true, shorter: ['够交¥9.50万'] });
   });
   it('月底账单的一行收据', () => {
     expect(downPaymentRow(83_000, 95_000)).toEqual({ label: '首付和账单还差', value: '¥1.20万', enough: false });

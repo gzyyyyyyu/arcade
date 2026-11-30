@@ -343,7 +343,10 @@ export class TopBarView {
     this.accLabel.setFontStyle(dp ? 'bold' : '');
     // 金额不截：放不下就换手机上的短说法「到期还差¥x」
     const accRoom = TB.accHit.x + (this.tempo ? ACC_W : TB.accWideW) - this.accLabel.x - 4;
-    if (dp && this.accLabel.width > accRoom) this.accLabel.setText(downPaymentLine(s.account, need?.need ?? 0, true).text);
+    if (dp && this.accLabel.width > accRoom) {
+      const short = downPaymentLine(s.account, need?.need ?? 0, true);
+      for (const t of [short.text, ...short.shorter]) if (this.accLabel.setText(t).width <= accRoom) break;
+    }
     // 放不下就省掉人设名（在悬停里）；实盘先换短写法、保住杠杆（电脑上有月度主题时这一格只有约 190 宽，完整那句放不下），还放不下才省掉杠杆
     else if (!dp && this.accLabel.width > accRoom) {
       if (lv && !PHONE) this.accLabel.setText(`实盘${lv.tierName}×${gx} → 约 ${chips(lv.value)}`);

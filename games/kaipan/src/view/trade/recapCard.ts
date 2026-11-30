@@ -284,6 +284,12 @@ export class RecapCard {
     // 右上角「详情」左边为止；放不下（竖屏版五位数以上）换成「+¥1.2万」，不截断
     const headRoom = x + RECAP_RECT.w - PAD - 26 - 30;
     if (money.x + money.width > headRoom) money.setText(moneyShort(r.total, true));
+    // 竖屏小结只有 230 宽，四位数「+¥2,470」写成「万」也省不了字：先缩一号，还放不下就让出「账户」两个字的位置（不压「详情」）
+    if (money.x + money.width > headRoom) money.setFontSize(TYPE.big - 4).setY(y + 15);
+    if (money.x + money.width > headRoom) {
+      accWord.destroy();
+      money.setX(iconX + 36);
+    }
     root.add(money);
     // 竖屏版小结窄：百分比会压到右上角的「详情」「×」，放不下就只写钱（钱比百分比直观）
     const headR = pct.x + pct.width;

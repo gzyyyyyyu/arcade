@@ -552,6 +552,7 @@ export async function noScrollShots(browser: Browser): Promise<void> {
       if (shown) {
         await ctx.page.waitForTimeout(150);
         await measure(ctx, `${sz.id} 本月看点卡`, bad, ['monthCard']);
+        await shot(ctx, `ns-${sz.id}-month-card`);
         await ctx.page.evaluate(() => window.__game?.freeze(false));
       } else notes.push(`${sz.id} 本月看点卡：这个种子下个月没出看点卡，没量`);
       await ctx.page.context().close();
