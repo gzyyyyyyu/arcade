@@ -399,7 +399,7 @@ function renderRoom(): void {
   }
   const c = card();
   const match = s.match;
-  c.appendChild(el('h2', {}, match ? '和真人匹配' : '好友房'));
+  c.appendChild(el('h2', {}, match ? '快速匹配' : '好友房'));
   panelVariant = s.variant;
   if (s.status === 'closed' || s.status === 'failed') {
     // 连不上（不是平台忙）：统一一句话和"重试"，其余照实说原因
@@ -533,7 +533,7 @@ export function openMatch(stake: TierId | null, solo: () => void, variant: RoomV
   stopMatch();
   const ddz = variant === 'ddz';
   const c = card();
-  c.appendChild(el('h2', {}, '和真人匹配'));
+  c.appendChild(el('h2', {}, '快速匹配'));
   c.appendChild(
     el('div', { class: 'ol-stake', id: 'ol-match-tier' }, ddz ? (stake ? `斗地主实盘${noShuffle ? ' · 不洗牌' : ''} · ${TIER_NAME[stake]}（带入 ${fmtChips(TIERS[stake])}）· 打 ${DDZ_ROOM_DEALS} 副` : '斗地主 · 娱乐 · 不计战绩') : stake ? `实盘 · ${TIER_NAME[stake]}（带入 ${fmtChips(TIERS[stake])}）· 打 ${ROOM_DEALS} 副` : '娱乐 · 打过 A · 不计战绩'),
   );

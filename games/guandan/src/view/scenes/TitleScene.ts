@@ -495,8 +495,8 @@ export class TitleScene extends Phaser.Scene {
       m.body.add(b);
       m.body.setData(`btn:level:${lv}`, b);
     });
-    // 和真人匹配（牌馆 ⑤）：排 ddz-fun 档；排不到就按现在的难度开一局单机
-    const match = new Button(this, 0, top + 70 + pitch / 2 + 3 * pitch, 420, 72, '和真人匹配', 'blue', () => {
+    // 快速匹配（牌馆 ⑤）：排 ddz-fun 档；排不到就按现在的难度开一局单机
+    const match = new Button(this, 0, top + 70 + pitch / 2 + 3 * pitch, 420, 72, '快速匹配', 'blue', () => {
       m.close();
       this.overlay = null;
       openMatch(null, () => this.scene.isActive() && fresh(getSettings().difficulty), 'ddz');

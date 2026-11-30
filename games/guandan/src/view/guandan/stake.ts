@@ -8,7 +8,7 @@
  */
 import type { Venue } from '../../variants/guandan/ai/venue.ts';
 import { createGame, type Action, type GameEvent, type GameState } from '../../variants/guandan/core/index.ts';
-import { TIERS, isTier, newSoloMatch, rulesOf, soloAddDeal, soloOver, soloPoints, type SoloMatch, type TierId } from '../../variants/guandan/stake/index.ts';
+import { SOLO_DEALS, TIERS, isTier, newSoloMatch, soloAddDeal, soloOver, soloPoints, type SoloMatch, type TierId } from '../../variants/guandan/stake/index.ts';
 import { emptyTally, statsOf, tallyDeal, type Tally } from '../../variants/guandan/stake/stats.ts';
 import { currentUserId } from '../common/room-link.ts';
 import { postStake, refundWith, settleWith, stakeSeed, type Deps, type SettleOutcome, type WalletView } from '../common/stake-api.ts';
@@ -55,15 +55,14 @@ export function stakeExpired(s: StakeSave, now = Date.now()): boolean {
 
 /** 标题页"接着打实盘"那一行：中档 · 第 3/3 副 · +3 分 */
 export function stakeLeft(s: StakeSave): { dealsDone: number; dealsTotal: number; points: number } {
-  return { dealsDone: s.match.deals.length, dealsTotal: rulesOf(s.match.rules).soloDeals, points: soloPoints(s.match) };
+  return { dealsDone: s.match.deals.length, dealsTotal: SOLO_DEALS, points: soloPoints(s.match) };
 }
 
 /** 带回这一场（存档里必须已经记了 settle）。成功、结过、过期都删存档 */
 export async function settleStake(s: StakeSave, deps: Deps = {}): Promise<SettleOutcome> {
   const st = s.settle;
   if (!st) return { kind: 'failed', error: 'not_over' };
-  // rules 告诉 Worker 这一场用哪一套数；3 副之前开的存档没有，Worker 就按旧的算
-  const body = { ref: s.ref, tier: s.tier, points: st.points, deals: st.deals, ...(s.match.rules ? { rules: s.match.rules } : {}), ...(s.tally ? { stats: statsOf(s.tally) } : {}) };
+  const body = { ref: s.ref, tier: s.tier, points: st.points, deals: st.deals, ...(s.tally ? { stats: statsOf(s.tally) } : {}) };
   return settleWith(body, st.points, () => clearStake(s.ref), deps);
 }
 
@@ -130,7 +129,7 @@ export class StakeSession extends Session {
       const before = m;
       m = soloAddDeal(m, e.result);
       // 同一副只记一次（和 soloAddDeal 一样）；这一副的出牌记录一副结束时还在状态里
-      if (m !== before && tally) tally = tallyDeal(tally, e.result, this.state.history, ME, this.tier, m.rules);
+      if (m !== before && tally) tally = tallyDeal(tally, e.result, this.state.history, ME, this.tier);
     }
     this.stake = { ...this.stake, match: m, ...(tally ? { tally } : {}) };
     if (soloOver(m, this.state.phase)) this.finish();

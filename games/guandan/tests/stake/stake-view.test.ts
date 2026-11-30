@@ -5,7 +5,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { decide } from '../../src/variants/guandan/ai/index.ts';
 import { seatsToAct, viewFor } from '../../src/variants/guandan/core/index.ts';
-import { RULES_V1, SOLO_DEALS, payout, pointValue } from '../../src/variants/guandan/stake/index.ts';
+import { SOLO_DEALS, payout, pointValue } from '../../src/variants/guandan/stake/index.ts';
 import { NET_DOWN, STAKE_ERROR, STAKE_TEXT, fillRows, fillSigned, roomLeaveText, roomWhy, settleNowText, fmtChips } from '../../src/view/common/stake-text.ts';
 import { STAKE_KEY, StakeSession, buyinStake, clearStake, loadStake, refundStake, settleStake, stakeLeft, type StakeSave } from '../../src/view/guandan/stake.ts';
 import { strayStake } from '../../src/view/stake-stray.ts';
@@ -83,30 +83,13 @@ describe('实盘牌局', () => {
     expect(ses.apply({ type: 'nextDeal' }).error).not.toBeNull();
   }, 60_000);
 
-  it('新开的存档带 rules: 2，一场 3 副', () => {
+  it('存档一场 3 副；带回不带 rules（掼蛋只有一套数）', async () => {
     const ses = started();
-    expect(ses.stake.match.rules).toBe(2);
     expect(stakeLeft(ses.stake).dealsTotal).toBe(SOLO_DEALS);
-  });
-
-  it('旧存档（没有 rules，8 副、每分 1/20）读出来照旧：打满 8 副才结束，带回不带 rules', async () => {
-    const ses = started();
-    const old = { ...ses.stake, match: { tier: ses.stake.match.tier, deals: [3, 3, 3, 3] } };
-    mem.set(STAKE_KEY, JSON.stringify(old));
-    const loaded = loadStake()!;
-    expect(loaded.match.rules).toBeUndefined();
-    expect(stakeLeft(loaded)).toEqual({ dealsDone: 4, dealsTotal: 8, points: 12 });
-    // 4 副 +12 分：新规则早就结束了，旧的还没（封顶 20、8 副）
-    const again = new StakeSession(loaded);
-    expect(again.over).toBe(false);
-    again.finish();
+    ses.finish();
     const f = fakeFetch([{ body: { ok: true, credited: 1, wallet: { balance: 5, stakes: [] } } }]);
-    await settleStake(again.stake, { fetcher: f, sleep: noSleep });
-    expect(f.calls[0]!.body).toMatchObject({ points: 12, deals: 4 });
+    await settleStake(ses.stake, { fetcher: f, sleep: noSleep });
     expect(f.calls[0]!.body).not.toHaveProperty('rules');
-    // 同样的 12 分，旧规则带回 10,000 + 12 × 500，新规则每分只有 400
-    expect(payout('mid', 12, RULES_V1)).toBe(16_000);
-    expect(payout('mid', 12)).toBe(14_800);
   });
 
   it('从存档接着打：同一个 ref、同样的分', () => {
@@ -130,7 +113,7 @@ describe('带回、放弃', () => {
     const s = over();
     const f = fakeFetch([{ body: { ok: true, credited: 10_000, capped: 0, wallet: { balance: 18_000, stakes: [] } } }]);
     expect(await settleStake(s, { fetcher: f, sleep: noSleep })).toEqual({ kind: 'done', points: 0, credited: 10_000, capped: 0, balance: 18_000 });
-    expect(f.calls[0]).toEqual({ url: 'api/stake/settle', body: { ref: REF, tier: 'mid', points: 0, deals: 0, rules: 2, stats: { rounds: 0, wins: 0, best: 0, sum: { bombs: 0, firsts: 0 } } } });
+    expect(f.calls[0]).toEqual({ url: 'api/stake/settle', body: { ref: REF, tier: 'mid', points: 0, deals: 0, stats: { rounds: 0, wins: 0, best: 0, sum: { bombs: 0, firsts: 0 } } } });
     expect(loadStake()).toBeNull();
   });
 

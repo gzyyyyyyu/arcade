@@ -76,7 +76,7 @@
 - 页面的联机会话基类是 `common/room-link.ts` 的 `RoomLink`（连接、座位、帧队列、出手锁到 ack、聊天、互动），掼蛋 `NetSession`、斗地主 `doudizhu/net.ts` 的 `DdzNetSession` 各自继承；`DdzScene` 经 `DdzTableSession` 接口同时用单机和联机会话，会话放在 `app.ddzNet`。
 - 玩法由房间信息 `room.opts.variant` 说了算，不看 `guandan.variant`：开房、匹配、记着的房间（`guandan.room` 的 `variant`）知道玩法就直接按它连，输码和邀请链接先当掼蛋连，发现不对就换会话重连。
 - kit 的 `RoomInfo.seats` 按最大座位数给 4 个，斗地主只用前 3 个（`seatCountOf`）。匹配档位 `ddz-fun`、`ddz-real-<档位>`、不洗牌实盘 `ddz-clump-<档位>`，一桌 3 人。冒烟 `npm run online-smoke -- --ddz`（三个浏览器，约 2 分钟）。
-- 斗地主好友房实盘：开房请求体 `{ variant: 'ddz', stake: 档位 }`（`hall.ts` 的 `parseHallOpts`），桌在 `src/variants/doudizhu/net/stake.ts`（状态 `DdzNet.stake`、视图 `DdzNetView.stake`），3 副或任何一家到 ±一份（50 分），ref `ddz-<16 位十六进制>`；一场的数按规则版本记（`StakeRules`：存档 `rules`、桌 `DdzStakeTable.rules`、带回请求体 `rules`，没有字段 = 版本 1，老的 8 副 / 6 副、每分 1/40 按老数打完），
+- 斗地主好友房实盘：开房请求体 `{ variant: 'ddz', stake: 档位 }`（`hall.ts` 的 `parseHallOpts`），桌在 `src/variants/doudizhu/net/stake.ts`（状态 `DdzNet.stake`、视图 `DdzNetView.stake`），3 副或任何一家到 ±一份（50 分），ref `ddz-<16 位十六进制>`；一场的数按发牌分两套（`StakeRules`：经典 2、不洗牌 3，记在存档 `rules`、桌 `DdzStakeTable.rules`、带回请求体 `rules`），
   带入、带回、离开、再带入的规矩和掼蛋好友房是同一份实现（`src/net/stake-table.ts`），房间的 `perform` 也是同一个；电脑暂用最强一档。房间测试 `tests/room/ddz-stake.spec.ts`，规则层 `tests/ddz/ddz-net-stake.test.ts`，冒烟 `npm run stake-smoke -- --ddz-room`。
 
 ## 3. 实盘
@@ -84,7 +84,7 @@
 - 实盘（设计和数字在 `docs/stake.md`，钱包接口是仓库 `docs/platform-backend.md` 5.9）：
   - 规则都在 `src/variants/guandan/stake/`（纯函数）：档位、每分 = 一份的 1/`POINTS_PER_SHARE`（现为 25，CI 模拟定）、封顶 ±一份、单机 3 副 / 好友房 3 副（实盘要 3–8 分钟）、单机每档的电脑、带回额、ref 和 op 的拼法。
     Worker、页面、以后的房间都从这里取，不各算一份。
-    一场用哪一套数记在状态里（`rules`：2 = 现在，没有 = 3 副之前开的 `RULES_V1`：8 副 / 5 副、每分 1/20）；旧存档、旧房间按旧的打完，改数只加新版本、不改旧的（`docs/stake.md` 1.5）。钱包的 ref、op 只能是 8–64 位的 `[A-Za-z0-9_-]`（不能带冒号），测试锁着。
+    只有一套数，改数直接改（在途的一场怎么办见 `docs/stake.md` 1.5）。钱包的 ref、op 只能是 8–64 位的 `[A-Za-z0-9_-]`（不能带冒号），测试锁着。
   - 单机：`worker/stake.ts` 的 `POST /games/guandan/api/stake/{buyin,settle,refund}` 认人（kit 的 `whoIs`）、只认本站 Origin、查数在规则范围里，
     转给服务绑定 `WALLET`（`entrypoint: WalletService`、`props.game: guandan`，`tests/config.test.ts` 守着），`mode: client`。钱包的回话原样带回；
     业务上的拒绝走返回值（200 + `{ ok: false, error }`），HTTP 状态码只说"没到钱包"（400 / 401 / 403 / 503）。

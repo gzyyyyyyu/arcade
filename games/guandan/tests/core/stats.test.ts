@@ -24,8 +24,8 @@ describe('战绩小结', () => {
     t = tallyDeal(t, deal(2, [1, 3, 0, 2]), [], 0, 'mid');
     t = tallyDeal(t, deal(3, [0, 1, 2, 3]), [], 0, 'mid');
     const s = statsOf(t);
-    // 双下 +3 分 × 每分 500
-    expect(s).toEqual({ rounds: 3, wins: 2, best: 1500, titles: ['bomb_maniac', 'best_partner', 'first_king'], sum: { bombs: 2, firsts: 2 } });
+    // 双下 +3 分 × 每分 400
+    expect(s).toEqual({ rounds: 3, wins: 2, best: 1200, titles: ['bomb_maniac', 'best_partner', 'first_king'], sum: { bombs: 2, firsts: 2 } });
     // 平台的格式：称号 id、自定义 key
     for (const id of s.titles!) expect(id).toMatch(/^[a-z][a-z0-9_]{0,23}$/);
     for (const k of Object.keys(s.sum!)) expect(k).toMatch(/^[a-z][a-z0-9_]{0,15}$/);

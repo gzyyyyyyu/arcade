@@ -109,7 +109,7 @@ export function openLevelPicker(
     // 点按区 minHit() 高，居中会压到第三行"开始"的点按区：往下挪
     const mh = Math.max(52, minHit());
     const top = Math.max(by - mh / 2, firstY + 2 * P + P / 2);
-    reg(m, 'match', new Button(scene, narrow ? 0 : 300, by, 220, 52, '和真人匹配', 'blue', () => {
+    reg(m, 'match', new Button(scene, narrow ? 0 : 300, by, 220, 52, '快速匹配', 'blue', () => {
       m.close();
       onMatch();
     }, 'invite')).setHit(Math.max(220, minHit()), mh, top + mh / 2 - by);
@@ -238,7 +238,7 @@ export function openTierPicker<S = StakeSession>(
       // 右边留出关闭键的点按区（弹窗右上角，手机上约 100 见方）；竖屏单独一行居中
       narrow ? -75 : 185,
       narrow ? T + 160 : T + 92,
-      [{ label: '和电脑', value: 'solo' }, { label: '和真人', value: 'match' }],
+      [{ label: '和电脑', value: 'solo' }, { label: '快速匹配', value: 'match' }],
       'solo',
       (v) => {
         matching = v === 'match';

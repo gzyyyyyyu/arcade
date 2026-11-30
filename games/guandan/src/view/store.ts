@@ -381,8 +381,8 @@ export interface DdzStakeSaveData {
   tier: TierId;
   share: number;
   until: number;
-  /** 规则版本（variants/doudizhu/stake 的 StakeRules）：没有这个字段是版本 1（每分 1/40、8 副的老存档），按老数打完 */
-  rules?: number;
+  /** 规则（variants/doudizhu/stake 的 StakeRules：经典 2、不洗牌 3） */
+  rules: number;
   state: DdzState;
   settle: { points: number; deals: number } | null;
 }

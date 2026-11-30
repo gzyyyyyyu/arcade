@@ -102,20 +102,20 @@ describe('带入', () => {
 describe('带回、放弃', () => {
   it('带回：按档位和净分算带回额，op 是 ref-out；credited / capped / dup 原样带回', async () => {
     const w = wallet(() => ({ ok: true, wallet: W, credited: 11_000, capped: 500, dup: true }));
-    const res = await handle(post('settle', { ref: REF, tier: 'mid', points: 3, deals: 8 }), env(w));
+    const res = await handle(post('settle', { ref: REF, tier: 'mid', points: 3, deals: 3 }), env(w));
     expect(await res.json()).toEqual({ ok: true, wallet: W, credited: 11_000, capped: 500, dup: true });
-    expect(w.calls[0]).toEqual({ method: 'settle', req: { userId: 'u1', game: 'guandan', ref: REF, amount: 11_500, mode: 'client', op: `${REF}-out` } });
+    expect(w.calls[0]).toEqual({ method: 'settle', req: { userId: 'u1', game: 'guandan', ref: REF, amount: 11_200, mode: 'client', op: `${REF}-out` } });
   });
 
   it('带回按 ref 里的档位算，不信页面带的（安全审计：小档带入报豪华档带回）', async () => {
     const w = wallet(() => ({ ok: true, wallet: W }));
     const small = `solo-small-${'cd'.repeat(16)}`;
-    await handle(post('settle', { ref: small, tier: 'lux', points: 3, deals: 8 }), env(w));
-    // 小档一份 2,000、每分 100：2,000 + 300；按豪华档会是 230,000
-    expect(w.calls[0]!.req).toMatchObject({ ref: small, amount: 2_300 });
+    await handle(post('settle', { ref: small, tier: 'lux', points: 3, deals: 3 }), env(w));
+    // 小档一份 2,000、每分 80：2,000 + 240；按豪华档会是 224,000
+    expect(w.calls[0]!.req).toMatchObject({ ref: small, amount: 2_240 });
     // 页面不带档位也行
-    await handle(post('settle', { ref: small, points: -2, deals: 8 }), env(w));
-    expect(w.calls[1]!.req).toMatchObject({ amount: 1_800 });
+    await handle(post('settle', { ref: small, points: -2, deals: 3 }), env(w));
+    expect(w.calls[1]!.req).toMatchObject({ amount: 1_840 });
   });
 
   it('没编档位的旧格式 ref 一律 400，带了档位也不认、不找钱包', async () => {
@@ -127,33 +127,24 @@ describe('带回、放弃', () => {
   it('战绩小结（平台 0.10.0）原样转给钱包，不改、不补；没带就不带', async () => {
     const w = wallet(() => ({ ok: true, wallet: W }));
     const stats = { rounds: 8, wins: 5, best: 1500, titles: ['bomb_maniac'], sum: { bombs: 3, firsts: 2 } };
-    await handle(post('settle', { ref: REF, tier: 'mid', points: 3, deals: 8, stats }), env(w));
-    expect(w.calls[0]!.req).toMatchObject({ amount: 11_500, stats });
-    await handle(post('settle', { ref: REF, tier: 'mid', points: 3, deals: 8, stats: 'odd' }), env(w));
+    await handle(post('settle', { ref: REF, tier: 'mid', points: 3, deals: 3, stats }), env(w));
+    expect(w.calls[0]!.req).toMatchObject({ amount: 11_200, stats });
+    await handle(post('settle', { ref: REF, tier: 'mid', points: 3, deals: 3, stats: 'odd' }), env(w));
     expect(w.calls[1]!.req).toMatchObject({ stats: 'odd' });
   });
 
-  it('rules: 2（3 副一场）按新的数算：每分 1/25、最多 3 副、±25 分；没带 rules 的照旧按 8 副 1/20', async () => {
+  it('掼蛋只有一套数，不看 rules：0.41.7 的页面带着 rules: 2，和不带一样算', async () => {
     const w = wallet(() => ({ ok: true, wallet: W }));
     await handle(post('settle', { ref: REF, tier: 'mid', points: 3, deals: 3, rules: 2 }), env(w));
-    expect(w.calls[0]!.req).toMatchObject({ amount: 11_200 });
-    await handle(post('settle', { ref: REF, tier: 'mid', points: 3, deals: 8 }), env(w));
-    expect(w.calls[1]!.req).toMatchObject({ amount: 11_500 });
-    for (const body of [
-      { ref: REF, tier: 'mid', points: 10, deals: 3, rules: 2 },
-      { ref: REF, tier: 'mid', points: 1, deals: 4, rules: 2 },
-      { ref: REF, tier: 'mid', points: 7, deals: 2, rules: 2 },
-    ]) {
-      expect((await handle(post('settle', body), env(w))).status).toBe(400);
-    }
-    expect(w.calls).toHaveLength(2);
+    await handle(post('settle', { ref: REF, tier: 'mid', points: 3, deals: 3 }), env(w));
+    expect(w.calls.map((c) => c.req)).toMatchObject([{ amount: 11_200 }, { amount: 11_200 }]);
   });
 
-  it('带回的数不在规则范围里（|分| > 20、副数不对、每副超过 3 分）：400', async () => {
+  it('带回的数不在规则范围里（副数 > 3、每副超过 3 分）：400', async () => {
     const w = wallet(() => ({ ok: true, wallet: W }));
     for (const b of [
-      { ref: REF, tier: 'mid', points: 21, deals: 8 },
-      { ref: REF, tier: 'mid', points: 1, deals: 9 },
+      { ref: REF, tier: 'mid', points: 10, deals: 3 },
+      { ref: REF, tier: 'mid', points: 1, deals: 4 },
       { ref: REF, tier: 'mid', points: 7, deals: 2 },
       { ref: REF, tier: 'mid', points: 1 },
       { ref: OLD_REF, points: 1, deals: 1 },
@@ -277,33 +268,27 @@ describe('斗地主（variant: ddz）', () => {
     for (const k of ['in', 'out', 'refund']) expect(`${ref}-${k}`).toMatch(WALLET_ID);
   });
 
-  it('带回：每分是一份的 1/40，按 ref 里的档位算，不信页面带的', async () => {
+  it('带回：按 ref 里的档位算，不信页面带的', async () => {
     const w = wallet(() => ({ ok: true, wallet: W }));
-    await handle(post('settle', { variant: 'ddz', ref: DDZ_REF, tier: 'lux', points: 8, deals: 8 }), env(w));
-    // 中档一份 10,000、每分 250：10,000 + 2,000
-    expect(w.calls[0]).toEqual({ method: 'settle', req: { userId: 'u1', game: 'guandan', ref: DDZ_REF, amount: 12_000, mode: 'client', op: `${DDZ_REF}-out` } });
-    await handle(post('settle', { variant: 'ddz', ref: DDZ_REF, points: -40, deals: 3 }), env(w));
-    expect(w.calls[1]!.req).toMatchObject({ amount: 0 });
-    await handle(post('settle', { variant: 'ddz', ref: DDZ_REF, points: 40, deals: 8 }), env(w));
-    expect(w.calls[2]!.req).toMatchObject({ amount: 20_000 });
+    await handle(post('settle', { variant: 'ddz', ref: DDZ_REF, tier: 'lux', points: 8, deals: 3, rules: 2 }), env(w));
+    // 中档一份 10,000、每分 200：10,000 + 1,600
+    expect(w.calls[0]).toEqual({ method: 'settle', req: { userId: 'u1', game: 'guandan', ref: DDZ_REF, amount: 11_600, mode: 'client', op: `${DDZ_REF}-out` } });
   });
 
-  it('带回带 rules: 2（3 副的现行规则）：每分是一份的 1/50；不带的老存档仍按 1/40；不认识的版本 400', async () => {
+  it('带回带 rules: 2（经典）：每分是一份的 1/50；不带 rules、不认识的 400', async () => {
     const w = wallet(() => ({ ok: true, wallet: W }));
     // 中档一份 10,000、每分 200：10,000 + 8 × 200
     await handle(post('settle', { variant: 'ddz', ref: DDZ_REF, points: 8, deals: 3, rules: 2 }), env(w));
     expect(w.calls[0]!.req).toMatchObject({ amount: 11_600 });
     await handle(post('settle', { variant: 'ddz', ref: DDZ_REF, points: 50, deals: 3, rules: 2 }), env(w));
     expect(w.calls[1]!.req).toMatchObject({ amount: 20_000 });
-    await handle(post('settle', { variant: 'ddz', ref: DDZ_REF, points: 8, deals: 8, rules: 1 }), env(w));
-    expect(w.calls[2]!.req).toMatchObject({ amount: 12_000 });
-    for (const b of [{ points: 51, deals: 3, rules: 2 }, { points: 1, deals: 4, rules: 2 }, { points: 1, deals: 1, rules: 4 }, { points: 1, deals: 1, rules: '2' }]) {
+    for (const b of [{ points: 51, deals: 3, rules: 2 }, { points: 1, deals: 4, rules: 2 }, { points: 1, deals: 1 }, { points: 1, deals: 1, rules: 1 }, { points: 1, deals: 1, rules: 4 }, { points: 1, deals: 1, rules: '2' }]) {
       expect((await handle(post('settle', { variant: 'ddz', ref: DDZ_REF, ...b }), env(w))).status, JSON.stringify(b)).toBe(400);
     }
-    expect(w.calls).toHaveLength(3);
+    expect(w.calls).toHaveLength(2);
   });
 
-  it('带回带 rules: 3（不洗牌实盘，0.39.0）：每分是一份的 1/200、±200 封顶；掼蛋不认 3', async () => {
+  it('带回带 rules: 3（不洗牌实盘，0.39.0）：每分是一份的 1/200、±200 封顶', async () => {
     const w = wallet(() => ({ ok: true, wallet: W }));
     // 中档一份 10,000、每分 50：10,000 + 60 × 50
     await handle(post('settle', { variant: 'ddz', ref: DDZ_REF, points: 60, deals: 3, rules: 3 }), env(w));
@@ -311,20 +296,19 @@ describe('斗地主（variant: ddz）', () => {
     await handle(post('settle', { variant: 'ddz', ref: DDZ_REF, points: -200, deals: 3, rules: 3 }), env(w));
     expect(w.calls[1]!.req).toMatchObject({ amount: 0 });
     expect((await handle(post('settle', { variant: 'ddz', ref: DDZ_REF, points: 201, deals: 3, rules: 3 }), env(w))).status).toBe(400);
-    expect((await handle(post('settle', { ref: REF, tier: 'mid', points: 1, deals: 1, rules: 3 }), env(w))).status).toBe(400);
     expect(w.calls).toHaveLength(2);
   });
 
-  it('带回的数不在规则范围里（|分| > 40、副数 > 8、一副最多动 48 分；这是不带 rules 的老存档）：400', async () => {
+  it('带回的数不在规则范围里（经典：|分| > 50、副数 > 3、一副最多动 48 分）：400', async () => {
     const w = wallet(() => ({ ok: true, wallet: W }));
     for (const b of [
-      { ref: DDZ_REF, points: 41, deals: 8 },
-      { ref: DDZ_REF, points: 1, deals: 9 },
+      { ref: DDZ_REF, points: 49, deals: 1 },
+      { ref: DDZ_REF, points: 1, deals: 4 },
       { ref: DDZ_REF, points: 1 },
       { ref: DDZ_REF, points: 1.5, deals: 2 },
       { ref: DDZ_REF, points: 40, deals: 0 },
     ]) {
-      expect((await handle(post('settle', { variant: 'ddz', ...b }), env(w))).status, JSON.stringify(b)).toBe(400);
+      expect((await handle(post('settle', { variant: 'ddz', rules: 2, ...b }), env(w))).status, JSON.stringify(b)).toBe(400);
     }
     expect(w.calls).toHaveLength(0);
   });

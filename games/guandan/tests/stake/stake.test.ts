@@ -14,10 +14,6 @@ import {
   isTier,
   newRoomBook,
   newSoloMatch,
-  type TierId,
-  RULES_V1,
-  RULES_V2,
-  rulesOf,
   payout,
   pointValue,
   roomAddDeal,
@@ -46,17 +42,12 @@ const LAST_US = [0, 1, 3, 2]; // 搭档末游：+1
 const DOUBLE_THEM = [1, 3, 0, 2]; // 对方双下：−3
 
 describe('档位和每分', () => {
-  it('四档一份和 economy.md 一致，每分 = 一份的 1/25（现在这一套）和 1/20（旧的），都是整数', () => {
+  it('四档一份和 economy.md 一致，每分 = 一份的 1/25，都是整数', () => {
     expect(TIERS).toEqual({ small: 2000, mid: 10000, big: 50000, lux: 200000 });
     expect(POINTS_PER_SHARE).toBe(25);
     expect(TIER_IDS.map((t) => pointValue(t))).toEqual([80, 400, 2000, 8000]);
-    expect(TIER_IDS.map((t) => pointValue(t, RULES_V1))).toEqual([100, 500, 2500, 10000]);
     expect(SOLO_DEALS).toBe(3);
     expect(ROOM_DEALS).toBe(3);
-    expect(rulesOf(undefined)).toBe(RULES_V1);
-    expect(rulesOf(1)).toBe(RULES_V1);
-    expect(rulesOf('x')).toBe(RULES_V1);
-    expect(rulesOf(2)).toBe(RULES_V2);
     expect(isTier('mid')).toBe(true);
     expect(isTier('huge')).toBe(false);
     expect(isTier(1)).toBe(false);
@@ -84,13 +75,6 @@ describe('每副的分', () => {
     expect(payout('lux', -7)).toBe(144_000);
   });
 
-  it('旧的一套（3 副之前开的）：封顶 ±20 分、每分 1/20，数不变', () => {
-    expect(capPoints(25, RULES_V1)).toBe(20);
-    expect(payout('mid', 3, RULES_V1)).toBe(11_500);
-    expect(payout('mid', -20, RULES_V1)).toBe(0);
-    expect(payout('mid', 40, RULES_V1)).toBe(20_000);
-    expect(payout('lux', -7, RULES_V1)).toBe(130_000);
-  });
 });
 
 describe('钱包的 ref 和 op', () => {
@@ -128,7 +112,6 @@ describe('钱包的 ref 和 op', () => {
 
 describe('单机一场', () => {
   const start: SoloMatch = newSoloMatch('mid');
-  const legacy: SoloMatch = { tier: 'mid', deals: [] };
 
   it('按副累计；同一副只记一次，跳着来的也不记', () => {
     let m = soloAddDeal(start, deal(1, DOUBLE_US));
@@ -141,10 +124,6 @@ describe('单机一场', () => {
     expect(soloOver(m)).toBe(false);
   });
 
-  it('新开的一场带着 rules: 2', () => {
-    expect(start.rules).toBe(2);
-    expect(soloAddDeal(start, deal(1, DOUBLE_US)).rules).toBe(2);
-  });
 
   it('打满 3 副结束', () => {
     let m = start;
@@ -166,23 +145,6 @@ describe('单机一场', () => {
     expect(soloOver({ ...start, deals: [3, 3] })).toBe(false);
   });
 
-  it('旧存档（没有 rules）按旧的数打完：8 副、封顶 ±20、每分 1/20', () => {
-    let m = legacy;
-    for (let i = 1; i <= 3; i++) m = soloAddDeal(m, deal(i, DOUBLE_US));
-    expect(m.rules).toBeUndefined();
-    expect(soloOver(m)).toBe(false);
-    for (let i = 4; i <= 7; i++) m = soloAddDeal(m, deal(i, DOUBLE_US));
-    expect(m.deals).toHaveLength(7);
-    expect(soloPoints(m)).toBe(20);
-    expect(soloOver(m)).toBe(true);
-    expect(payout(m.tier, soloPoints(m), RULES_V1)).toBe(20_000);
-    let full = legacy;
-    for (let i = 1; i <= 8; i++) full = soloAddDeal(full, deal(i, i % 2 ? LAST_US : DOUBLE_THEM));
-    expect(full.deals).toHaveLength(8);
-    expect(soloOver(full)).toBe(true);
-    expect(soloPoints(full)).toBe(-8);
-    expect(soloOver({ ...legacy, deals: [1, 1, 1] })).toBe(false);
-  });
 
   it('有一队过 A，牌局结束，这一场也结束', () => {
     const m = soloAddDeal(start, deal(1, SINGLE_US));
@@ -192,29 +154,19 @@ describe('单机一场', () => {
 
   it('Worker 只收规则允许的数', () => {
     expect(validSoloResult(0, 0)).toBe(true);
-    // 没带 rules 的是旧的一套：最多 8 副、±20
-    expect(validSoloResult(-20, 8)).toBe(true);
-    expect(validSoloResult(20, 7)).toBe(true);
-    expect(validSoloResult(21, 8)).toBe(false);
+    // 最多 3 副、每副最多 3 分，所以到不了 ±25 的封顶
+    expect(validSoloResult(-9, 3)).toBe(true);
+    expect(validSoloResult(9, 3)).toBe(true);
+    expect(validSoloResult(10, 3)).toBe(false);
     expect(validSoloResult(4, 1)).toBe(false);
-    expect(validSoloResult(1, 9)).toBe(false);
-    // rules: 2：最多 3 副、每副最多 3 分，所以到不了 ±25 的封顶
-    expect(validSoloResult(-9, 3, 2)).toBe(true);
-    expect(validSoloResult(9, 3, 2)).toBe(true);
-    expect(validSoloResult(10, 3, 2)).toBe(false);
-    expect(validSoloResult(0, 4, 2)).toBe(false);
-    expect(validSoloResult(7, 2, 2)).toBe(false);
+    expect(validSoloResult(0, 4)).toBe(false);
+    expect(validSoloResult(7, 2)).toBe(false);
     expect(validSoloResult(1.5, 2)).toBe(false);
     expect(validSoloResult('3', 2)).toBe(false);
     expect(validSoloResult(1, -1)).toBe(false);
   });
 });
 
-/** 3 副之前开的房：账里没有 rules */
-function legacyBook(tier: TierId): RoomBook {
-  const { rules: _rules, ...b } = newRoomBook(tier);
-  return b;
-}
 
 describe('好友房：每个座位一本账', () => {
   const paidAll = (b: RoomBook): RoomBook => [0, 1, 2, 3].reduce((x, s) => setPaid(x, s, 'yes'), b);
@@ -255,18 +207,6 @@ describe('好友房：每个座位一本账', () => {
     expect(roomOver(b)).toBe(true);
   });
 
-  it('旧房间（账里没有 rules）按旧的数打完：5 副、封顶 ±20', () => {
-    let b = setPaid(legacyBook('mid'), 0, 'yes');
-    for (let i = 1; i <= 4; i++) b = roomAddDeal(b, deal(i, DOUBLE_US));
-    expect(b.seats[0]!.points).toBe(12);
-    expect(roomOver(b)).toBe(false);
-    b = roomAddDeal(b, deal(5, DOUBLE_US));
-    expect(b.seats[0]!.points).toBe(15);
-    expect(roomOver(b)).toBe(true);
-    const cap = setPaid(legacyBook('mid'), 0, 'yes');
-    expect(roomOver({ ...cap, seats: cap.seats.map((s) => (s.paid === 'yes' ? { ...s, points: 20 } : s)) })).toBe(true);
-    expect(roomOver({ ...cap, seats: cap.seats.map((s) => (s.paid === 'yes' ? { ...s, points: 19 } : s)) })).toBe(false);
-  });
 
   it('打满 3 副、有一队过 A 时结束；没人到账时不因封顶结束', () => {
     let b = setPaid(newRoomBook('mid'), 0, 'yes');

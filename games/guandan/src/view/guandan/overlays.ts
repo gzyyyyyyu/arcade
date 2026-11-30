@@ -9,7 +9,7 @@ import { NOTICE_MS } from '../common/pace.ts';
 import { backToPicker } from '../table/again.ts';
 import { PLACE_NAMES, seatIdentity, seatName, seatPerson } from '../common/labels.ts';
 import { bombText, goalWord, levelName } from './labels.ts';
-import { dealPoints, payout, pointValue, rulesOf } from '../../variants/guandan/stake/index.ts';
+import { POINTS_PER_SHARE, ROOM_DEALS, SOLO_DEALS, dealPoints, payout, pointValue } from '../../variants/guandan/stake/index.ts';
 import { ROOM_STAKE_TEXT, STAKE_ERROR, STAKE_TEXT, TIER_NAME, fillSigned, fmtChips, roomWhy, settleNowText, signed, stakeError } from '../common/stake-text.ts';
 import { Session } from './session.ts';
 import { DailySession, GD_DAILY_DEALS, submitGdDaily } from './daily.ts';
@@ -58,9 +58,9 @@ export function leaveStake(sc: TableScene, st: StakeSession, to: 'lobby' | 'titl
   const m = modal(sc, 680, 380, undefined, { closeBtn: false });
   sc.openOverlay('menu', m);
   // 两行都是一行放得下的短句（28、20 号字，600 宽里一行）：只把分和筹码红绿，不换行
-  const pv = pointValue(st.tier, rulesOf(st.stake.match.rules));
+  const pv = pointValue(st.tier);
   m.body.add(signedLine(sc, 0, -126, `这场实盘打了 ${st.stake.match.deals.length} 副，本场 {0} 分`, [st.points], { size: TYPE.title, bold: true }));
-  m.body.add(signedLine(sc, 0, -76, settleNowText(payout(st.tier, st.points, rulesOf(st.stake.match.rules))), [st.points, st.points * pv], { size: TYPE.label, bold: true, color: COLOR.redDark }));
+  m.body.add(signedLine(sc, 0, -76, settleNowText(payout(st.tier, st.points)), [st.points, st.points * pv], { size: TYPE.label, bold: true, color: COLOR.redDark }));
   m.body.add(text(sc, 0, -40, '先存着：24 小时内回来接着打', { size: TYPE.label, color: COLOR.muted, wrap: 600 }));
   const now = new Button(sc, -160, 36, 290, 60, `现在带回${where}`, 'red', () => {
     m.close();
@@ -103,16 +103,16 @@ export function stakeLabelParts(sc: TableScene): { tpl: string; nums: number[] }
   const ns = sc.netStake;
   const dl = sc.dailyRun;
   if (st) {
-    const pv = pointValue(st.tier, rulesOf(st.stake.match.rules));
-    return { tpl: `实盘 · ${TIER_NAME[st.tier]} · 打完 ${st.stake.match.deals.length}/${rulesOf(st.stake.match.rules).soloDeals} 副 · 本场 {0} 分（{1}）`, nums: [st.points, st.points * pv] };
+    const pv = pointValue(st.tier);
+    return { tpl: `实盘 · ${TIER_NAME[st.tier]} · 打完 ${st.stake.match.deals.length}/${SOLO_DEALS} 副 · 本场 {0} 分（{1}）`, nums: [st.points, st.points * pv] };
   }
   if (dl) return { tpl: `每日 · 第 ${Math.min(sc.ses.view().dealNo, GD_DAILY_DEALS)}/${GD_DAILY_DEALS} 副`, nums: [] };
   if (ns) {
     // 好友房：我（视角里总是 0 号）这个座位的账
     const me = ns.seats[0]!;
-    const head = `实盘 · ${TIER_NAME[ns.tier]} · 打完 ${ns.deals}/${rulesOf(ns.rules).roomDeals} 副 · `;
+    const head = `实盘 · ${TIER_NAME[ns.tier]} · 打完 ${ns.deals}/${ROOM_DEALS} 副 · `;
     if (sc.watching) return { tpl: `${head}旁观`, nums: [] };
-    if (me.paid === 'yes') return { tpl: `${head}本场 {0} 分（{1}）`, nums: [me.points, me.points * pointValue(ns.tier, rulesOf(ns.rules))] };
+    if (me.paid === 'yes') return { tpl: `${head}本场 {0} 分（{1}）`, nums: [me.points, me.points * pointValue(ns.tier)] };
     return { tpl: head + (me.paid === 'pending' ? ROOM_STAKE_TEXT.pending : roomWhy(ns.why ?? '')), nums: [] };
   }
   return { tpl: '', nums: [] };
@@ -217,10 +217,10 @@ export function showSettle(sc: TableScene, r: DealResult): void {
   const ns = sc.netStake;
   // 实盘：这一副的分和本场合计（好友房只在我到账了时写）；一场结束了就不预告下一副的进贡
   const dl = sc.dailyRun;
-  const stakeLine = st ? { tier: st.tier, total: st.points, rules: rulesOf(st.stake.match.rules) } : ns?.seats[0]?.paid === 'yes' ? { tier: ns.tier, total: ns.seats[0]!.points, rules: rulesOf(ns.rules) } : null;
+  const stakeLine = st ? { tier: st.tier, total: st.points } : ns?.seats[0]?.paid === 'yes' ? { tier: ns.tier, total: ns.seats[0]!.points } : null;
   if (stakeLine) {
     const d = dealPoints(r, 0);
-    const pv = pointValue(stakeLine.tier, stakeLine.rules);
+    const pv = pointValue(stakeLine.tier);
     // 筹码是实盘最关心的数：大字写这一副赢输多少，分和本场合计放小字
     b.add(text(sc, rx, 114, `这一副 ${signed(d * pv)} 筹码`, { size: TYPE.title, bold: true, color: d > 0 ? COLOR.green : d < 0 ? COLOR.red : COLOR.ink }));
     // 一整行居中（和上面的大字对齐，手机字号托底后也不出右边），只把三个数各按正负红绿
@@ -496,8 +496,7 @@ export function showStakeResult(sc: TableScene, toLobby = false): void {
   const st = sc.stake!;
   const save = st.stake;
   const done = save.settle!;
-  const rules = rulesOf(save.match.rules);
-  const pv = pointValue(save.tier, rules);
+  const pv = pointValue(save.tier);
   const v = sc.ses.view();
   audio.music('off');
   audio.sfx(done.points > 0 ? 'levelUp' : 'pass');
@@ -511,11 +510,11 @@ export function showStakeResult(sc: TableScene, toLobby = false): void {
   const why =
     v.phase === 'gameOver'
       ? `${v.winner === 0 ? '我方' : '对方'}先过了 A，这一场提前结束`
-      : Math.abs(done.points) >= rules.pps
+      : Math.abs(done.points) >= POINTS_PER_SHARE
         ? '碰到封顶，这一场提前结束'
-        : done.deals < rules.soloDeals
+        : done.deals < SOLO_DEALS
           ? `打了 ${done.deals} 副，按现在的分带回`
-          : `打满 ${rules.soloDeals} 副`;
+          : `打满 ${SOLO_DEALS} 副`;
   b.add(text(sc, 0, -66, why, { size: TYPE.label, color: COLOR.ink }));
   const status = text(sc, 0, -14, '正在带回…', { size: TYPE.body, bold: true, color: COLOR.ink, wrap: 700 });
   b.add(status);
@@ -602,8 +601,7 @@ export function showNetStakeResult(sc: TableScene): void {
   const ns = sc.netStake!;
   const watch = sc.watching;
   const me = ns.seats[0]!;
-  const rules = rulesOf(ns.rules);
-  const pv = pointValue(ns.tier, rules);
+  const pv = pointValue(ns.tier);
   const v = sc.ses.view();
   audio.music('off');
   audio.sfx(me.paid === 'yes' && me.points > 0 ? 'levelUp' : 'pass');
@@ -620,7 +618,7 @@ export function showNetStakeResult(sc: TableScene): void {
   if (!watch && me.paid === 'yes') sc.addShare(b, 340, top - 210, { kind: 'stake', tier: ns.tier, points: me.points, chips: me.points * pv, deals: ns.deals, room: sc.shareRoom() }, awards);
   const head = watch ? '这一场打完了' : me.paid !== 'yes' ? '这一场不计输赢' : me.points === 0 ? '这场打平，0 分' : `这场 ${signed(me.points)} 分，${signed(me.points * pv)}`;
   b.add(text(sc, 0, top - 148, head, { size: TYPE.big, bold: true, color: me.paid !== 'yes' ? COLOR.ink : me.points > 0 ? COLOR.green : me.points < 0 ? COLOR.red : COLOR.ink }));
-  const why = v.phase === 'gameOver' ? `${sc.side(v.winner)}先过了 A，这一场提前结束` : ns.deals >= rules.roomDeals ? `打满 ${rules.roomDeals} 副` : '这一场提前结束';
+  const why = v.phase === 'gameOver' ? `${sc.side(v.winner)}先过了 A，这一场提前结束` : ns.deals >= ROOM_DEALS ? `打满 ${ROOM_DEALS} 副` : '这一场提前结束';
   b.add(text(sc, 0, top - 96, why, { size: TYPE.label, color: COLOR.ink }));
   // 每个人：到账的写分，别的写"不计输赢"（电脑是庄家的）
   [0, 1, 2, 3].forEach((seat, i) => {

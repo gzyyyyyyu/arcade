@@ -23,7 +23,7 @@ import { ME, Session, type TableSession } from '../guandan/session.ts';
 import { runBotJob, type BotJob } from '../guandan/bot-job.ts';
 import { BotRunner } from '../common/bot-runner.ts';
 import { randomSeed } from '../common/seed.ts';
-import { payout, pointValue, rulesOf } from '../../variants/guandan/stake/index.ts';
+import { payout, pointValue } from '../../variants/guandan/stake/index.ts';
 import type { StakeView } from '../../variants/guandan/net/stake.ts';
 import type { Again, NetView } from '../../variants/guandan/net/rules.ts';
 import { flashTitle, stopFlash } from '../common/attention.ts';
@@ -261,7 +261,7 @@ export class TableScene extends TableSceneBase<Action, GameEvent, NetView> {
       const me = ns?.seats[0];
       const ph = net.view().phase;
       const mid = ph === 'play' || ph === 'tribute' || ph === 'return';
-      const msg: string | readonly SignedRow[] = ns && !ns.over ? (me?.paid === 'yes' ? roomLeaveText(me.points, me.points * pointValue(ns.tier, rulesOf(ns.rules)), payout(ns.tier, me.points, rulesOf(ns.rules)), mid) : ROOM_STAKE_TEXT.leave) : others ? '离开这个房间？你的座位交给电脑接着打' : '离开这个房间？没有别人在了，这一局就结束';
+      const msg: string | readonly SignedRow[] = ns && !ns.over ? (me?.paid === 'yes' ? roomLeaveText(me.points, me.points * pointValue(ns.tier), payout(ns.tier, me.points), mid) : ROOM_STAKE_TEXT.leave) : others ? '离开这个房间？你的座位交给电脑接着打' : '离开这个房间？没有别人在了，这一局就结束';
       this.openOverlay('menu', confirm(this, msg, '离开', () => this.leaveRoom(), () => this.closeOverlay(), true));
       return;
     }

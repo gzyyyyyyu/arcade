@@ -36,7 +36,7 @@ export function ddzStakeExpired(s: DdzStakeSave, now = Date.now()): boolean {
   return now >= s.until;
 }
 
-/** 这一场的规则：存档里没有 rules 字段的是老存档，按版本 1 的老数打完（不认识的版本也按现行，不会出现） */
+/** 这一场的规则（不认识的按经典，不会出现：开一场只写 2 或 3） */
 export function ddzStakeRules(s: Pick<DdzStakeSave, 'rules'>): StakeRules {
   return rulesOf(s.rules) ?? CURRENT_RULES;
 }
@@ -52,9 +52,7 @@ export function ddzStakeLeft(s: DdzStakeSave): { dealsDone: number; points: numb
 export async function settleDdzStake(s: DdzStakeSave, deps: Deps = {}): Promise<SettleOutcome> {
   const st = s.settle;
   if (!st) return { kind: 'failed', error: 'not_over' };
-  // 版本 1 的请求体不带 rules，Worker 没有这个字段就按版本 1 算
-  const rules = ddzStakeRules(s);
-  return settleWith({ ...VARIANT, ref: s.ref, tier: s.tier, points: st.points, deals: st.deals, ...(rules.v > 1 ? { rules: rules.v } : {}) }, st.points, () => clearDdzStakeSave(s.ref), deps);
+  return settleWith({ ...VARIANT, ref: s.ref, tier: s.tier, points: st.points, deals: st.deals, rules: ddzStakeRules(s).v }, st.points, () => clearDdzStakeSave(s.ref), deps);
 }
 
 /** 进场：认人、带入一份，成功就开一场（noShuffle：不洗牌那套数）。带入不重试：ref 由 Worker 生成，重发是另一份 */
@@ -80,7 +78,7 @@ export function strayDdzStake(w: WalletView, local: DdzStakeSave | null): { ref:
 // ───────────── 实盘的牌局会话 ─────────────
 
 /**
- * 单机实盘的一局：规则是实盘选项（现行 3 副、每副 s 封顶、一家累计到一份就结束，核心自己截；老存档的选项在 state.opts 里，按老数），1、2 号电脑按档位和这一场的规则（soloBots），
+ * 单机实盘的一局：规则是实盘选项（现行 3 副、每副 s 封顶、一家累计到一份就结束，核心自己截，选项在 state.opts 里），1、2 号电脑按档位和这一场的规则（soloBots），
  * 每次推进都存档。一场结束（打满、封顶）就记下要结的数，画面去带回。
  */
 export class DdzStakeSession extends DdzSession {

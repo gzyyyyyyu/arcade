@@ -10,7 +10,7 @@ import { teamOf, type DealResult, type Phase, type Team } from '../core/index.ts
 export { SOLO_HOURS, TIERS, TIER_IDS, WALLET_ID, isTier, seatOp, setPaid, soloOp, type Paid, type RoomBook, type SeatBook, type TierId } from '../../../core/stake.ts';
 
 /**
- * 每分 = 一份的 1/25，一场两头都封顶 25 分（= 一份）。一场从 8 副缩成 3 副，每分按比例调大；
+ * 每分 = 一份的 1/25，一场两头都封顶 25 分（= 一份）。只有这一套数，改数直接改（docs/stake.md 1.5）；
  * 25 是 CI 模拟（tools/stake-sim.ts --pps）定的，理由：每小时期望和别的游戏对齐（docs/stake.md 1.2），只改这一处
  */
 export const POINTS_PER_SHARE = 25;
@@ -18,31 +18,12 @@ export const POINTS_PER_SHARE = 25;
 export const SOLO_DEALS = 3;
 export const ROOM_DEALS = 3;
 
-/**
- * 一场用哪一套数。状态 / 存档里记 `rules`（2 = 现在这一套）；没有这个字段的是版本 1，
- * 按版本 1 的数打完、带回（单机 8 副、好友房 5 副、每分 = 一份的 1/20、封顶 ±20 分）。以后再改数就加新版本，别改这两套
- */
-export interface StakeRules {
-  id: 1 | 2;
-  /** 每分 = 一份的 1/pps，同时是一场两头封顶的分数 */
-  pps: number;
-  soloDeals: number;
-  roomDeals: number;
-}
-export const RULES_V1: StakeRules = { id: 1, pps: 20, soloDeals: 8, roomDeals: 5 };
-export const RULES_V2: StakeRules = { id: 2, pps: POINTS_PER_SHARE, soloDeals: SOLO_DEALS, roomDeals: ROOM_DEALS };
-/** 新开的一场用这一套 */
-export const CURRENT_RULES = RULES_V2;
-/** 读到的 `rules` 字段（存档、房间状态、带回请求里的）对应哪一套：没有或不认识的按版本 1 */
-export function rulesOf(id: unknown): StakeRules {
-  return id === 2 ? RULES_V2 : RULES_V1;
-}
 /** 好友房：房间寿命 8 小时 + 关房收尾 1 小时 + 余量 */
 export const ROOM_HOURS = 10;
 
 /** 每分多少筹码（各档都整除） */
-export function pointValue(tier: TierId, rules: StakeRules = CURRENT_RULES): number {
-  return TIERS[tier] / rules.pps;
+export function pointValue(tier: TierId): number {
+  return TIERS[tier] / POINTS_PER_SHARE;
 }
 
 /** 一副结束时 team 这一队得几分：头游那一队搭档第 2 名 3 分、第 3 名 2 分、末游 1 分，另一队扣同样的分 */
@@ -53,13 +34,13 @@ export function dealPoints(r: DealResult, team: Team): number {
   return teamOf(head) === team ? pts : -pts;
 }
 
-export function capPoints(p: number, rules: StakeRules = CURRENT_RULES): number {
-  return Math.max(-rules.pps, Math.min(rules.pps, p));
+export function capPoints(p: number): number {
+  return Math.max(-POINTS_PER_SHARE, Math.min(POINTS_PER_SHARE, p));
 }
 
 /** 带回额：带进去的一份加上输赢，在 0 到 2 份之间 */
-export function payout(tier: TierId, points: number, rules: StakeRules = CURRENT_RULES): number {
-  return TIERS[tier] + capPoints(points, rules) * pointValue(tier, rules);
+export function payout(tier: TierId, points: number): number {
+  return TIERS[tier] + capPoints(points) * pointValue(tier);
 }
 
 // ───────────── 钱包的 ref 和 op（平台 5.9：8–64 位的 [A-Za-z0-9_-]） ─────────────
@@ -98,8 +79,6 @@ export function roomRef(hex: string): string {
 
 export interface SoloMatch {
   tier: TierId;
-  /** 用哪一套数（StakeRules.id）；没有的是版本 1 */
-  rules?: number;
   /** 每副我方的分（按副的先后），不封顶；合计在 soloPoints 里封顶 */
   deals: number[];
 }
@@ -112,29 +91,27 @@ export function soloAddDeal(m: SoloMatch, r: DealResult): SoloMatch {
 
 /** 这一场到目前的净分（封顶） */
 export function soloPoints(m: SoloMatch): number {
-  return capPoints(m.deals.reduce((a, b) => a + b, 0), rulesOf(m.rules));
+  return capPoints(m.deals.reduce((a, b) => a + b, 0));
 }
 
-/** 新开一场单机（用现在这一套数） */
+/** 新开一场单机 */
 export function newSoloMatch(tier: TierId): SoloMatch {
-  return { tier, rules: CURRENT_RULES.id, deals: [] };
+  return { tier, deals: [] };
 }
 
 /** 一场结束了没有：打满副数、碰到封顶，或者有一队过 A（牌局本身结束） */
 export function soloOver(m: SoloMatch, phase?: Phase): boolean {
-  const r = rulesOf(m.rules);
-  return m.deals.length >= r.soloDeals || Math.abs(soloPoints(m)) >= r.pps || phase === 'gameOver';
+  return m.deals.length >= SOLO_DEALS || Math.abs(soloPoints(m)) >= POINTS_PER_SHARE || phase === 'gameOver';
 }
 
 /** Worker 收到的结算是不是规则允许的数（防的是自己的代码写错，不防作弊：economy.md 定了不防） */
-export function validSoloResult(points: unknown, deals: unknown, rulesId?: unknown): boolean {
-  const rules = rulesOf(rulesId);
+export function validSoloResult(points: unknown, deals: unknown): boolean {
   return (
     Number.isSafeInteger(points) &&
     Number.isSafeInteger(deals) &&
-    Math.abs(points as number) <= rules.pps &&
+    Math.abs(points as number) <= POINTS_PER_SHARE &&
     (deals as number) >= 0 &&
-    (deals as number) <= rules.soloDeals &&
+    (deals as number) <= SOLO_DEALS &&
     // 每副最多 ±3 分
     Math.abs(points as number) <= 3 * (deals as number)
   );
@@ -142,20 +119,16 @@ export function validSoloResult(points: unknown, deals: unknown, rulesId?: unkno
 
 // ───────────── 好友房：每个座位一本账（3.2） ─────────────
 
-/** 好友房的账多记一个用哪一套数；没有的是版本 1 */
-export type GdBook = RoomBook & { rules?: number };
-
-export function newRoomBook(tier: TierId): GdBook {
-  return { tier, rules: CURRENT_RULES.id, seats: [0, 1, 2, 3].map(() => ({ paid: 'no' as Paid, points: 0 })), deals: 0, house: 0 };
+export function newRoomBook(tier: TierId): RoomBook {
+  return { tier, seats: [0, 1, 2, 3].map(() => ({ paid: 'no' as Paid, points: 0 })), deals: 0, house: 0 };
 }
 
 /**
  * 记一副：只记到到账的座位上，各自封顶；其余座位（电脑、还没到账、被拒）的分归庄家。
  * 同一副只记一次。
  */
-export function roomAddDeal<B extends GdBook>(b: B, r: DealResult): B {
+export function roomAddDeal<B extends RoomBook>(b: B, r: DealResult): B {
   if (r.dealNo !== b.deals + 1) return b;
-  const rules = rulesOf(b.rules);
   let house = b.house;
   const seats = b.seats.map((s, seat) => {
     const d = dealPoints(r, teamOf(seat));
@@ -163,7 +136,7 @@ export function roomAddDeal<B extends GdBook>(b: B, r: DealResult): B {
       house += d;
       return s;
     }
-    const points = capPoints(s.points + d, rules);
+    const points = capPoints(s.points + d);
     // 封顶后多出来的那部分也归庄家，账才对得上
     house += s.points + d - points;
     return { ...s, points };
@@ -172,9 +145,8 @@ export function roomAddDeal<B extends GdBook>(b: B, r: DealResult): B {
 }
 
 /** 一场结束了没有：打满副数、有一队过 A，或者所有到账的座位都碰到了封顶 */
-export function roomOver(b: GdBook, phase?: Phase): boolean {
-  const rules = rulesOf(b.rules);
-  if (b.deals >= rules.roomDeals || phase === 'gameOver') return true;
+export function roomOver(b: RoomBook, phase?: Phase): boolean {
+  if (b.deals >= ROOM_DEALS || phase === 'gameOver') return true;
   const paid = b.seats.filter((s) => s.paid === 'yes');
-  return paid.length > 0 && paid.every((s) => Math.abs(s.points) >= rules.pps);
+  return paid.length > 0 && paid.every((s) => Math.abs(s.points) >= POINTS_PER_SHARE);
 }

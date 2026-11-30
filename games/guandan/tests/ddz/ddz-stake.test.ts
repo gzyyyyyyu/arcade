@@ -4,13 +4,13 @@
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { WALLET_ID } from '../../src/core/stake.ts';
-import { createDdz, decideDdz, viewDdz } from '../../src/variants/doudizhu/index.ts';
+import { decideDdz, viewDdz } from '../../src/variants/doudizhu/index.ts';
 import * as gd from '../../src/variants/guandan/stake/index.ts';
 import {
-  DDZ_SOLO_BOTS, DDZ_SOLO_BOTS_CLUMP, POINTS_PER_SHARE, RULES_CLUMP, RULES_V1, RULES_V2, SOLO_DEALS, newRules, soloBots, rulesOf, stakeOptions, TIER_IDS, TIERS, isSoloRef, payout, pointValue, soloOp, soloRef, soloRefTier, validSoloResult,
+  DDZ_SOLO_BOTS, DDZ_SOLO_BOTS_CLUMP, POINTS_PER_SHARE, RULES_CLUMP, RULES_V2, SOLO_DEALS, newRules, soloBots, rulesOf, stakeOptions, TIER_IDS, TIERS, isSoloRef, payout, pointValue, soloOp, soloRef, soloRefTier, validSoloResult,
 } from '../../src/variants/doudizhu/stake/index.ts';
 import {
-  DdzStakeSession, buyinDdzStake, ddzStakeRules, clearDdzStakeSave, ddzStakeLeft, loadDdzStakeSave, settleDdzStake, strayDdzStake, type DdzStakeSave,
+  DdzStakeSession, buyinDdzStake, clearDdzStakeSave, ddzStakeLeft, loadDdzStakeSave, settleDdzStake, strayDdzStake, type DdzStakeSave,
 } from '../../src/view/doudizhu/stake.ts';
 import { refundStray } from '../../src/view/common/stake-api.ts';
 import { KEYS } from '../../src/view/store.ts';
@@ -178,52 +178,18 @@ describe('实盘牌局', () => {
   });
 });
 
-describe('老存档（没有 rules 字段）按老数打完', () => {
-  /** 3 副之前开的一场：状态里的选项是 8 副、封顶 24、±40，存档没有 rules */
-  function legacySave(): DdzStakeSave {
-    const { state } = createDdz('ddz-stake-legacy', stakeOptions(RULES_V1.soloDeals, RULES_V1));
-    const save: DdzStakeSave = { v: 1, userId: 'u1', ref: REF, tier: 'mid', share: 10_000, until: Date.now() + 3_600_000, state, settle: null };
-    mem.set(KEYS.ddzStake, JSON.stringify(save));
-    return save;
-  }
-
-  it('规则版本：没有字段是 1，新开的经典是 2、不洗牌是 3，不认识的版本不当规则', () => {
-    expect(rulesOf(undefined)).toBe(RULES_V1);
-    expect(rulesOf(1)).toBe(RULES_V1);
+describe('规则记在存档里', () => {
+  it('经典是 2、不洗牌是 3；没有或不认识的不当规则', () => {
+    expect(rulesOf(undefined)).toBeNull();
+    expect(rulesOf(1)).toBeNull();
     expect(rulesOf(2)).toBe(RULES_V2);
     expect(rulesOf(3)).toBe(RULES_CLUMP);
     expect(rulesOf(4)).toBeNull();
     expect(started().stake.rules).toBe(2);
     expect(loadDdzStakeSave()!.rules).toBe(2);
-    expect(ddzStakeRules(legacySave())).toBe(RULES_V1);
   });
 
-  it('读得回来，接着按老选项打：打满 3 副不结束，一场最多 8 副；带回额按老的每分', () => {
-    legacySave();
-    const ses = DdzStakeSession.fromSave(loadDdzStakeSave()!);
-    expect(ses.rules).toBe(RULES_V1);
-    expect(ses.state.opts).toEqual({ deals: 8, dealCap: 24, cap: 40 });
-    playOut(ses, 3);
-    expect(ses.dealsDone).toBe(3);
-    expect(ses.over).toBe(false);
-    // 存档里仍然没有 rules（不会被悄悄升到新规则）
-    expect(loadDdzStakeSave()!.rules).toBeUndefined();
-    playOut(ses);
-    expect(ses.over).toBe(true);
-    expect(ses.dealsDone).toBeLessThanOrEqual(8);
-    expect(Math.abs(ses.points)).toBeLessThanOrEqual(40);
-    expect(validSoloResult(ses.points, ses.dealsDone, RULES_V1)).toBe(true);
-    expect(payout('mid', 40, RULES_V1)).toBe(20_000);
-    expect(pointValue('mid', RULES_V1)).toBe(250);
-  }, 120_000);
-
-  it('带回请求：老存档和从前一字不差（没有 rules）；新存档带 rules: 2', async () => {
-    legacySave();
-    const old = DdzStakeSession.fromSave(loadDdzStakeSave()!);
-    old.finish();
-    const f = fakeFetch([{ body: { ok: true, credited: 1, wallet: { balance: 1, stakes: [] } } }]);
-    await settleDdzStake(loadDdzStakeSave()!, { fetcher: f, sleep: noSleep });
-    expect(f.calls[0]!.body).toEqual({ variant: 'ddz', ref: REF, tier: 'mid', points: 0, deals: 0 });
+  it('带回请求带 rules: 2', async () => {
     const ses = started();
     ses.finish();
     const g = fakeFetch([{ body: { ok: true, credited: 1, wallet: { balance: 1, stakes: [] } } }]);
@@ -231,12 +197,10 @@ describe('老存档（没有 rules 字段）按老数打完', () => {
     expect(g.calls[0]!.body).toEqual({ variant: 'ddz', ref: REF, tier: 'mid', points: 0, deals: 0, rules: 2 });
   });
 
-  it('Worker 的校验按版本：老的 ±40、8 副、一副 48 分；新的 ±50、3 副', () => {
-    expect(validSoloResult(40, 8, RULES_V1)).toBe(true);
+  it('Worker 的校验：经典 ±50、3 副', () => {
     expect(validSoloResult(40, 8)).toBe(false);
     expect(validSoloResult(51, 3)).toBe(false);
     expect(validSoloResult(50, 3, RULES_V2)).toBe(true);
-    expect(validSoloResult(40, 0, RULES_V1)).toBe(false);
   });
 });
 

@@ -9,7 +9,7 @@
  * 409 no_wallet 没绑钱包（单独部署）、503 平台或钱包连不上（这时页面当作"钱包暂时忙"）。
  */
 import { sameOrigin, whoIs } from 'arcade-kit/auth';
-import { SOLO_HOURS, TIERS, isSoloRef, isTier, payout, rulesOf, soloOp, soloRef, soloRefTier, validSoloResult, type TierId } from '../src/variants/guandan/stake/index.ts';
+import { SOLO_HOURS, TIERS, isSoloRef, isTier, payout, soloOp, soloRef, soloRefTier, validSoloResult, type TierId } from '../src/variants/guandan/stake/index.ts';
 import * as ddz from '../src/variants/doudizhu/stake/index.ts';
 import { STAKE_PATH } from '../src/net/version.ts';
 import type { Fetcher } from './gate.ts';
@@ -26,14 +26,14 @@ interface Rules {
   isSoloRef(x: unknown): x is string;
   soloRef(tier: TierId, hex: string): string;
   soloRefTier(ref: string): TierId | null;
-  /** 认得这个规则版本吗：不认识的当请求不合格，免得被当成老数带回（掼蛋 1、2；斗地主 1、2 和不洗牌的 3） */
+  /** 认得请求体里的 rules 吗：不认识的当请求不合格（掼蛋只有一套数、不看这个字段；斗地主经典 2、不洗牌 3） */
   known(rules: unknown): boolean;
-  /** rules：请求体里这一场的规则版本（没带 = 版本 1，按老数带回）；调用前已由 known 挡掉不认识的 */
-  payout(tier: TierId, points: number, rules?: unknown): number;
-  validSoloResult(points: unknown, deals: unknown, rules?: unknown): boolean;
+  /** rules：请求体里这一场的规则；调用前已由 known 挡掉不认识的 */
+  payout(tier: TierId, points: number, rules: unknown): number;
+  validSoloResult(points: unknown, deals: unknown, rules: unknown): boolean;
 }
 const RULES: Record<'guandan' | 'ddz', Rules> = {
-  guandan: { isSoloRef, soloRef, soloRefTier, known: (v) => v === undefined || v === 1 || v === 2, payout: (tier, points, v) => payout(tier, points, rulesOf(v)), validSoloResult },
+  guandan: { isSoloRef, soloRef, soloRefTier, known: () => true, payout: (tier, points) => payout(tier, points), validSoloResult: (points, deals) => validSoloResult(points, deals) },
   ddz: {
     isSoloRef: ddz.isSoloRef, soloRef: ddz.soloRef, soloRefTier: ddz.soloRefTier,
     known: (v) => ddz.rulesOf(v) !== null,
@@ -122,7 +122,7 @@ async function handleStake(request: Request, env: StakeEnv, action: string): Pro
     if (!rules.isSoloRef(ref)) return reply({ ok: false, error: 'bad_request' }, 400);
     if (action === 'settle') {
       // 档位按 ref 里编的算（ref 是带入时 Worker 生成的），页面带来的不信
-      // rules：这一场用哪一套数（没有的按版本 1 算）
+      // rules：斗地主这一场用哪一套数（经典、不洗牌）
       const { points, deals, stats, rules: ver } = body;
       const tier = rules.soloRefTier(ref);
       if (!isTier(tier) || !rules.known(ver) || !rules.validSoloResult(points, deals, ver)) return reply({ ok: false, error: 'bad_request' }, 400);
