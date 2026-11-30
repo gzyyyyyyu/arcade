@@ -80,7 +80,7 @@ function FriendsLink({ path }: { path: string }) {
       <PeopleIcon />
       <span className="account__label">好友</span>
       {online > 0 && (
-        <span className="account__online" role="img" aria-label={`${online} 个好友在线`} data-testid="online-count">
+        <span className="account__online" role="img" aria-label={`${online} 个好友在线`} title={`${online} 个好友在线`} data-testid="online-count">
           {online > 9 ? '9+' : online}
         </span>
       )}

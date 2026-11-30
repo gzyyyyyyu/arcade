@@ -6,7 +6,7 @@ import { FAKE_USER, mockSession } from '../lib/fakes.ts';
 /** 新人引导：7 天内注册、没记录的账号第一次进大厅走三步；看完记 done，刷新不再弹；老账号不弹。冒烟浏览器默认不弹（webdriver），这里用 arcade.tour.test 打开 */
 export async function lobbyTour(browser: Browser): Promise<void> {
   console.log('新人引导：三步、记住、老账号不弹');
-  const TEXTS = ['挑一个游戏，点这里就开打', '这是你的筹码：只能用来玩，不能买、不能换。用完了每天能领补给', '加好友、看好友在玩什么、一键加入他的房间'];
+  const TEXTS = ['挑一个游戏，点这里就开打', '这是你的筹码：只能用来玩，不能买、不能换。用完了每天能领补给', '加好友、看好友在玩什么、一键加入他的房间；绿色数字是在线的好友'];
   const fresh = { ...FAKE_USER, id: 'tour-new', createdAt: Date.now() };
   const open = async (screen: Screen, user: object, label: string) => {
     const { ctx, page } = await newPage(browser, label, screen);

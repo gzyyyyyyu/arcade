@@ -13,7 +13,7 @@ interface TourStep {
 export const TOUR_STEPS: readonly TourStep[] = [
   { target: 'play', text: '挑一个游戏，点这里就开打' },
   { target: 'chips', text: '这是你的筹码：只能用来玩，不能买、不能换。用完了每天能领补给' },
-  { target: 'friends', text: '加好友、看好友在玩什么、一键加入他的房间' },
+  { target: 'friends', text: '加好友、看好友在玩什么、一键加入他的房间；绿色数字是在线的好友' },
 ];
 
 export const tourKey = (userId: string): string => `arcade.tour.${userId}`;

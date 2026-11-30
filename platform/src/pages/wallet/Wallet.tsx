@@ -227,7 +227,7 @@ export function WalletPage() {
         )}
         <FormError text={relief.error} />
         <p className="wcard__note">筹码没有现金价值：不能买、不能换、不能转。</p>
-        {wallet.fresh && <p className="wcard__note">新号送的 {num(wallet.balance)}，第一次在游戏里用时到账。</p>}
+        {wallet.fresh && <p className="wcard__note">这 {num(wallet.balance)} 是新号送的，拿去玩吧。</p>}
       </div>
     </Panel>
   );

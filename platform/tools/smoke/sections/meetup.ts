@@ -68,7 +68,7 @@ export async function meetupFlow(browser: Browser): Promise<void> {
     await page.getByTestId('meetup-new').click();
     const form = page.getByTestId('meetup-form');
     await form.getByRole('button', { name: '德州扑克' }).click();
-    await form.getByRole('button', { name: '明天' }).click();
+    await form.getByRole('button', { name: '明天', exact: true }).click();
     await form.getByLabel('几点').selectOption({ label: '20:00' });
     await form.getByRole('button', { name: /^约 明天 20:00 的德州扑克$/ }).click();
     await form.waitFor({ state: 'detached' });
