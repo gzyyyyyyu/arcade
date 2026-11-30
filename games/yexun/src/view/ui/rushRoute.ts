@@ -13,7 +13,7 @@ import './rushMenu.css';
 import { esc } from './screens/shared.ts';
 
 /** 驿站在开打之前（试玩 11-23：只写「休整」看不出先后） */
-const STOP_TEXT = { shop: '开打前 · 商店', rest: '开打前 · 休整', event: '开打前 · 事件' } as const;
+const STOP_TEXT = { shop: '开打前 · 商店', rest: '开打前 · 休整', event: '开打前 · 事件', shrine: '开打前 · 祠堂' } as const;
 
 /** 路卡上的奖励：挑几张、纸钱多少；精英多补一次重抽 */
 function reward(o: RushOption, last: boolean): string {

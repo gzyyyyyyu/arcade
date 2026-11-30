@@ -12,8 +12,9 @@ const S = TICKS_PER_SECOND;
 
 export type RushHexId = 'fast' | 'noheal' | 'noreroll' | 'fierce' | 'dark' | 'poor';
 export type RelicId = 'mirror' | 'lamp' | 'lock' | 'tube' | 'string' | 'charm' | 'boots' | 'ruler' | 'bowl' | 'thunder' | 'cloak' | 'gourd';
-export type RushStopKind = 'shop' | 'rest' | 'event';
-export type RushEventId = 'blood' | 'gamble' | 'well' | 'effigy' | 'dark' | 'peddler' | 'incense' | 'stele';
+export type RushStopKind = 'shop' | 'rest' | 'event' | 'shrine';
+/** boon = 半程奇遇（第 5 关打完固定来一次，不在路线图上抽） */
+export type RushEventId = 'blood' | 'gamble' | 'well' | 'effigy' | 'dark' | 'peddler' | 'incense' | 'stele' | 'lots' | 'lantern' | 'ferry' | 'watchman' | 'boon';
 
 export const RUSH = {
   /** 开局几拍后第一关上场 */
@@ -66,6 +67,12 @@ export const RUSH = {
   homeMap: 0.6,
   minShops: 3,
   minRests: 2,
+  /** 祠堂（符印三选一，不花钱）：从第几列（下标）起、不放在最后一列，每局 1–max 处，挑几个里选一 */
+  shrine: { from: 2, max: 2, offer: 3 },
+  /** 半程奇遇：第几关打完（清完的关数）后来一次三选一大奖；血上限那项加几成 */
+  boon: { after: 5, levels: 3, hpMax: 0.2 },
+  /** 快清连击：连着几关在 coins.fastTicks 内清完叠一层；coinsFrom 层起每关纸钱 +coins，handFrom 层起下一手多 1 张；慢了一关清零 */
+  streak: { coinsFrom: 2, coins: 5, handFrom: 4 },
 } as const;
 
 /** 一共几只（10 列 + 终局），结算 N/11、实盘结回按它 */
@@ -112,6 +119,27 @@ export const RUSH_RELICS: Record<RelicId, { name: string; text: string }> = {
 export const RELIC_IDS = Object.keys(RUSH_RELICS) as readonly RelicId[];
 export const RELIC_FX = { mirror: 0.12, lamp: 0.25, string: 0.4, boots: 0.1, ruler: 0.5, thunder: 0.01, cloak: 0.5, gourd: 25 };
 
+export const EVENT_FX = {
+  bloodCost: 0.25,
+  gambleBet: 20,
+  effigyTake: 1,
+  wellHand: 2,
+  incenseHeal: 0.4,
+  steleBans: 2,
+  steleCoins: 30,
+  peddlerOffers: 3,
+  /** 庙祝签：没有强化可去时给的纸钱 */
+  lotsCoins: 15,
+  /** 走马灯：挪几级、最多几种挪法 */
+  lanternLevels: 2,
+  lanternOffers: 3,
+  /** 渡口：首领血打几折 */
+  ferryHp: 0.8,
+  /** 打更人：押多少、清得快拿回多少（时限同快清 RUSH.coins.fastTicks） */
+  watchBet: 15,
+  watchWin: 45,
+};
+
 /** 事件：每个 2–3 个选项（文案大白话），最后一项多是「离开」；效果在 core/rush.ts */
 export const RUSH_EVENTS: Record<RushEventId, { name: string; text: string; options: readonly string[] }> = {
   blood: { name: '血契', text: '石台上刻着字：拿血来换。', options: ['掉 25% 血，下一关过关多挑一张珍品卡', '离开'] },
@@ -122,6 +150,12 @@ export const RUSH_EVENTS: Record<RushEventId, { name: string; text: string; opti
   peddler: { name: '老货郎', text: '货郎说：换一件同级的？', options: ['离开'] },
   incense: { name: '香火', text: '破庙里还有半炷香。', options: ['上香，回 40% 血'] },
   stele: { name: '无名碑', text: '碑上没有名字。', options: ['拜一拜，放逐 +2', '摸一摸，纸钱 +30'] },
+  lots: { name: '庙祝签', text: '庙祝摇出一支签。', options: [`求签：这一关首领少一种强化（没有强化就纸钱 +${EVENT_FX.lotsCoins}）`, '离开'] },
+  lantern: { name: '走马灯', text: '灯影转起来，一件法器的功夫能挪给另一件。', options: ['离开'] },
+  ferry: { name: '渡口', text: '摆渡人说：带你抄近路，首领还没醒透。', options: [`坐船：这一关首领血 −${Math.round((1 - EVENT_FX.ferryHp) * 100)}%，过关少挑 1 张`, '离开'] },
+  watchman: { name: '打更人', text: '打更人跟你打赌：天亮前你能多快？', options: [`押 ${EVENT_FX.watchBet} 纸钱：这一关 ${RUSH.coins.fastTicks / S} 秒内清完拿回 ${EVENT_FX.watchWin}`, '离开'] },
+  boon: { name: '半程奇遇', text: '走了一半，路边供着三样东西，只能拿一样。', options: ['', '', `回满血，血上限 +${Math.round(RUSH.boon.hpMax * 100)}%`] },
 };
-export const RUSH_EVENT_IDS = Object.keys(RUSH_EVENTS) as readonly RushEventId[];
-export const EVENT_FX = { bloodCost: 0.25, gambleBet: 20, effigyTake: 1, wellHand: 2, incenseHeal: 0.4, steleBans: 2, steleCoins: 30, peddlerOffers: 3 };
+/** 路线图上会抽到的事件（半程奇遇固定在第 5 关后，不在里面） */
+export const RUSH_EVENT_IDS = (Object.keys(RUSH_EVENTS) as RushEventId[]).filter((id) => id !== 'boon') as readonly RushEventId[];
+

@@ -51,10 +51,13 @@ function yelou(w: World): number {
 }
 
 describe('首领池', () => {
-  it('13 个候选，每个上场的怪都有定义，双煞两只', () => {
-    expect(RUSH_FOE_IDS.length).toBe(13);
+  it('17 个候选，每个上场的怪都有定义，双煞两只', () => {
+    expect(RUSH_FOE_IDS.length).toBe(17);
     for (const id of RUSH_FOE_IDS) for (const k of RUSH_FOES[id].kinds) expect(ENEMY_BY_KIND[k], `${id} ${k}`).toBeDefined();
-    expect(RUSH_FOES.duo_lion.kinds.length).toBe(2);
+    for (const id of RUSH_FOE_IDS) if (id.startsWith('duo_')) expect(RUSH_FOES[id].kinds.length, id).toBe(2);
+    // 双煞两两不同一对
+    const pairs = RUSH_FOE_IDS.filter((id) => id.startsWith('duo_')).map((id) => [...RUSH_FOES[id].kinds].sort().join('+'));
+    expect(new Set(pairs).size).toBe(pairs.length);
   });
 });
 

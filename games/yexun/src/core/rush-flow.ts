@@ -87,12 +87,20 @@ function stageAffixes(w: World, opt: RushOption | null): AffixId[] {
   if (!opt) return [];
   const out = [...opt.affixes];
   const extra = (hex(w, 'fierce') ? 1 : 0) + w.rushNext.affix;
+  // 庙祝签：少一条（从路上写的里去掉最后一条）
+  if (extra < 0) out.splice(Math.max(0, out.length + extra));
   for (let k = 0; k < extra; k++) {
     const left = AFFIX_IDS.filter((a) => !out.includes(a));
     if (left.length === 0) break;
     out.push(left[w.rRush.int(left.length)]!);
   }
   return out;
+}
+
+/** 这一关上场时会带几条词缀（庙祝签判断有没有可去的） */
+function stageAffixes0(w: World): number {
+  const opt = rushOption(w);
+  return opt ? opt.affixes.length + (hex(w, 'fierce') ? 1 : 0) + w.rushNext.affix : 0;
 }
 
 /** 当前这一关走的路（终局 null） */
@@ -109,7 +117,7 @@ function startStage(w: World, api: RushApi): void {
   const opt = rushOption(w);
   const kinds: readonly EnemyKind[] = final ? [RUSH.finalKind] : RUSH_FOES[route.foes[k]!].kinds;
   const affixes = stageAffixes(w, opt);
-  const hpMul = w.rushHpMul * (opt?.elite ? RUSH.eliteHp : 1);
+  const hpMul = w.rushHpMul * (opt?.elite ? RUSH.eliteHp : 1) * (w.rushNext.cut ? EVENT_FX.ferryHp : 1);
   for (const kind of kinds) {
     const i = api.spawn(w, kind);
     if (i < 0) continue;
@@ -131,6 +139,9 @@ function startStage(w: World, api: RushApi): void {
   w.rushDark = w.rushNext.dark;
   w.rushNext.dark = false;
   w.rushNext.affix = 0;
+  w.rushNext.cut = false;
+  w.rushWatch = w.rushNext.watch;
+  w.rushNext.watch = false;
   const lamp = relicN(w, 'lamp');
   if (lamp > 0) api.heal(w, Math.round(w.stats.hpMax * RELIC_FX.lamp * lamp));
   w.ev.push(Ev.Rush, w.x, w.y, 0, k, kinds.length);
@@ -151,7 +162,14 @@ export function rushKilled(w: World, code: number, x: number, y: number, api: Ru
     w.ev.push(Ev.Rush, w.x, w.y, 2, w.tick);
     return;
   }
-  gainCoins(w, (elite ? RUSH.coins.elite : RUSH.coins.normal) + (w.tick - w.rushFrom <= RUSH.coins.fastTicks ? RUSH.coins.fast : 0));
+  const fast = w.tick - w.rushFrom <= RUSH.coins.fastTicks;
+  const st = RUSH.streak;
+  w.rushStreak = fast ? w.rushStreak + 1 : 0;
+  gainCoins(w, (elite ? RUSH.coins.elite : RUSH.coins.normal) + (fast ? RUSH.coins.fast : 0) + (w.rushStreak >= st.coinsFrom ? st.coins : 0));
+  if (w.rushStreak >= st.handFrom) w.rushNext.hand++;
+  // 打更人：赢了按原数拿回（不吃咒「贫」减半）
+  if (w.rushWatch && fast) w.rushCoins += EVENT_FX.watchWin;
+  w.rushWatch = false;
   if (!hex(w, 'noreroll')) w.rerolls += (elite ? 1 : 0) + relicN(w, 'tube');
   w.rushElite = elite;
   api.buns(w);
@@ -240,7 +258,7 @@ function openHand(w: World, api: RushApi): void {
   api.settle(w);
   const gold = w.rushNext.gold;
   const size = RUSH.hand + relicN(w, 'bowl') + w.rushNext.hand + gold;
-  const take = (w.rushElite ? RUSH.take.elite : w.rushStage >= RUSH.stages ? RUSH.take.preFinal : RUSH.take.normal) + w.rushNext.take + gold;
+  const take = Math.max(1, (w.rushElite ? RUSH.take.elite : w.rushStage >= RUSH.stages ? RUSH.take.preFinal : RUSH.take.normal) + w.rushNext.take + gold);
   w.rushNext.hand = 0;
   w.rushNext.take = 0;
   w.rushNext.gold = 0;
@@ -334,7 +352,25 @@ function endHand(w: World, api: RushApi): void {
     fight(w);
     return;
   }
+  if (w.rushStage === RUSH.boon.after) return openBoon(w);
   openRoute(w);
+}
+
+/** 半程奇遇：一件没满级的法器（等级最高的那件）升 boon.levels 级 / 一个符印 / 回满血加血上限；能给的才列 */
+function openBoon(w: World): void {
+  w.menu = 'stop';
+  w.phase = 'choose';
+  w.choices = [];
+  w.stop = 'event';
+  w.stopEvent = 'boon';
+  w.stopGoods = [];
+  w.stopChoices = [];
+  let best: (typeof w.weapons)[number] | null = null;
+  for (const o of w.weapons) if (!o.evolved && o.level < MAX_WEAPON_LEVEL && (!best || o.level > best.level)) best = o;
+  if (best) w.stopChoices.push({ event: 'boon', option: 0, weapon: best.id });
+  const relic = drawRelic(w, []);
+  if (relic) w.stopChoices.push({ event: 'boon', option: 1, relic });
+  w.stopChoices.push({ event: 'boon', option: 2 });
 }
 
 // ───────────────────────── 驿站 ─────────────────────────
@@ -361,10 +397,18 @@ function openStop(w: World, opt: RushOption, api: RushApi): void {
     w.stopGoods.push({ kind: 'heal', price: P.heal, sold: false });
     if (!hex(w, 'noreroll')) w.stopGoods.push({ kind: 'reroll', price: P.reroll, sold: false });
     w.stopGoods.push({ kind: 'ban', price: P.ban, sold: false });
+  } else if (opt.stop === 'shrine') {
+    const got: Choice[] = [];
+    for (let k = 0; k < RUSH.shrine.offer; k++) {
+      const relic = drawRelic(w, got);
+      if (!relic) break;
+      got.push({ kind: 'relic', id: relic });
+      w.stopGoods.push({ kind: 'relic', relic, price: 0, sold: false });
+    }
   } else if (opt.stop === 'event' && opt.event) {
     const ev = opt.event;
-    if (ev === 'peddler') {
-      for (const t of peddlerOffers(w, api)) w.stopChoices.push({ event: ev, option: -1, trade: t });
+    if (ev === 'peddler' || ev === 'lantern') {
+      for (const t of ev === 'peddler' ? peddlerOffers(w, api) : lanternOffers(w)) w.stopChoices.push({ event: ev, option: -1, trade: t });
       w.stopChoices.push({ event: ev, option: 0 });
     } else {
       const n = RUSH_EVENTS[ev].options.length;
@@ -374,7 +418,8 @@ function openStop(w: World, opt: RushOption, api: RushApi): void {
 }
 
 /** 老货郎：手上没进化、没参与合成的法器，换成池里还没有的同级件；最多 EVENT_FX.peddlerOffers 种换法 */
-function peddlerOffers(w: World, api: RushApi): { from: WeaponId; to: WeaponId }[] {
+/** 参与了合成的法器（老货郎、走马灯都不动它们） */
+function mergedParts(w: World): Set<string> {
   const merged = new Set<string>();
   for (const id of w.merges) {
     const def = MERGES.find((m) => m.id === id);
@@ -383,6 +428,11 @@ function peddlerOffers(w: World, api: RushApi): { from: WeaponId; to: WeaponId }
       merged.add(def.b);
     }
   }
+  return merged;
+}
+
+function peddlerOffers(w: World, api: RushApi): { from: WeaponId; to: WeaponId }[] {
+  const merged = mergedParts(w);
   const from = w.weapons.filter((o) => !o.evolved && !merged.has(o.id)).map((o) => o.id);
   const to = [...new Set(api.pool(w).filter((p) => p.c.kind === 'weapon' && !w.weapons.some((o) => o.id === p.c.id)).map((p) => p.c.id as WeaponId))];
   const out: { from: WeaponId; to: WeaponId }[] = [];
@@ -394,13 +444,33 @@ function peddlerOffers(w: World, api: RushApi): { from: WeaponId; to: WeaponId }
   return out;
 }
 
+/** 走马灯：从一件没进化、没参与合成、等级够挪的法器，挪 lanternLevels 级给另一件没进化、没满级的；最多 lanternOffers 种挪法 */
+function lanternOffers(w: World): { from: WeaponId; to: WeaponId }[] {
+  const merged = mergedParts(w);
+  const n = EVENT_FX.lanternLevels;
+  const from = w.weapons.filter((o) => !o.evolved && !merged.has(o.id) && o.level > n).map((o) => o.id);
+  const to = w.weapons.filter((o) => !o.evolved && o.level < MAX_WEAPON_LEVEL).map((o) => o.id);
+  const pairs: { from: WeaponId; to: WeaponId }[] = [];
+  for (const f of from) for (const t of to) if (f !== t) pairs.push({ from: f, to: t });
+  const out: { from: WeaponId; to: WeaponId }[] = [];
+  while (out.length < EVENT_FX.lanternOffers && pairs.length > 0) out.push(pairs.splice(w.rRush.int(pairs.length), 1)[0]!);
+  return out;
+}
+
 function chooseStop(w: World, choice: number, api: RushApi): void {
-  if (choice === Pick.Leave) return fight(w);
+  if (choice === Pick.Leave) return w.stopEvent === 'boon' ? openRoute(w) : fight(w);
+  if (w.stop === 'shrine' && choice >= Pick.Buy && choice < Pick.Buy + w.stopGoods.length) {
+    const g = w.stopGoods[choice - Pick.Buy]!;
+    if (g.relic) applyRushCard(w, { kind: 'relic', id: g.relic }, api);
+    return fight(w);
+  }
   if (w.stop === 'shop' && choice >= Pick.Buy && choice < Pick.Buy + w.stopGoods.length) return buy(w, w.stopGoods[choice - Pick.Buy]!, api);
   if (w.stop === 'rest' && choice >= Pick.Rest && choice <= Pick.Rest + w.weapons.length) return rest(w, choice - Pick.Rest, api);
   if (w.stop === 'event' && choice >= Pick.Event && choice < Pick.Event + w.stopChoices.length) {
+    const boon = w.stopEvent === 'boon';
     event(w, w.stopChoices[choice - Pick.Event]!, api);
-    fight(w);
+    if (boon) openRoute(w);
+    else fight(w);
   }
 }
 
@@ -441,11 +511,25 @@ function rest(w: World, k: number, api: RushApi): void {
 
 function event(w: World, c: RushEventChoice, api: RushApi): void {
   const F = EVENT_FX;
+  if (c.trade && c.event === 'lantern') {
+    const from = w.weapons.find((o) => o.id === c.trade!.from);
+    if (!from) return;
+    from.level -= F.lanternLevels;
+    for (let n = 0; n < F.lanternLevels; n++) api.upgradeWeapon(w, c.trade.to);
+    api.settle(w);
+    return;
+  }
   if (c.trade) {
     const slot = w.weapons.findIndex((o) => o.id === c.trade!.from);
     if (slot >= 0) api.swapWeapon(w, slot, c.trade.to);
     return;
   }
+  if (c.weapon) {
+    for (let n = 0; n < RUSH.boon.levels && w.weapons.some((o) => o.id === c.weapon && o.level < MAX_WEAPON_LEVEL); n++) api.upgradeWeapon(w, c.weapon);
+    api.settle(w);
+    return;
+  }
+  if (c.relic) return applyRushCard(w, { kind: 'relic', id: c.relic }, api);
   const o = c.option;
   switch (c.event) {
     case 'blood':
@@ -480,7 +564,33 @@ function event(w: World, c: RushEventChoice, api: RushApi): void {
       if (o === 0) w.bans += F.steleBans;
       else w.rushCoins += F.steleCoins;
       break;
+    case 'lots':
+      if (o === 0) {
+        if (stageAffixes0(w) > 0) w.rushNext.affix--;
+        else w.rushCoins += F.lotsCoins;
+      }
+      break;
+    case 'ferry':
+      if (o === 0) {
+        w.rushNext.cut = true;
+        w.rushNext.take--;
+      }
+      break;
+    case 'watchman':
+      if (o === 0 && w.rushCoins >= F.watchBet) {
+        w.rushCoins -= F.watchBet;
+        w.rushNext.watch = true;
+      }
+      break;
+    case 'boon':
+      if (o === 2) {
+        w.rushBoonHp++;
+        api.recompute(w);
+        api.heal(w, w.stats.hpMax);
+      }
+      break;
     case 'peddler':
+    case 'lantern':
       break;
   }
 }
@@ -490,6 +600,7 @@ function event(w: World, c: RushEventChoice, api: RushApi): void {
 /** recompute 末尾：符印的血上限、移速 */
 export function rushStats(w: World, s: Stats): void {
   s.hpMax += RELIC_FX.gourd * relicN(w, 'gourd');
+  s.hpMax *= 1 + RUSH.boon.hpMax * w.rushBoonHp;
   s.speed *= 1 + RELIC_FX.boots * relicN(w, 'boots');
 }
 

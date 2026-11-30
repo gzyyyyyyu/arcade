@@ -73,7 +73,7 @@ export function isLiveTier(v: unknown): v is LiveTier {
  */
 export const LIVE_RUSH: Partial<Record<LiveTier, { reach: number; clear: number }>> = {
   small: { reach: 10_000, clear: 12_000 },
-  medium: { reach: 14_000, clear: 15_500 },
+  medium: { reach: 14_000, clear: 14_500 },
 };
 export const LIVE_RUSH_TIERS = LIVE_TIER_IDS.filter((t) => LIVE_RUSH[t] !== undefined);
 

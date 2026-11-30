@@ -5,7 +5,7 @@
  * 流派（普通玩家选卡的偏好）：剑阵、符箓、镇守、木（五雷）、火，见 DESIGN.md 3.4；普通玩家三张都不想要时先刷新，刷新用完再跳过。
  * 首领连战（docs/design-play.md 2.5）另有路线、驿站、锁卡（rushChoose）：
  * - 路线：小白永远走普通、血 < 50% 选带休整的；普通血 > 70% 且第 ≤ 7 列走精英，否则普通、优先带商店。
- * - 商店：血 < 60% 先买回血，再买最贵买得起的卡或符印；事件：小白选稳的，普通按 RUSH_EVENT_PICK；休整：血低回血，否则升级。
+ * - 商店：血 < 60% 先买回血，再买最贵买得起的卡或符印；事件：小白选稳的，普通按 RUSH_EVENT_PICK；祠堂：挑分最高的符印；休整：血低回血，否则升级。
  * - 选卡：小白不锁、不放逐，每关第一手三成概率随手重抽一次；普通挑最后一张前锁住分数第二的那张。
  */
 import { ENEMIES } from '../src/content/enemies.ts';
@@ -481,7 +481,7 @@ export class Bot {
       const e = find(idx, (i) => col[i]!.elite);
       if (e !== undefined) return Pick.Route + e;
     }
-    const at = (hp < 0.5 ? find(normal, (i) => col[i]!.stop === 'rest') : undefined) ?? find(normal, (i) => col[i]!.stop === 'shop') ?? normal[0] ?? 0;
+    const at = (hp < 0.5 ? find(normal, (i) => col[i]!.stop === 'rest') : undefined) ?? find(normal, (i) => col[i]!.stop === 'shrine') ?? find(normal, (i) => col[i]!.stop === 'shop') ?? normal[0] ?? 0;
     return Pick.Route + at;
   }
 
@@ -501,6 +501,14 @@ export class Bot {
       });
       return best >= 0 ? Pick.Buy + best : Pick.Leave;
     }
+    if (w.stop === 'shrine') {
+      // 祠堂不花钱：小白拿第一个，普通挑分最高的符印
+      let best = 0;
+      if (this.skill === 'normal') w.stopGoods.forEach((g, i) => {
+        if ((RELIC_SCORE[g.relic!] ?? 0) > (RELIC_SCORE[w.stopGoods[best]!.relic!] ?? 0)) best = i;
+      });
+      return w.stopGoods.length ? Pick.Buy + best : Pick.Leave;
+    }
     if (w.stop === 'rest') {
       // 升级只挑没满级、没进化的法器（核心不接受满级的），都升不了就回血
       const up = w.weapons.findIndex((o) => !o.evolved && o.level < MAX_WEAPON_LEVEL);
@@ -510,8 +518,8 @@ export class Bot {
     if (!cs.length || !w.stopEvent) return Pick.Leave;
     const want = this.skill === 'novice' ? RUSH_EVENT_SAFE[w.stopEvent] : RUSH_EVENT_PICK[w.stopEvent](hp, w.rushCoins);
     let i = cs.findIndex((c) => c.option === want && !c.trade);
-    // 老货郎：普通玩家换一件流派单子上更靠前的同级法器
-    if (w.stopEvent === 'peddler' && this.skill === 'normal') {
+    // 老货郎、走马灯：普通玩家往流派单子上更靠前的法器挪
+    if ((w.stopEvent === 'peddler' || w.stopEvent === 'lantern') && this.skill === 'normal') {
       const rank = (id: WeaponId): number => {
         const r = this.plan.weapons.indexOf(id);
         return r < 0 ? 99 : r;
@@ -639,7 +647,7 @@ const REST_HEAL = 0;
 const REST_LEVEL = 1;
 
 /** 事件里稳的那项（RUSH_EVENTS[id].options 的下标）：小白选它 */
-const RUSH_EVENT_SAFE: Record<RushEventId, number> = { blood: 1, gamble: 1, well: 0, effigy: 1, dark: 1, peddler: 0, incense: 0, stele: 1 };
+const RUSH_EVENT_SAFE: Record<RushEventId, number> = { blood: 1, gamble: 1, well: 0, effigy: 1, dark: 1, peddler: 0, incense: 0, stele: 1, lots: 0, lantern: 0, ferry: 1, watchman: 1, boon: 2 };
 /** 普通玩家按期望选：血够才拿血换卡、加词缀换卡；赌坊期望为零不赌；古井血不低就要手牌 */
 const RUSH_EVENT_PICK: Record<RushEventId, (hp: number, coins: number) => number> = {
   blood: (hp) => (hp > 0.6 ? 0 : 1),
@@ -650,6 +658,12 @@ const RUSH_EVENT_PICK: Record<RushEventId, (hp: number, coins: number) => number
   peddler: () => 0,
   incense: () => 0,
   stele: () => 1,
+  lots: () => 0,
+  lantern: () => 0,
+  ferry: (hp) => (hp < 0.6 ? 0 : 1),
+  watchman: (_hp, coins) => (coins >= 30 ? 0 : 1),
+  // 半程奇遇：血不低就把一件法器升级（没得升时落到最后一项回满血）
+  boon: (hp) => (hp < 0.5 ? 2 : 0),
 };
 
 /** 小白眼里的"强"：新法器 > 升级手上的法器 > 写着伤害、数量、冷却的被动 > 其余被动 */

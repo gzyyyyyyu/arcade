@@ -181,6 +181,20 @@ export function rushRoute(seed: number): RushRoute {
     }
     layers.push(col);
   }
+  // 祠堂：第 shrine.from 列起、最后一列之前，挑 1–max 条不带驿站或带事件的普通路改成祠堂（同一列最多一处）
+  const want = 1 + rng.int(RUSH.shrine.max);
+  for (let n = 0; n < want; n++) {
+    const free: RushOption[] = [];
+    for (let k = RUSH.shrine.from; k < RUSH.stages - 1; k++) {
+      const col = layers[k]!;
+      if (col.some((o) => o.stop === 'shrine')) continue;
+      for (const o of col) if (!o.elite && (o.stop === null || o.stop === 'event')) free.push(o);
+    }
+    if (free.length === 0) break;
+    const o = free[rng.int(free.length)]!;
+    o.stop = 'shrine';
+    delete o.event;
+  }
   // 补够商店和休整：随机挑不带驿站的普通路改掉（先商店后休整；商店不补到第 1 关）
   const count = (s: RushStopKind): number => layers.reduce((a, col) => a + col.filter((o) => o.stop === s).length, 0);
   for (const want of ['shop', 'rest'] as const) {
@@ -211,11 +225,17 @@ export interface RushGood {
   sold: boolean;
 }
 
-/** 事件的一个选项：option 是 RUSH_EVENTS[event].options 的下标；老货郎的换法写在 trade（from 换成 to，同级） */
+/**
+ * 事件的一个选项：option 是 RUSH_EVENTS[event].options 的下标（-1 = 下面这些带东西的项）。
+ * trade：老货郎 from 换成 to（同级）；走马灯 from 挪 EVENT_FX.lanternLevels 级给 to。
+ * weapon / relic：半程奇遇的「这件法器升几级」「拿这个符印」
+ */
 export interface RushEventChoice {
   event: RushEventId;
   option: number;
   trade?: { from: WeaponId; to: WeaponId };
+  weapon?: WeaponId;
+  relic?: RelicId;
 }
 
 // ───────────────────────── 战果 ─────────────────────────

@@ -8,7 +8,7 @@ import type { MapId } from './maps.ts';
 
 const S = TICKS_PER_SECOND;
 
-export type RushFoeId = 'lord' | 'zhumu' | 'shuihou' | 'binghun' | 'wumian' | 'huapi' | 'hongyi' | 'shuoshu' | 'boss' | 'duo_lion' | 'duo_corpse' | 'duo_river' | 'duo_market';
+export type RushFoeId = 'lord' | 'zhumu' | 'shuihou' | 'binghun' | 'wumian' | 'huapi' | 'hongyi' | 'shuoshu' | 'boss' | 'duo_lion' | 'duo_corpse' | 'duo_river' | 'duo_market' | 'duo_shrine' | 'duo_frost' | 'duo_bamboo' | 'duo_ferry';
 export type AffixId = 'tough' | 'swift' | 'split' | 'summon' | 'rage' | 'shield' | 'trail' | 'leech' | 'wind';
 
 export interface RushFoeDef {
@@ -37,6 +37,11 @@ export const RUSH_FOES: Record<RushFoeId, RushFoeDef> = {
   duo_corpse: { name: '跳尸将军和纸轿', kinds: ['general', 'palanquin'], home: 'yizhuang', hpK: 0.6, late: true },
   duo_river: { name: '竹王和河伯', kinds: ['bambooking', 'hebo'], home: 'riverbank', hpK: 0.6 },
   duo_market: { name: '鬼市主和冰魄', kinds: ['marketboss', 'frostsoul'], home: 'guishi', hpK: 0.6 },
+  // 下面四对用同一批精英重新配：一近一远、一快一硬，同一构筑得换个打法
+  duo_shrine: { name: '石狮怪和纸轿', kinds: ['shishi', 'palanquin'], home: 'temple', hpK: 0.6 },
+  duo_frost: { name: '白狐和冰魄', kinds: ['whitefox', 'frostsoul'], home: 'icelake', hpK: 0.6, late: true },
+  duo_bamboo: { name: '竹王和跳尸将军', kinds: ['bambooking', 'general'], home: 'bamboo', hpK: 0.6, late: true },
+  duo_ferry: { name: '河伯和鬼市主', kinds: ['hebo', 'marketboss'], home: 'luanzang', hpK: 0.6 },
 };
 
 export const RUSH_FOE_IDS = Object.keys(RUSH_FOES) as readonly RushFoeId[];
