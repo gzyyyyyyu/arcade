@@ -5,7 +5,7 @@ import { app } from '../app.ts';
 import { audio } from '../common/audio.ts';
 import { dur, tweenP, wait } from '../common/anim.ts';
 import { PACE } from '../common/pace.ts';
-import { PLACE_NAMES, seatIdentity, seatName, seatPerson } from '../common/labels.ts';
+import { PLACE_NAMES, seatIdentity, seatName, seatVoice } from '../common/labels.ts';
 import { levelName, playLabel } from './labels.ts';
 import { lineFor, talkChance, type Situation } from '../personas.ts';
 import { ME } from './session.ts';
@@ -202,7 +202,7 @@ export async function bombFx(sc: TableScene, seat: number, play: Play): Promise<
   const label = playLabel(play);
   sc.fxLog.push(label);
   // 老张炸得开心，别人炸得得意
-  sc.mood(seat, seatPerson(seat) === 'laozhang' ? 'happy' : 'smug', 2600);
+  sc.mood(seat, seatVoice(seat) === 'laozhang' ? 'happy' : 'smug', 2600);
   // 被炸的人（上一手的主人）郁闷一下
   const hist = sc.ses.view().history;
   for (let i = hist.length - 2; i >= 0; i--) {
@@ -215,7 +215,7 @@ export async function bombFx(sc: TableScene, seat: number, play: Play): Promise<
       break;
     }
   }
-  sc.talk(seat, king ? 'jokerBomb' : 'bomb', seatPerson(seat) === 'laozhang' || king);
+  sc.talk(seat, king ? 'jokerBomb' : 'bomb', seatVoice(seat) === 'laozhang' || king);
   // 大字期间桌上不留"不要"气泡（深度比大字高，会压在字中间）；牌落桌的撞击和大字同时播，不加总时长
   sc.trick.quietPasses(true);
   const tier = king ? 4 : bombDrama(play);
@@ -328,7 +328,7 @@ export function restoreTrick(sc: TableScene): void {
 export function talk(sc: TableScene, seat: number, sit: Situation, force = false): void {
   // 联机的真人自己说话，不替他编台词
   if (seat === ME || seatIdentity[seat]?.human) return;
-  const id = seatPerson(seat);
+  const id = seatVoice(seat);
   const style = sc.ses.botStyle(seat);
   if (!force && Math.random() > talkChance(id, style?.form ?? 0, style?.tilt ?? 0)) return;
   const line = lineFor(id, sit);

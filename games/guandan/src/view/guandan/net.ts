@@ -15,6 +15,16 @@ import type { BotStyle, TableSession } from './session.ts';
 
 type NetSessionDeps = LinkDeps<NetAction, NetView>;
 
+/**
+ * 房间里电脑座位的身份：性格按真实座位（SEAT_PERSONA，和房间的打法同一份）。真实 0 号借的是老张的性格，
+ * 和 1 号的老张同桌时一桌两个老张：只把头像和名字换成老周（游客昵称不许用，worker/gate.ts 的 GUEST.reserved），打法、台词照老张
+ */
+const SEAT0_FACE = { face: 'wengge', name: '老周' } as const;
+
+function botIdentity(real: number): SeatIdentity {
+  return { human: false, name: '', away: false, auto: false, persona: SEAT_PERSONA[real], ...(real === 0 ? SEAT0_FACE : {}) };
+}
+
 export class NetSession extends RoomLink<NetAction, NetView, NetView> implements TableSession {
   lastEvents: GameEvent[] = [];
   /** 再来一场：我开的新房间的码（别人点的跟过去时不是房主） */
@@ -52,7 +62,7 @@ export class NetSession extends RoomLink<NetAction, NetView, NetView> implements
       const s = room.seats[toReal(me, shown)];
       if (!s || s.kind === 'empty') list.push(null);
       // 绑了人、主人离座的座位：显示主人的名字和"电脑代打"（和掉线超过宽限一个样子）；没绑人的电脑座位 name 是 null
-      else if (s.kind === 'ai') list.push(s.name !== null ? { human: true, name: s.name, away: true, auto: true } : { human: false, name: '', away: false, auto: false, persona: SEAT_PERSONA[toReal(me, shown)] });
+      else if (s.kind === 'ai') list.push(s.name !== null ? { human: true, name: s.name, away: true, auto: true } : botIdentity(toReal(me, shown)));
       else list.push({ human: true, name: s.name ?? '玩家', away: s.away, auto: s.auto, ...(afk?.[shown] ? { afk: true } : {}) });
     }
     setSeatIdentities(list);
