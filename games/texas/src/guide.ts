@@ -155,30 +155,34 @@ const grow = (b: Box, d: number): Box => ({ x: b.x - d, y: b.y - d, w: b.w + 2 *
 const inside = (b: Box, area: Box): boolean => b.x >= area.x && b.y >= area.y && b.x + b.w <= area.x + area.w && b.y + b.h <= area.y + area.h;
 
 /**
- * 说明框摆哪儿：先试目标的下、上、右、左（和目标对齐，超出边就挪进来），再试可用区的四个角，要求整个框在可用区里、
- * 不压目标和 avoid 里的任何块（目标外留 gap）。都放不下就扫全区，挑压到 avoid 最少的位置。
+ * 说明框摆哪儿：先试目标的下、上、右、左（和目标对齐，超出边就挪进来），要求整个框在可用区里、
+ * 不压目标和 avoid 里的任何块（目标外留 gap）。四边都放不下就扫全区，挑压到 avoid 最少、其次离目标最近的位置
+ * （不退到四个角：角上离目标远，电脑上第 2 步指着右下的操作区，框跑到左上会压住别人的座位）。
  * target 是 null 就居中，居中压到 avoid 也同样挑位置。
  */
 export function placeCoach(target: Box | null, size: { w: number; h: number }, area: Box, avoid: readonly Box[] = [], gap = 10): Box {
   const { w, h } = size;
   const center: Box = { x: area.x + (area.w - w) / 2, y: area.y + (area.h - h) / 2, w, h };
   const soft = avoid.map((b) => grow(b, 2));
-  // 在整个可用区里每 8 像素试一格：不压 hard（目标），压到 soft 的面积最少；没有一格能放就居中
-  const scan = (hard: Box | null): Box => {
+  // 在整个可用区里每 8 像素试一格：不压 hard（目标），压到 soft 的面积最少，一样少就挑中心离 near 最近的；没有一格能放就居中
+  const scan = (hard: Box | null, near: Box): Box => {
+    const [nx, ny] = [near.x + near.w / 2, near.y + near.h / 2];
     let best: Box | null = null;
     let bestCost = Infinity;
+    let bestDist = Infinity;
     for (let y = area.y; y <= area.y + area.h - h + 0.5; y += 8) {
       for (let x = area.x; x <= area.x + area.w - w + 0.5; x += 8) {
         const b: Box = { x, y, w, h };
         if (hard && overlaps(b, hard)) continue;
         const cost = soft.reduce((a, k) => a + overlapArea(b, k), 0);
-        if (cost < bestCost) [best, bestCost] = [b, cost];
+        const dist = (x + w / 2 - nx) ** 2 + (y + h / 2 - ny) ** 2;
+        if (cost < bestCost || (cost === bestCost && dist < bestDist)) [best, bestCost, bestDist] = [b, cost, dist];
       }
     }
     return best ?? center;
   };
   // 没有目标：居中；居中压到别的块就换个压得最少的位置
-  if (!target) return soft.some((a) => overlaps(center, a)) ? scan(null) : center;
+  if (!target) return soft.some((a) => overlaps(center, a)) ? scan(null, center) : center;
   const clampX = (x: number): number => Math.max(area.x, Math.min(x, area.x + area.w - w));
   const clampY = (y: number): number => Math.max(area.y, Math.min(y, area.y + area.h - h));
   const cx = target.x + target.w / 2 - w / 2;
@@ -188,15 +192,11 @@ export function placeCoach(target: Box | null, size: { w: number; h: number }, a
     { x: clampX(cx), y: target.y - gap - h, w, h },
     { x: target.x + target.w + gap, y: clampY(cy), w, h },
     { x: target.x - gap - w, y: clampY(cy), w, h },
-    { x: area.x, y: area.y, w, h },
-    { x: area.x + area.w - w, y: area.y, w, h },
-    { x: area.x, y: area.y + area.h - h, w, h },
-    { x: area.x + area.w - w, y: area.y + area.h - h, w, h },
   ];
   const hard = grow(target, gap / 2);
   const blocks = [hard, ...soft];
-  // 四边四角都不行才扫全区（空桌面比盖住座位和操作区强）
-  return cand.find((b) => inside(b, area) && !blocks.some((x) => overlaps(b, x))) ?? scan(hard);
+  // 四边都不行才扫全区（离目标近的空桌面比盖住座位和操作区强）
+  return cand.find((b) => inside(b, area) && !blocks.some((x) => overlaps(b, x))) ?? scan(hard, target);
 }
 
 /**

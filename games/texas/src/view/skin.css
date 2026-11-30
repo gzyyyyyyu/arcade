@@ -478,7 +478,7 @@ body .scene {
 .stage .odds b { color: var(--cg-ink); }
 .stage .odds .hint.ok { color: #1b6b43; font-weight: 700; }
 .stage .odds .hint.bad { color: #8a5a2b; font-weight: 700; }
-.stage .where, .stage .hand-no { color: var(--cg-ink); font-weight: 700; }
+.stage .where, .stage .hand-no, .stage .where-short { color: var(--cg-ink); font-weight: 700; }
 
 /* ---------- 牌和筹码 ---------- */
 .stage .card .c-face { background: #fffdf3; box-shadow: 0 0 0 2px var(--cg-ink), 0 3px 0 2px var(--cg-ink); }

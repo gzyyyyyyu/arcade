@@ -139,6 +139,17 @@ describe('说明框的摆放', () => {
     expect(b.y + b.h).toBeLessThanOrEqual(836.001);
   });
 
+  it('四边都放不下时不退到角上：挑离目标最近的空处（电脑上第 2 步指右下的操作区，不跑到左上压别人座位）', () => {
+    const area: Box = { x: 8, y: 8, w: 1264, h: 704 };
+    const actions: Box = { x: 1040, y: 540, w: 230, h: 170 };
+    // 操作区上面一排电脑座位、左边我的底牌：四边都贴不上；左上角整片是空的
+    const avoid: Box[] = [{ x: 860, y: 300, w: 410, h: 230 }, { x: 540, y: 500, w: 490, h: 212 }];
+    const b = placeCoach(actions, { w: 300, h: 180 }, area, avoid);
+    expect(overlaps(b, actions)).toBe(false);
+    expect(avoid.some((a) => overlaps(b, a))).toBe(false);
+    expect(b.x, JSON.stringify(b)).toBeGreaterThan(area.w / 2 - b.w);
+  });
+
   it('目标靠近边时挪进可用区，不出屏', () => {
     const area: Box = { x: 8, y: 8, w: 374, h: 828 };
     const b = placeCoach({ x: 0, y: 0, w: 60, h: 40 }, { w: 300, h: 120 }, area);
