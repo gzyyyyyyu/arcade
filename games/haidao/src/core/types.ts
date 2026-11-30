@@ -10,7 +10,7 @@
 /** 岛的边长（格） */
 export const ISLAND = 22;
 /** 玩家的岛按主寨等级最多向四周扩几圈（HQ_LEVELS.ext）；战役、悬赏、航线、护航的岛不扩 */
-export const EXT_MAX = 2;
+export const EXT_MAX = 3;
 /** 岛外登陆海滩的宽度（格） */
 export const BEACH = 3;
 /** 战斗坐标里一格多少单位 */
@@ -20,7 +20,7 @@ export const TICKS_PER_SEC = 20;
 /** 一场进攻最长多少拍（3 分钟） */
 export const BATTLE_TICKS = 180 * TICKS_PER_SEC;
 /** 规则版本：规则一改就加一（服务端据此要求旧页面刷新、回放标「旧版本」）；录像和回放不保证跨版本 */
-export const RULES_VERSION = 31;
+export const RULES_VERSION = 32;
 
 export type BuildingKind =
   | 'hq' // 主寨

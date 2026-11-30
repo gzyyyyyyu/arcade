@@ -1,5 +1,5 @@
 /**
- * 战役后半段（c13–c30）的岛：用占位生成器摆布局，保证不越界、不重叠。
+ * 战役后半段（c13–c36）的岛：用占位生成器摆布局，保证不越界、不重叠。
  * 每座岛 = 主寨在中间 + 外圈资源 + 按参数摆的防御；首领岛各带一个特殊机制。
  */
 import { BUILDINGS } from './buildings.ts';
@@ -253,6 +253,12 @@ const WALLS: Record<number, Spec['walls']> = {
   28: { inner: IN4, outer: IN4, gate: 1 },
   29: { inner: IN4, outer: IN4, gate: 1 },
   30: { inner: IN4, outer: IN4, gate: 1 },
+  31: { inner: IN4, outer: IN4, gate: 1 },
+  32: { inner: IN4, outer: IN4, gate: 1 },
+  33: { inner: IN4, outer: IN4, gate: 1 },
+  34: { inner: IN4, outer: IN4, gate: 1 },
+  35: { inner: IN4, outer: IN4, gate: 1 },
+  36: { inner: IN4, outer: IN4, gate: 1 },
 };
 
 /** 各关的摆位思路（没列的用默认一圈；c16 是悬赏出海借用的关，不动） */
@@ -279,6 +285,12 @@ export const TUNE: Tune = {
   28: { lv: 5, up: 4, lvBy: { sniper: 5, shock: 5 }, pos: 'EDGE' },
   // c29 少一座火箭塔：南面登陆正对两座火箭，小白从南面上岸只赢 28%，比终关 c30 还难
   29: { lv: 6, up: 8, add: { sniper: 1, rocket: -1 }, lvBy: { sniper: 6, shock: 6 }, pos: 'EDGE' },
+  31: { lv: 7, up: 8, lvBy: { sniper: 7, shock: 7, fogTower: 8 } },
+  32: { lv: 7, up: 10, lvBy: { sniper: 7, shock: 7, fogTower: 8 }, pos: 'EDGE' },
+  33: { lv: 8, up: 4, lvBy: { sniper: 8, shock: 8, fogTower: 8 } },
+  34: { lv: 8, up: 8, lvBy: { sniper: 8, shock: 8, fogTower: 9 } },
+  35: { lv: 8, up: 10, lvBy: { sniper: 8, shock: 8, fogTower: 9 }, pos: 'CORE' },
+  36: { lv: 9, up: 6, lvBy: { sniper: 9, shock: 9, fogTower: 10 } },
 };
 
 function addN(n: Spec['n'], add: Spec['n'] | undefined): Spec['n'] {
@@ -288,7 +300,7 @@ function addN(n: Spec['n'], add: Spec['n'] | undefined): Spec['n'] {
   return out;
 }
 
-/** 按细档表生成 c13–c30（调参脚本传自己的表） */
+/** 按细档表生成 c13–c36（调参脚本传自己的表）；c31–c36 是外海，主寨 9、10 级的岛 */
 function makeLate(tune: Tune = TUNE): LevelDef[] {
   const S = (i: number, name: string, captain: string, blurb: string, hq: number, lv: number, n: Spec['n'], boss?: Spec['boss'], plan?: Spec['plan'], lvBy?: Spec['lvBy']): LevelDef => {
     const t = tune[i] ?? {};
@@ -314,6 +326,12 @@ function makeLate(tune: Tune = TUNE): LevelDef[] {
   S(28, '赤焰岛', '赤焰索尔', '喷火塔把整个岛烧成一片红。', 8, 5, { tar: 6, rocket: 3, harpoon: 3, cannon: 5, gunTower: 5, mortar: 3, flame: 5, mine: 10 }),
   S(29, '深渊口', '深渊渔夫', '最后一道关口，海怪、雾、雷样样都有。', 8, 8, { kraken: 1, fogTower: 1, tar: 6, rocket: 2, harpoon: 2, cannon: 4, gunTower: 4, mortar: 3, flame: 4, mine: 10 }),
   S(30, '海王殿', '海王不沉王', '海盗王的老巢：海怪、迷雾、焦油、火箭，全套都在。赢了你就是新的海盗王。', 8, 5, { kraken: 1, fogTower: 2, tar: 6, rocket: 4, harpoon: 3, cannon: 3, gunTower: 4, mortar: 2, flame: 2, mine: 12 }, { name: '海盗王·不沉王', mechanic: '终极混合：海怪、雾塔、焦油陷阱、火箭塔', counter: '避开海怪那一侧登陆，近身侦察破雾，壮汉加船医推进，炮击优先拆火箭塔和鱼叉炮。' }, { SEA: ['kraken'], INNER: ['rocket', 'fogTower', 'fogTower', 'rocket'], NW: ['cannon', 'gunTower', 'cannon', 'gunTower'], NE: ['rocket', 'harpoon', 'harpoon', 'gunTower'], SW: ['cannon', 'mortar', 'flame', 'flame'], SE: ['rocket', 'mortar', 'gunTower', 'harpoon'], W: ['tar', 'mine', 'tar', 'mine', 'tar', 'mine', 'tar', 'mine'], N: ['mine', 'mine', 'tar', 'mine'], S: ['mine', 'mine', 'mine', 'mine', 'tar', 'mine'] }),
+  S(31, '烟锁湾', '烟斗老汉斯', '海王殿外的第一座外海岛：一座雾塔罩住主寨，狙击塔躲在烟里。', 9, 8, { fogTower: 1, sniper: 2, shock: 2, tar: 6, rocket: 3, harpoon: 3, cannon: 4, gunTower: 4, mortar: 2, flame: 2, mine: 10 }),
+  S(32, '铁锚港', '铁锚莫娜', '港口一圈石墙，鱼叉炮排成一排守着码头。', 9, 8, { fogTower: 1, sniper: 2, shock: 2, tar: 6, rocket: 2, harpoon: 4, cannon: 5, gunTower: 5, mortar: 3, flame: 2, mine: 10 }),
+  S(33, '黑潮礁', '黑潮双子', '两兄弟一个管火箭一个管喷火，兵扎堆就完了。', 9, 8, { fogTower: 1, sniper: 2, shock: 2, tar: 8, rocket: 3, harpoon: 3, cannon: 4, gunTower: 4, mortar: 3, flame: 4, mine: 12 }),
+  S(34, '雾海城', '雾海城主', '两座雾塔把半个岛藏起来，炮击先别乱放，等兵把雾里的炮台找出来。', 10, 9, { fogTower: 2, sniper: 3, shock: 2, tar: 8, rocket: 3, harpoon: 3, cannon: 4, gunTower: 4, mortar: 3, flame: 3, mine: 12 }),
+  S(35, '风暴角', '风暴老鹰', '岬角上全是震荡炮和狙击塔，壮汉冲上去也得先晕一会儿。', 10, 9, { fogTower: 2, sniper: 3, shock: 3, tar: 8, rocket: 3, harpoon: 4, cannon: 4, gunTower: 4, mortar: 3, flame: 3, mine: 12 }, { name: '风暴之主·老鹰', mechanic: '震荡炮阵：三座震荡炮前后接力，兵刚醒又被震晕', counter: '人分两路登陆，震荡炮一次只震一小片；壮汉先上吃第一炮，炮击专拆震荡炮。' }),
+  S(36, '外海王座', '外海女王', '外海最后一座岛，十级的全套炮台都在。打下来，外海也是你的了。', 10, 9, { fogTower: 2, sniper: 3, shock: 3, tar: 8, rocket: 3, harpoon: 4, cannon: 4, gunTower: 3, mortar: 3, flame: 3, mine: 12 }),
   ];
 }
 

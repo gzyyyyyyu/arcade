@@ -78,7 +78,7 @@ function stat(r: Raw): IntelStat {
 
 // ---------------------------------------------------------------- 兵种
 
-const TROOP_MAX = 8;
+const TROOP_MAX = TROOPS.sailor.levels.length;
 const troopMax = (f: (k: TroopKind) => number): number => Math.max(...(Object.keys(TROOPS) as TroopKind[]).map(f));
 
 /** 兵种卡：level = 研究等级（1..8） */

@@ -372,6 +372,7 @@ const EARLY_CAMPAIGN: LevelDef[] = [
 const DEF_PCT: Readonly<Record<string, number>> = {
   c04: 65, c05: 75, c06: 72, c07: 75, c08: 66, c09: 80, c10: 45, c11: 92, c12: 72, c14: 70, c15: 70, c16: 105,
   c17: 88, c18: 82, c19: 92, c20: 42, c21: 80, c22: 65, c23: 76, c24: 84, c25: 88, c26: 86, c27: 86, c28: 62, c29: 76, c30: 62,
+  c31: 74, c32: 78, c33: 50, c34: 70, c35: 56, c36: 54,
 };
 
 export const CAMPAIGN: LevelDef[] = [...EARLY_CAMPAIGN, ...LATE_CAMPAIGN].map((l) => (DEF_PCT[l.id] !== undefined ? { ...l, defPct: DEF_PCT[l.id] } : l));

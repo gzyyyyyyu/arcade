@@ -271,16 +271,17 @@ export function trimArmy(army: ArmySetup, wood: number): { army: ArmySetup; wood
   return { army: { ...army, boats: boats.filter((b) => b.count > 0) }, wood: total, trimmed };
 }
 
+/** 研究价 × 级²：木多金少，木材的主要出口之一（金矿伐木场日产金:木约 1.6:1，建筑大头吃金） */
 export function researchCost(key: TroopKind | SkillKind, current: number): Res {
   void key;
-  return { gold: 100 * current * current, wood: 80 * current * current };
+  return { gold: 70 * current * current, wood: 130 * current * current };
 }
 
 export function research(p: Profile, key: TroopKind | SkillKind): Result<Profile> {
   const def = key in TROOPS ? TROOPS[key as TroopKind] : SKILLS[key as SkillKind];
   if (def.unlockHq > hqLevel(p)) return err('locked');
   const cur = researchLevel(p, key);
-  if (cur >= 8) return err('max');
+  if (cur >= def.levels.length) return err('max');
   const armory = p.base.buildings.find((b) => b.kind === 'armory');
   if (!armory) return err('need_armory');
   if (cur + 1 > armory.level) return err('need_armory');

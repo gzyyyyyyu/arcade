@@ -10,7 +10,7 @@ const num = (s: string): number => Number(s.replace(/[^\d.-]/g, ''));
 describe('介绍卡片：数值直接读核心的表', () => {
   it('每个兵种每一级：血量、每下伤害、射程、移速、花费和 TROOPS 一致，满级没有下一级', () => {
     for (const k of TROOP_KINDS) {
-      for (let lv = 1; lv <= 8; lv++) {
+      for (let lv = 1; lv <= 10; lv++) {
         const c = troopCard(k, lv);
         const L = TROOPS[k].levels[lv - 1]!;
         const get = (key: string) => c.stats.find((s) => s.key === key);
@@ -19,7 +19,7 @@ describe('介绍卡片：数值直接读核心的表', () => {
         expect(num(get('range')!.cur)).toBe(L.range);
         expect(num(get('speed')!.cur)).toBe(L.speed);
         expect(num(get('cost')!.cur)).toBe(L.cost);
-        if (lv < 8) expect(num(get('hp')!.next!)).toBe(TROOPS[k].levels[lv]!.hp);
+        if (lv < 10) expect(num(get('hp')!.next!)).toBe(TROOPS[k].levels[lv]!.hp);
         else expect(c.stats.every((s) => s.next === null)).toBe(true);
         for (const s of c.stats) expect(s.bar).toBeGreaterThan(0);
         for (const s of c.stats) expect(s.bar).toBeLessThanOrEqual(1);

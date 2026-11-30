@@ -19,7 +19,7 @@ function withBuildings(extra: Placed[], hq = 7): Profile {
 describe('宝藏箱', () => {
   it('1×1，主寨 1 级 1 个、4 级 2 个、7 级 3 个；不进建造菜单的四类，也不是掉宝宝箱', () => {
     expect(BUILDINGS.treasure.size).toBe(1);
-    expect(HQ_LEVELS.map((h) => h.limits.treasure ?? 0)).toEqual([1, 1, 1, 2, 2, 2, 3, 3]);
+    expect(HQ_LEVELS.map((h) => h.limits.treasure ?? 0)).toEqual([1, 1, 1, 2, 2, 2, 3, 3, 3, 3]);
     expect(['resource', 'storage', 'army', 'defense', 'deco']).not.toContain(BUILDINGS.treasure.category);
     expect(BUILDINGS.chest.category).toBe('deco');
     expect(buildLimit(withBuildings([], 4), 'treasure').max).toBe(2);
