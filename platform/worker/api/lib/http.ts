@@ -17,7 +17,7 @@ export const MESSAGES: Record<string, string> = {
   invalid_username: '用户名要 3–20 位，只能用小写字母、数字和下划线',
   weak_password: '密码太简单了，至少 8 位，别用常见密码',
   invalid_display_name: '昵称要 2–12 个字，换一个试试',
-  reserved_display_name: '这个昵称不能用，换一个吧',
+  reserved_display_name: '这个昵称和游戏里的电脑或官方撞名了，换一个吧',
   unknown_game: '没有这个游戏',
   invalid_slot: '存档位置不对',
   conflict: '云端的存档更新过，合并后再传',

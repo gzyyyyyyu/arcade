@@ -83,7 +83,7 @@ export function LoginPage() {
             朋友邀请你来街机厅。现在是邀请制，找 TA 要个邀请就能玩。
           </p>
         )}
-        <Welcome />
+        <Welcome text="欢迎来街机厅，登录后挑一个开一局。" />
         {game && <p className="note">登录后回到「{game.name}」，存档会自动同步。</p>}
         {back && <p className="note">登录后回到刚才那一页。</p>}
         {!invited && (
@@ -103,7 +103,7 @@ export function LoginPage() {
     `/login?${new URLSearchParams({ ...(from ? { from } : {}), ...(next ? { next } : {}), ...(t === 'register' ? { tab: t } : {}), ...(t === 'register' && invite !== null ? { invite } : {}) })}`;
   return (
     <Panel icon="key" title={tab === 'login' ? '登录' : '注册'} className="auth-page">
-      <Welcome />
+      <Welcome text={invite ? '朋友邀请你来街机厅：邀请码已经填好，注册好就挑一个开一局。' : tab === 'register' ? '欢迎来街机厅，注册好就挑一个开一局。' : '欢迎来街机厅，登录后挑一个开一局。'} />
       {game && <p className="note">登录后回到「{game.name}」，存档会自动同步。</p>}
       {back && <p className="note">登录后回到刚才那一页。</p>}
       <nav className="tabs" aria-label="登录或注册">
@@ -119,12 +119,12 @@ export function LoginPage() {
   );
 }
 
-/** 登录页顶上的欢迎：一台小街机加一句话 */
-function Welcome() {
+/** 登录页顶上的欢迎：一台小街机加一句话（登录、注册、凭邀请链接注册各一句） */
+function Welcome({ text }: { text: string }) {
   return (
     <div className="welcome">
       <LogoMark size={64} />
-      <p>欢迎来街机厅，登录后挑一个开一局。</p>
+      <p data-testid="welcome">{text}</p>
     </div>
   );
 }
