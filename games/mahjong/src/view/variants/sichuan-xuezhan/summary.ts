@@ -70,8 +70,8 @@ export function roundSummary(v: XzView, names: string[], unit: string): HTMLElem
       el('span', 'fed', what, `点炮给 ${fed.join('、')}`);
     }
     const n = h.net[seat]!;
-    // 胡了却输（被别家自摸、杠分付出去的更多）：第一页就写清进出，不用翻到流水才明白
-    if (mine.length && n < 0) el('span', 'why', what, `（${inOut(v.ledger, seat, unit)}）`);
+    // 胡了却没赚（被别家自摸、杠分付出去的一样多或更多；血战里先胡的人走了，后自摸只收得到剩下的人）：第一页就写清进出，不用翻到流水才明白
+    if (mine.length && n <= 0) el('span', 'why', what, `（${inOut(v.ledger, seat, unit)}）`);
     const net = el('span', `net ${n > 0 ? 'up' : n < 0 ? 'down' : ''}`, row, `${signed(n)}${unit}`);
     // 结算的动画（fx.ts 的 settleFx）从 0 数到这个数
     net.dataset.n = `${n}`;
