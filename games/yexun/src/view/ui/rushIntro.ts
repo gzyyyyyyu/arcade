@@ -8,6 +8,7 @@ import { SCHOOLS, type SchoolId } from '../../content/guide.ts';
 import { CHARACTERS, type CharacterId } from '../../content/meta.ts';
 import { mainSchools, POOL_START } from '../../content/pools.ts';
 import { MAX_RUSH_HEXES, RUSH, RUSH_FOES, RUSH_HEX_IDS, RUSH_HEXES, RUSH_TOTAL, RUSH_WEAPON_COST, type RushHexId } from '../../content/rush.ts';
+import { YELOU_HARD } from '../../content/rushFoes.ts';
 import { ENEMY_BY_KIND } from '../../content/enemies.ts';
 import { DANGERS, type Danger } from '../../content/waves.ts';
 import { PASSIVES, WEAPONS, type PassiveId, type WeaponId } from '../../content/weapons.ts';
@@ -154,7 +155,7 @@ export class RushIntro {
     if (a === 'foe') {
       const k = Number(val);
       const f = this.v?.daily.foes[k];
-      this.tip = f === undefined ? `终局：${ENEMY_BY_KIND[RUSH.finalKind].name}，打倒就天亮` : `第 ${k + 1} 关：${RUSH_FOES[f].name}`;
+      this.tip = f === undefined ? `终局：${ENEMY_BY_KIND[RUSH.finalKind].name}，打倒就天亮。今天${YELOU_HARD[this.v!.daily.hard].text}` : `第 ${k + 1} 关：${RUSH_FOES[f].name}`;
       return this.render();
     }
     if (a === 'char') {
@@ -269,7 +270,7 @@ export class RushIntro {
       : '';
     const foes = free
       ? `<p class="yx-ri-foes free">首领、路线开局随机，一共 ${RUSH_TOTAL} 只</p>`
-      : `<h4 class="yx-ri-foeshead">今天的出场顺序（点头像看是谁）</h4><ol class="yx-ri-foes">${v.daily.foes.map((f, i) => `<li data-a="foe" data-v="${i}" title="${esc(RUSH_FOES[f].name)}"><img alt="${esc(RUSH_FOES[f].name)}" src="${this.icon(RUSH_FOES[f].kinds[0]!, 48)}"><i>${i + 1}</i></li>`).join('')}<li class="last" data-a="foe" data-v="${v.daily.foes.length}" title="终局"><b>?</b></li></ol>`;
+      : `<h4 class="yx-ri-foeshead">今天的出场顺序（点头像看是谁）</h4><ol class="yx-ri-foes">${v.daily.foes.map((f, i) => `<li data-a="foe" data-v="${i}" title="${esc(RUSH_FOES[f].name)}"><img alt="${esc(RUSH_FOES[f].name)}" src="${this.icon(RUSH_FOES[f].kinds[0]!, 48)}"><i>${i + 1}</i></li>`).join('')}<li class="last" data-a="foe" data-v="${v.daily.foes.length}" title="终局 · ${esc(YELOU_HARD[v.daily.hard].text)}"><b>${YELOU_HARD[v.daily.hard].name}</b></li></ol>`;
     const best = free ? v.bestFree(curDanger) : v.bestDaily;
     const hexLabel = hexes.length ? hexes.map((h) => RUSH_HEXES[h].name).join(' ') : '不带';
     this.panel.classList.toggle('hexpage', this.hexPage);

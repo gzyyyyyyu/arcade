@@ -17,7 +17,8 @@ import { skillReady } from '../src/core/skills.ts';
 import { FIRE_IDLE, FIRE_WARN, fireAll, fireStage } from '../src/core/fire.ts';
 import { Drop, MAX_DROPS, MAX_ENEMIES, MAX_PROPS, MAX_SHOTS, Pick, Shot, type Choice, type World } from '../src/core/index.ts';
 import { Rng } from '../src/core/rng.ts';
-import type { RelicId, RushEventId } from '../src/content/rush.ts';
+import { SCHOOL_RELICS, type RelicId, type RushEventId } from '../src/content/rush.ts';
+import { schoolCount } from '../src/core/rush-flow.ts';
 import { mergeHint } from '../src/view/ui/mergeHint.ts';
 
 export type Skill = 'novice' | 'normal';
@@ -505,7 +506,7 @@ export class Bot {
       // 祠堂不花钱：小白拿第一个，普通挑分最高的符印
       let best = 0;
       if (this.skill === 'normal') w.stopGoods.forEach((g, i) => {
-        if ((RELIC_SCORE[g.relic!] ?? 0) > (RELIC_SCORE[w.stopGoods[best]!.relic!] ?? 0)) best = i;
+        if (relicScore(w, g.relic!) > relicScore(w, w.stopGoods[best]!.relic!)) best = i;
       });
       return w.stopGoods.length ? Pick.Buy + best : Pick.Leave;
     }
@@ -618,7 +619,7 @@ export class Bot {
 
   private score(w: World, c: Choice, plan: { weapons: WeaponId[]; passives: PassiveId[] }): number {
     if (c.kind === 'coins') return 0;
-    if (c.kind === 'relic') return RELIC_SCORE[c.id as RelicId] ?? 30;
+    if (c.kind === 'relic') return relicScore(w, c.id as RelicId);
     return this.cardScore(w, c, plan) + ((c.tier ?? 1) - 1) * 8;
   }
 
@@ -640,7 +641,16 @@ export class Bot {
 }
 
 /** 普通玩家眼里符印值多少（和法器、被动的分同一把尺子：流派头号件约 50） */
-const RELIC_SCORE: Record<RelicId, number> = { mirror: 50, lamp: 45, charm: 45, gourd: 40, thunder: 40, boots: 35, cloak: 35, ruler: 30, tube: 30, bowl: 30, string: 25, lock: 20 };
+const RELIC_SCORE: Record<RelicId, number> = {
+  mirror: 50, lamp: 45, charm: 45, gourd: 40, thunder: 40, boots: 35, cloak: 35, ruler: 30, tube: 30, bowl: 30, string: 25, lock: 20,
+  joss: 30, chest: 25, swordbox: 10, fubag: 10, leimu: 10, flint: 10,
+};
+/** 流派符印：手上本流派已有 2 件以上（快凑够）才当好东西 */
+function relicScore(w: World, id: RelicId): number {
+  const sr = (SCHOOL_RELICS as Record<string, unknown>)[id] as { school: Parameters<typeof schoolCount>[1] } | undefined;
+  if (sr && schoolCount(w, sr.school) >= SCHOOL_RELICS.need - 1) return 45;
+  return RELIC_SCORE[id];
+}
 
 /** 休整的两项：回血、手上一件法器升级（Pick.Rest + 第几项） */
 const REST_HEAL = 0;

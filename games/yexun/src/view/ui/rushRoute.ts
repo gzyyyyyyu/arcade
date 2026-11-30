@@ -1,10 +1,11 @@
 /**
  * 连战路线图（docs/design-play.md 2.5、第 12 节第 2 条）：w.menu = 'route' 时弹出。
- * 顶上一条 11 格首领进度（打过的亮、当前框起、终局问号，打过的格子下写走过的图；首领名太长放不下，只进悬停提示），下面是这一列的 2–3 条路卡：
+ * 顶上一条 11 格首领进度（打过的亮、当前框起，终局写夜漏君哪一段强化；打过的格子下写走过的图；首领名太长放不下，只进悬停提示；咒「盲」只露这一关），下面是这一列的 2–3 条路卡：
  * 地图缩略、图名、普通 / 精英、词缀印章、路过的驿站、奖励。点路卡（或按 1/2/3）把 Pick.Route + i 交给对局。只读 World，不算规则。
  */
 import { MAPS } from '../../content/maps.ts';
 import { RUSH, RUSH_AFFIXES, RUSH_EVENTS, RUSH_FOES } from '../../content/rush.ts';
+import { YELOU_HARD } from '../../content/rushFoes.ts';
 import type { RushOption } from '../../core/rush.ts';
 import { Pick, type World } from '../../core/state.ts';
 import { rushIcon } from '../art/sprites-selicons.ts';
@@ -71,11 +72,13 @@ export class RushRoutePanel {
     const last = k === RUSH.stages - 1;
     this.onPick = onPick;
     this.n = col.length;
+    const blind = w.setup.rushHexes?.includes('blind') ?? false;
     const cells = r.foes
       .map((f, i) => {
         const done = i < w.rushStage;
         const took = done ? r.layers[i]![w.rushPath[i]!] : undefined;
         const cls = done ? 'done' : i === k ? 'now' : '';
+        if (blind && i > k) return `<li title="咒「盲」：还看不见"><b>?</b><i>${i + 1}</i></li>`;
         return `<li class="${cls}" title="${esc(RUSH_FOES[f].name)}"><img alt="" src="${this.icon(RUSH_FOES[f].kinds[0]!, 48)}"><i>${i + 1}</i>${took ? `<small>${esc(MAPS[took.map].name)}</small>` : ''}</li>`;
       })
       .join('');
@@ -95,7 +98,7 @@ export class RushRoutePanel {
     this.root.innerHTML =
       '<div class="yx-rushmenu-panel">' +
       `<div class="yx-rushmenu-head"><b class="yx-brush">第 ${k + 1} 关</b><span>${esc(RUSH_FOES[r.foes[k]!].name)} · 挑一条路</span><em>纸钱 ${w.rushCoins} · 血 ${Math.ceil(Math.max(0, w.hp))}/${Math.round(w.stats.hpMax)}</em></div>` +
-      `<ol class="yx-rr-track">${cells}<li class="final" title="终局"><b>?</b><small>终局</small></li></ol>` +
+      `<ol class="yx-rr-track">${cells}<li class="final" title="终局 · ${esc(YELOU_HARD[r.hard].text)}"><b>${YELOU_HARD[r.hard].name}</b><small>强化</small></li></ol>` +
       `<div class="yx-rr-opts" data-n="${col.length}">${opts}</div>` +
       '</div>';
     for (const cv of this.root.querySelectorAll<HTMLCanvasElement>('canvas[data-thumb]')) drawMapThumb(cv, MAPS[cv.dataset.thumb as keyof typeof MAPS]);

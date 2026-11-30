@@ -29,7 +29,7 @@
 .yx-rushroute .yx-rr-track li.now { border: 3px solid #f2c94c; background: #fff6dc; box-shadow: 0 0 0 2px #17131c; }
 .yx-rushroute .yx-rr-track li.now img { filter: none; }
 .yx-rushroute .yx-rr-track li.final { background: #2a2a3a; border-color: #17131c; color: #fbf5e4; justify-content: center; }
-.yx-rushroute .yx-rr-track li.final b { font-size: 24px; line-height: 36px; }
+.yx-rushroute .yx-rr-track li > b { font-size: 16px; line-height: 36px; white-space: nowrap; }
 /* 路卡 */
 .yx-rushroute .yx-rr-opts { display: grid; grid-template-columns: repeat(var(--n, 3), 1fr); gap: 10px; }
 .yx-rushroute .yx-rr-opts[data-n='2'] { --n: 2; }

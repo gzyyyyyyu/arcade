@@ -67,7 +67,7 @@
 .yx-rushintro .yx-ri-foes li img { width: 80%; height: 80%; object-fit: contain; }
 .yx-rushintro .yx-ri-foes li i { position: absolute; left: 1px; top: 0; font-style: normal; font-size: 12px; color: #fbf5e4; text-shadow: 0 1px 1px #000; }
 .yx-rushintro .yx-ri-foes li.last { background: #a3322a; }
-.yx-rushintro .yx-ri-foes li.last b { font-size: 20px; color: #fbf5e4; }
+.yx-rushintro .yx-ri-foes li.last b { font-size: 16px; color: #fbf5e4; white-space: nowrap; }
 .yx-rushintro .yx-ri-best { margin: 0; font-size: 12px; font-weight: 700; }
 .yx-rushintro .yx-ri-go { display: flex; gap: 8px; margin-top: auto; }
 .yx-rushintro .yx-ri-go .yx-big { flex: 1; min-width: 0; font-size: 16px; color: #fbf5e4; }

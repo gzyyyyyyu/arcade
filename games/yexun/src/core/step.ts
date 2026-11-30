@@ -49,7 +49,7 @@ import { MID_BOSS_KINDS, SHUIHOU } from '../content/foes.ts';
 import { affixTick, bindFoeApi, foeAct, foeGhost, foeHitMul, foeHurtMul, foeInit, foeOnHit, foeOnKill, foePack, foeSlowMul, foeTick, foeUntargetable, isProp, noDrop, type FoeMv } from './foes/index.ts';
 import { bossAct, bossPhase, huapiAct, huapiDist, lordAct } from './foes/elders.ts';
 import { LOADOUT, loadoutSpare } from './rush.ts';
-import { openRoute, rushChoose, rushCharm, rushHitMul, rushInvulnMul, rushKilled, rushSetMul, rushStats, rushThunder, rushTick, type RushApi } from './rush-flow.ts';
+import { openRoute, rushChoose, rushCharm, rushHitMul, rushInvulnMul, rushKilled, rushStats, rushThunder, rushTick, rushWeaponStats, type RushApi } from './rush-flow.ts';
 import { inRects, MAP_IDS, MAPS, pushOut, TERRAIN, type Block, type MapId } from '../content/maps.ts';
 import { BlockIndex, type RaidBlock } from './blocks.ts';
 import { raidHooks, type RaidPort } from './raid-port.ts';
@@ -167,7 +167,7 @@ function startRush(w: World): void {
   w.level = RUSH.level;
   recompute(w);
   w.rerolls = has(w, 'noreroll') ? 0 : RUSH.rerolls + loadoutSpare(l);
-  w.bans = RUSH.bans;
+  w.bans = w.setup.rushHexes?.includes('alone') ? 0 : RUSH.bans;
   w.rushHpMul = dangerDef(w.setup.mode, w.setup.danger).hpMul;
   openRoute(w);
 }
@@ -3017,7 +3017,7 @@ function recompute(w: World): void {
       ws.amount += 1;
     }
     armsStats(w, d.type, ws, d.el);
-    if (w.rush) ws.dmg *= rushSetMul(w, o.id);
+    if (w.rush) rushWeaponStats(w, o.id, ws);
     return ws;
   });
 }

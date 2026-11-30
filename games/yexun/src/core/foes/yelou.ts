@@ -21,10 +21,15 @@ import type { FoeMv } from './index.ts';
 
 const RAIN_VIS = 6;
 
+/** 连战强化段（RushRoute.hard）落在这一段时，招式间隔乘 YELOU.hard.pace */
+function every(w: World, ph: number, n: number): number {
+  return w.rush?.hard === ph ? Math.round(n * YELOU.hard.pace) : n;
+}
+
 /** 出场：排好第一下鼓、第一阵签雨、第一次召更夫鬼，清掉上一只留下的场面 */
 export function yelouInit(w: World, i: number): void {
   const f = w.foe;
-  w.eT[i] = YELOU.drum.every / 2;
+  w.eT[i] = every(w, 0, YELOU.drum.every) / 2;
   f.ylRain = w.tick + YELOU.rain.first;
   f.ylCall = w.tick + YELOU.call.first;
   f.ylInv = 0;
@@ -85,7 +90,7 @@ function shift(w: World, i: number, ph: number): void {
   for (let k = 0; k < MAX_CIRCLES; k++) f.cT[k] = 0;
   f.dOn.fill(0);
   w.eS[i] = 0;
-  w.eT[i] = YELOU.scythe.every / 2;
+  w.eT[i] = every(w, 1, YELOU.scythe.every) / 2;
   if (ph === 1) {
     // 三更：夜色压下，主角四周亮三盏灯笼
     f.ylDark = 1;
@@ -106,8 +111,8 @@ function shift(w: World, i: number, ph: number): void {
     f.tideX = w.x;
     f.tideY = w.y;
     f.tideR = YELOU.tide.start;
-    f.tideNext = w.tick + YELOU.tide.every;
-    f.dripEnd = w.tick + YELOU.drip;
+    f.tideNext = w.tick + every(w, 2, YELOU.tide.every);
+    f.dripEnd = w.tick + (w.rush?.hard === 2 ? YELOU.hard.drip : YELOU.drip);
     w.ev.push(Ev.Foe, x, y, 76, 0, i);
     w.ev.push(Ev.Foe, f.tideX, f.tideY, 77, f.tideR, i);
   }
@@ -145,7 +150,7 @@ function gengGu(w: World, i: number): void {
   const atk = w.eDmg[i]!;
   if (--w.eT[i]! <= 0) {
     const D = YELOU.drum;
-    w.eT[i] = D.every;
+    w.eT[i] = every(w, 0, D.every);
     for (let k = 0; k < MAX_DRUMS; k++) {
       if (f.dOn[k]) continue;
       // 缺口一个开在主角那一侧（偏开最多 90°，得挪几步才进得去），一半概率对面再开一个
@@ -163,7 +168,7 @@ function gengGu(w: World, i: number): void {
   }
   if (w.tick >= f.ylRain) {
     const R = YELOU.rain;
-    f.ylRain = w.tick + R.every;
+    f.ylRain = w.tick + every(w, 0, R.every);
     const n = R.nMin + w.rAi.int(R.nMax - R.nMin + 1);
     for (let k = 0; k < n; k++) {
       const a = w.rAi.int(DIR_N);
@@ -173,7 +178,7 @@ function gengGu(w: World, i: number): void {
   }
   if (w.tick >= f.ylCall) {
     const C = YELOU.call;
-    f.ylCall = w.tick + C.every;
+    f.ylCall = w.tick + every(w, 0, C.every);
     const off = w.rAi.int(DIR_N);
     for (let k = 0; k < C.n; k++) {
       const a = off + Math.floor((k * DIR_N) / C.n);
@@ -243,7 +248,7 @@ function yueShi(w: World, i: number, dx: number, dy: number, mv: FoeMv): void {
   if (ex * ex + ey * ey <= rr * rr) api.hurt(w, w.eDmg[i]! * C.dmg, w.eKind[i]!);
   if (--w.eT[i]! <= 0) {
     w.eS[i] = 0;
-    w.eT[i] = C.every;
+    w.eT[i] = every(w, 1, C.every);
   }
 }
 
@@ -255,7 +260,7 @@ function louJin(w: World, i: number, mv: FoeMv): void {
   const drained = w.tick >= f.dripEnd;
   if (!drained && w.tick >= f.tideNext && f.tideR > T.min) {
     f.tideR = Math.max(T.min, f.tideR - T.step);
-    f.tideNext = w.tick + T.every;
+    f.tideNext = w.tick + every(w, 2, T.every);
     w.ev.push(Ev.Foe, f.tideX, f.tideY, 78, f.tideR, i);
   }
   if ((f.dripEnd - w.tick) % T.hurtEvery === 0) {
@@ -264,7 +269,7 @@ function louJin(w: World, i: number, mv: FoeMv): void {
     if (dx * dx + dy * dy > f.tideR * f.tideR) api.hurt(w, atk * T.dmg, -1);
   }
   const P = YELOU.spiral;
-  if (w.tick % P.every === 0) {
+  if (w.tick % every(w, 2, P.every) === 0) {
     f.spiral = (f.spiral + P.turn) % DIR_N;
     for (const a of [f.spiral, (DIR_N - f.spiral) % DIR_N]) api.shot(w, w.eX[i]!, w.eY[i]! - 40, dcos(a) * P.speed, dsin(a) * P.speed, P.life, atk * P.dmg, P.r, 0);
   }

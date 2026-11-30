@@ -41,15 +41,15 @@ function unlockAll(): Records {
   let rec = emptyRecords();
   for (let i = 0; i < 30; i++) for (const run of godRuns()) rec = applyRun(rec, run).records;
   for (const id of TRIAL_IDS) rec = recordTrial(rec, id).records;
-  rec = recordRush(rec, { cleared: true, danger: 2, hexes: 2, score: 1, free: false, quit: false }).records;
+  for (const hard of [0, 1, 2]) rec = recordRush(rec, { cleared: true, danger: 2, hexes: 2, hard, score: 1, free: false, quit: false }).records;
   return rec;
 }
 
 describe('成就数据', () => {
-  it('正好 75 个，id 和名字都不重复', () => {
-    expect(ACHIEVEMENTS.length).toBe(75);
-    expect(new Set(ACHIEVEMENTS.map((a) => a.id)).size).toBe(75);
-    expect(new Set(ACHIEVEMENTS.map((a) => a.name)).size).toBe(75);
+  it('正好 76 个，id 和名字都不重复', () => {
+    expect(ACHIEVEMENTS.length).toBe(76);
+    expect(new Set(ACHIEVEMENTS.map((a) => a.id)).size).toBe(76);
+    expect(new Set(ACHIEVEMENTS.map((a) => a.name)).size).toBe(76);
     for (const a of ACHIEVEMENTS) {
       expect(a.coins).toBeGreaterThan(0);
       expect(a.desc.length).toBeGreaterThan(0);

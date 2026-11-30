@@ -134,6 +134,8 @@ export interface RushRoute {
   layers: readonly (readonly RushOption[])[];
   /** 终局那一关的图 */
   finalMap: MapId;
+  /** 夜漏君的强化段：0 一更、1 三更、2 五更（YELOU.hard） */
+  hard: 0 | 1 | 2;
 }
 
 /** 整张路线图：开局就生成、只看种子 */
@@ -211,7 +213,9 @@ export function rushRoute(seed: number): RushRoute {
       delete o.event;
     }
   }
-  return { foes, layers, finalMap: 'snow' };
+  // 最后再抽，前面的路线、首领不因它变
+  const hard = rng.int(3) as 0 | 1 | 2;
+  return { foes, layers, finalMap: 'snow', hard };
 }
 
 // ───────────────────────── 驿站 ─────────────────────────

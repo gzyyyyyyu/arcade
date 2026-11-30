@@ -113,4 +113,13 @@ export const YELOU = {
   enrage: { every: 10 * S, dmg: 0.1, speed: 0.05, maxDmg: 2, maxSpeed: 1.3 },
   /** 各段的移速倍数 */
   speed: [1, 1.1, 0.9] as readonly number[],
+  /** 强化段（每局按种子挑一段，RushRoute.hard）：这一段的招式间隔 ×pace；五更强化时滴漏改 drip */
+  hard: { pace: 0.75, drip: 35 * S },
 };
+
+/** 强化段在路线图终点的写法（下标 = RushRoute.hard）和悬停说明 */
+export const YELOU_HARD = [
+  { name: '一更', text: '一更 · 更鼓强化：鼓圈、签雨、更夫鬼来得更密' },
+  { name: '三更', text: '三更 · 月蚀强化：月牙镰挥得更勤' },
+  { name: '五更', text: `五更 · 漏尽强化：夜潮、漏珠更密，滴漏只有 ${YELOU.hard.drip / S} 秒` },
+] as const;

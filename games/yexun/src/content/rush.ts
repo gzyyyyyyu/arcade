@@ -10,8 +10,8 @@ export { AFFIX_IDS, RUSH_AFFIXES, RUSH_FOE_IDS, RUSH_FOES, YELOU, type AffixId, 
 
 const S = TICKS_PER_SECOND;
 
-export type RushHexId = 'fast' | 'noheal' | 'noreroll' | 'fierce' | 'dark' | 'poor';
-export type RelicId = 'mirror' | 'lamp' | 'lock' | 'tube' | 'string' | 'charm' | 'boots' | 'ruler' | 'bowl' | 'thunder' | 'cloak' | 'gourd';
+export type RushHexId = 'fast' | 'noheal' | 'noreroll' | 'fierce' | 'dark' | 'poor' | 'hurry' | 'blind' | 'alone';
+export type RelicId = 'mirror' | 'lamp' | 'lock' | 'tube' | 'string' | 'charm' | 'boots' | 'ruler' | 'bowl' | 'thunder' | 'cloak' | 'gourd' | 'swordbox' | 'fubag' | 'leimu' | 'flint' | 'joss' | 'chest';
 export type RushStopKind = 'shop' | 'rest' | 'event' | 'shrine';
 /** boon = 半程奇遇（第 5 关打完固定来一次，不在路线图上抽） */
 export type RushEventId = 'blood' | 'gamble' | 'well' | 'effigy' | 'dark' | 'peddler' | 'incense' | 'stele' | 'lots' | 'lantern' | 'ferry' | 'watchman' | 'boon';
@@ -89,6 +89,9 @@ export const RUSH_SETS = { need: [3, 5] as readonly number[], bonus: [0.1, 0.2] 
  */
 export const RUSH_WEAPON_COST = { start: 0, other: 1, second: 2, passiveLevel: 1, strong: { thunder: 3 } as Partial<Record<WeaponId, number>> };
 
+/** 咒「急」的软限时（拍） */
+export const RUSH_HEX_FX = { hurrySoft: 60 * S };
+
 /** 咒（连战用，最多 2 条）：coins = 铜钱多给的比例 */
 export const RUSH_HEXES: Record<RushHexId, { name: string; text: string; coins: number }> = {
   fast: { name: '疾', text: '首领快 15%', coins: 0.25 },
@@ -97,9 +100,15 @@ export const RUSH_HEXES: Record<RushHexId, { name: string; text: string; coins: 
   fierce: { name: '凶', text: '每关首领多 1 种强化', coins: 0.35 },
   dark: { name: '暗', text: '夜更黑', coins: 0.25 },
   poor: { name: '贫', text: '局内纸钱减半', coins: 0.25 },
+  hurry: { name: '急', text: `首领 ${RUSH_HEX_FX.hurrySoft / S} 秒就发狂（平时 ${RUSH.soft / S} 秒）`, coins: 0.3 },
+  blind: { name: '盲', text: '路线图只看得见下一关的首领', coins: 0.2 },
+  alone: { name: '孤', text: '不能锁卡、不能放逐', coins: 0.25 },
 };
 export const RUSH_HEX_IDS = Object.keys(RUSH_HEXES) as readonly RushHexId[];
 export const MAX_RUSH_HEXES = 2;
+
+/** 符印的数（名字、说明在 RUSH_RELICS） */
+export const RELIC_FX = { mirror: 0.12, lamp: 0.25, string: 0.4, boots: 0.1, ruler: 0.5, thunder: 0.01, cloak: 0.5, gourd: 25, chestFrom: 60, chest: 5 };
 
 /** 符印（连战专用卡种）：名字和一句话说明；数值在 RELIC_FX */
 export const RUSH_RELICS: Record<RelicId, { name: string; text: string }> = {
@@ -115,9 +124,22 @@ export const RUSH_RELICS: Record<RelicId, { name: string; text: string }> = {
   thunder: { name: '五雷令', text: '首领每掉一成血落一道雷' },
   cloak: { name: '夜行衣', text: '挨打后无敌时间长一半' },
   gourd: { name: '血葫芦', text: '血上限 +25' },
+  swordbox: { name: '剑匣', text: '剑修凑够 3 件：剑修法器每次多 1 发' },
+  fubag: { name: '符袋', text: '符箓凑够 3 件：符箓法器冷却 −15%' },
+  leimu: { name: '雷击木', text: '五雷凑够 3 件：五雷法器伤害 +20%' },
+  flint: { name: '火镰', text: '烈火凑够 3 件：烈火法器范围 +25%' },
+  joss: { name: '更香', text: `${RUSH.coins.fastTicks / S} 秒内清完一关，下一手多 1 张` },
+  chest: { name: '钱匣', text: `纸钱存到 ${RELIC_FX.chestFrom} 以上，每关多 ${RELIC_FX.chest}` },
 };
 export const RELIC_IDS = Object.keys(RUSH_RELICS) as readonly RelicId[];
-export const RELIC_FX = { mirror: 0.12, lamp: 0.25, string: 0.4, boots: 0.1, ruler: 0.5, thunder: 0.01, cloak: 0.5, gourd: 25 };
+/** 流派符印：本流派（RUSH_SETS 同一口径计件）凑够 need 件时，本流派法器多一个效果 */
+export const SCHOOL_RELICS = {
+  need: 3,
+  swordbox: { school: 'sword', amount: 1 },
+  fubag: { school: 'talisman', cd: 0.85 },
+  leimu: { school: 'wood', dmg: 1.2 },
+  flint: { school: 'fire', area: 1.25 },
+} as const;
 
 export const EVENT_FX = {
   bloodCost: 0.25,
