@@ -1,4 +1,4 @@
-/** 每日三件小事的画面（规则在 src/core/goals.ts）：海图上一张「今日」卡，点开是三件事的进度和领奖钮 */
+/** 每日三件小事的画面（规则在 src/core/goals.ts）：海图上一张「小事 N/3」卡，点开是三件事的进度和领奖钮 */
 import { GOALS, GOAL_BOX, claimGoal, goalPicks, goalReward, goalState, goalsClaimable } from '../core/goals.ts';
 import type { GoalKind } from '../core/types.ts';
 import { pvpReady } from '../net/pvp.ts';
@@ -30,7 +30,7 @@ function style(): void {
 
 const online = (): boolean => pvpReady();
 
-/** 海图上的「今日」卡：几件做完了、有能领的挂红点；点开看三件事和领奖钮。回一个移除函数 */
+/** 海图上的「小事 N/3」卡：几件做完了、有能领的挂红点；点开看三件事和领奖钮。回一个移除函数 */
 export function goalsCard(parent: HTMLElement): () => void {
   style();
   const b = el('button', 'hd-mapcard hd-goals-card', undefined, parent);
@@ -43,7 +43,7 @@ export function goalsCard(parent: HTMLElement): () => void {
     const done = picks.filter((k) => s.got.includes(k) || (s.prog[k] ?? 0) >= GOALS[k].need).length;
     b.appendChild(img(iconA('treasure'), 36));
     const t = el('span', 'hd-mc-t', undefined, b);
-    el('b', '', `今日 ${done}/3`, t);
+    el('b', '', `小事 ${done}/3`, t);
     el('small', '', s.got.includes(GOAL_BOX) ? '都做完了，明天再来' : '三件小事，做完开宝箱', t);
     if (goalsClaimable(app.profile, day, online()) > 0) el('span', 'hd-dot', undefined, b);
   };

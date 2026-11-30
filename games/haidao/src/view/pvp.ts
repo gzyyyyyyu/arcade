@@ -494,11 +494,13 @@ function opponent(s: RaidStart, revenge: boolean, onClose: () => void = () => ap
   if (!spar) {
     const hq = s.setup.layout.find((b) => b.kind === 'hq');
     const share = hq ? lootPlan(s.setup.layout, s.maxGain).find((p) => p.id === hq.id) : undefined;
-    if (share) {
+    // 小岛没有金库、木料仓时全部在主寨上：两行一样的数会让人以为能拿两份，合成一行
+    const allInHq = share && share.gold === s.maxGain.gold && share.wood === s.maxGain.wood;
+    if (share && !allInHq) {
       const h = el('span', 'hd-pvp-chip', '拆掉主寨能抢 ', loot);
       h.appendChild(costRow({ gold: share.gold, wood: share.wood }));
     }
-    const all = el('span', 'hd-pvp-chip', '全拆光能抢 ', loot);
+    const all = el('span', 'hd-pvp-chip', allInHq ? '全在主寨里，拆掉能抢 ' : '全拆光能抢 ', loot);
     all.appendChild(costRow(s.maxGain));
   }
   const c2 = el('span', 'hd-pvp-chip', '出海花 ', loot);
