@@ -322,7 +322,7 @@ export function createFinisher(d: FinishDeps): { finish: (w: World, quit: boolea
       }
       const score = rushScore(r);
       const got = finishRush(save, { id: `${w.setup.seed.toString(36)}-${nonce()}`, danger: w.setup.danger, ticks: r.ticks, down: r.down, cleared: r.cleared, hexes });
-      const rr = recordRush(sess.records, { cleared: r.cleared, danger: w.setup.danger, hexes: r.hexes, score, free: !daily, quit });
+      const rr = recordRush(sess.records, { cleared: r.cleared, danger: w.setup.danger, hexes: r.hexes, hard: w.rush.hard, score, free: !daily, quit });
       sess.records = rr.records;
       saveRecords(sess.records);
       for (const id of rr.unlocked) grantCoins(save, `ach:${id}`, rewardCoins([id]));

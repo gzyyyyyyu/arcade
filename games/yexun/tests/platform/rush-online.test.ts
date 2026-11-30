@@ -105,23 +105,35 @@ describe('连战铜钱', () => {
 describe('连战的纪录、成就、周目标', () => {
   it('天亮记次数、解锁「更漏碎了」；危险 2 带 2 条咒再解「十殿过尽」；认输不算', () => {
     let rec = emptyRecords();
-    const a = recordRush(rec, { cleared: true, danger: 1, hexes: 2, score: 1, free: true, quit: true });
+    const a = recordRush(rec, { cleared: true, danger: 1, hexes: 2, hard: 0, score: 1, free: true, quit: true });
     expect(a.unlocked).toEqual([]);
-    const b = recordRush(rec, { cleared: true, danger: 1, hexes: 2, score: 1, free: false, quit: false });
+    const b = recordRush(rec, { cleared: true, danger: 1, hexes: 2, hard: 0, score: 1, free: false, quit: false });
     expect(b.unlocked).toEqual(['rush_dawn']);
     rec = b.records;
-    const c = recordRush(rec, { cleared: true, danger: 2, hexes: 2, score: 1, free: false, quit: false });
+    const c = recordRush(rec, { cleared: true, danger: 2, hexes: 2, hard: 0, score: 1, free: false, quit: false });
     expect(c.unlocked).toEqual(['rush_hard']);
-    expect(recordRush(c.records, { cleared: true, danger: 3, hexes: 2, score: 1, free: false, quit: false }).unlocked).toEqual([]);
+    expect(recordRush(c.records, { cleared: true, danger: 3, hexes: 2, hard: 0, score: 1, free: false, quit: false }).unlocked).toEqual([]);
+  });
+
+  it('一更、三更、五更强化的夜漏君各打倒一次解锁「三更都破」；没天亮、认输不记', () => {
+    const win = { cleared: true, danger: 1, hexes: 0, score: 1, free: false, quit: false };
+    let rec = recordRush(emptyRecords(), { ...win, hard: 2 }).records;
+    rec = recordRush(rec, { ...win, hard: 0, cleared: false }).records;
+    rec = recordRush(rec, { ...win, hard: 0, quit: true }).records;
+    expect(rec.rushSegs).toBe(4);
+    rec = recordRush(rec, { ...win, hard: 0 }).records;
+    const last = recordRush(rec, { ...win, hard: 1 });
+    expect(last.records.rushSegs).toBe(7);
+    expect(last.unlocked).toEqual(['rush_segs']);
   });
 
   it('自由连战按危险档记最好，每日的不记', () => {
     const r0 = emptyRecords();
-    const a = recordRush(r0, { cleared: false, danger: 3, hexes: 0, score: 500, free: true, quit: false });
+    const a = recordRush(r0, { cleared: false, danger: 3, hexes: 0, hard: 0, score: 500, free: true, quit: false });
     expect(a.best).toBe(true);
     expect(a.records.rushBest['3']).toBe(500);
-    expect(recordRush(a.records, { cleared: false, danger: 3, hexes: 0, score: 400, free: true, quit: false }).best).toBe(false);
-    expect(recordRush(r0, { cleared: false, danger: 3, hexes: 0, score: 500, free: false, quit: false }).records.rushBest).toEqual({});
+    expect(recordRush(a.records, { cleared: false, danger: 3, hexes: 0, hard: 0, score: 400, free: true, quit: false }).best).toBe(false);
+    expect(recordRush(r0, { cleared: false, danger: 3, hexes: 0, hard: 0, score: 500, free: false, quit: false }).records.rushBest).toEqual({});
   });
 
   it('周目标：连战只给打倒精英、打倒尸王的进度，不给天亮', () => {

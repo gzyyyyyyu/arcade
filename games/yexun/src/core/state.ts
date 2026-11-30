@@ -22,7 +22,7 @@ import type { SchoolId } from '../content/guide.ts';
 import { ArmsState } from './arms/state.ts';
 import { FoeState } from './foes/state.ts';
 
-export const RULES_VERSION = 81;
+export const RULES_VERSION = 82;
 export { TICKS_PER_SECOND } from '../content/clock.ts';
 /**
  * 刷怪的一圈：刚好在屏幕外（横屏一屏约 1000 × 560 到 1080 × 500 单位，画面层 viewport.ts 的 worldZoom），
@@ -267,7 +267,7 @@ export function normalizeSetup(raw: Setup): Setup {
     out.rushHexes = RUSH_HEX_IDS.filter((h) => s.rushHexes?.includes(h)).slice(0, MAX_RUSH_HEXES);
     // 连战的心法、起手跟着配装走，守夜的开局配置和锦囊不带
     out.xinfa = out.rushLoadout.xinfa;
-    // 和守夜咒印同名的四条（疾、枯、定、暗）直接按咒印生效；凶、贫只在连战规则里看 rushHexes
+    // 和守夜咒印同名的四条（疾、枯、定、暗）直接按咒印生效；凶、贫、急、盲、孤只在连战规则或画面里看 rushHexes
     out.curses = CURSE_IDS.filter((c) => (out.rushHexes as readonly string[]).includes(c));
     delete out.startAlt;
     delete out.kits;

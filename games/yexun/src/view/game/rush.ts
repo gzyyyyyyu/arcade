@@ -11,6 +11,7 @@ import { MAPS } from '../../content/maps.ts';
 import { PLAYER } from '../../content/player.ts';
 import { AFFIX_IDS, RUSH, RUSH_AFFIXES, RUSH_FOES, RUSH_RELICS, RUSH_TOTAL } from '../../content/rush.ts';
 import { yelouDrip } from '../../core/foes/index.ts';
+import { rushSoft } from '../../core/rush-flow.ts';
 import type { World } from '../../core/index.ts';
 import { rushClock } from '../../online/rush.ts';
 import { music } from '../audio/music.ts';
@@ -58,8 +59,8 @@ export function rushFinal(w: World): boolean {
 /** 离这一关首领发狂还有几秒（软限时；还没上场按满的算；最后一关不限时给 0） */
 export function rushSoftLeft(w: World): number {
   if (rushFinal(w)) return 0;
-  if (w.rushAt >= 0) return RUSH.soft / 30;
-  return Math.max(0, (w.rushFrom + RUSH.soft - w.tick) / 30);
+  if (w.rushAt >= 0) return rushSoft(w) / 30;
+  return Math.max(0, (w.rushFrom + rushSoft(w) - w.tick) / 30);
 }
 
 /** 这一关的首领还有活着的（过关后到下一关上场之间没有） */

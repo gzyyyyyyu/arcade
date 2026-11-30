@@ -4,11 +4,11 @@
  * 要用 step 里的刷怪、升级、结算进化、换图，由 step 传进来（RushApi），这里不 import step。
  * 随机：卡是哪张走 rUp（和守夜三选一同一条），稀有度、符印、商店、事件走 rRush。
  */
-import { AFFIX_IDS, EVENT_FX, RELIC_FX, RELIC_IDS, RUSH, RUSH_EVENTS, RUSH_FOES, RUSH_SETS, RUSH_TIER, YELOU, type AffixId, type RelicId, type RushHexId } from '../content/rush.ts';
-import { SCHOOLS } from '../content/guide.ts';
+import { AFFIX_IDS, EVENT_FX, RELIC_FX, RELIC_IDS, RUSH, RUSH_EVENTS, RUSH_FOES, RUSH_HEX_FX, RUSH_SETS, RUSH_TIER, SCHOOL_RELICS, YELOU, type AffixId, type RelicId, type RushHexId } from '../content/rush.ts';
+import { SCHOOLS, type SchoolId } from '../content/guide.ts';
 import { ENEMY_BY_KIND, type EnemyKind } from '../content/enemies.ts';
 import type { MapId } from '../content/maps.ts';
-import { MAX_WEAPON_LEVEL, MERGES, type PassiveId, type WeaponId } from '../content/weapons.ts';
+import { MAX_WEAPON_LEVEL, MERGES, type PassiveId, type WeaponId, type WeaponStats } from '../content/weapons.ts';
 import { Ev } from './events.ts';
 import { affixInit } from './foes/affix.ts';
 import type { RushEventChoice, RushOption } from './rush.ts';
@@ -43,6 +43,11 @@ function hex(w: World, id: RushHexId): boolean {
   return w.setup.rushHexes?.includes(id) ?? false;
 }
 
+/** 软限时（拍）：咒「急」缩短 */
+export function rushSoft(w: World): number {
+  return hex(w, 'hurry') ? RUSH_HEX_FX.hurrySoft : RUSH.soft;
+}
+
 /** 纸钱进账：纸钱串加、咒「贫」减半 */
 function gainCoins(w: World, n: number): void {
   w.rushCoins += Math.round(n * (1 + RELIC_FX.string * relicN(w, 'string')) * (hex(w, 'poor') ? 0.5 : 1));
@@ -64,7 +69,7 @@ export function rushTick(w: World, api: RushApi): void {
     return;
   }
   if (w.rushLeft <= 0 || w.rushStage >= RUSH.stages) return;
-  const over = w.tick - w.rushFrom - RUSH.soft;
+  const over = w.tick - w.rushFrom - rushSoft(w);
   if (over < 0) return;
   const e = RUSH.enrage;
   const rage = 1 + Math.floor(over / e.every);
@@ -165,8 +170,11 @@ export function rushKilled(w: World, code: number, x: number, y: number, api: Ru
   const fast = w.tick - w.rushFrom <= RUSH.coins.fastTicks;
   const st = RUSH.streak;
   w.rushStreak = fast ? w.rushStreak + 1 : 0;
-  gainCoins(w, (elite ? RUSH.coins.elite : RUSH.coins.normal) + (fast ? RUSH.coins.fast : 0) + (w.rushStreak >= st.coinsFrom ? st.coins : 0));
+  // 钱匣：清关前存够才给
+  const chest = w.rushCoins >= RELIC_FX.chestFrom ? RELIC_FX.chest * relicN(w, 'chest') : 0;
+  gainCoins(w, (elite ? RUSH.coins.elite : RUSH.coins.normal) + (fast ? RUSH.coins.fast : 0) + (w.rushStreak >= st.coinsFrom ? st.coins : 0) + chest);
   if (w.rushStreak >= st.handFrom) w.rushNext.hand++;
+  if (fast) w.rushNext.hand += relicN(w, 'joss');
   // 打更人：赢了按原数拿回（不吃咒「贫」减半）
   if (w.rushWatch && fast) w.rushCoins += EVENT_FX.watchWin;
   w.rushWatch = false;
@@ -248,7 +256,8 @@ function drawCard(w: World, api: RushApi, except: readonly Choice[], tier: 1 | 2
 /** 抽一个还没有的符印（满了或抽空了返回 null） */
 function drawRelic(w: World, except: readonly Choice[]): RelicId | null {
   if (w.rushRelics.length >= RUSH.maxRelics) return null;
-  const left = RELIC_IDS.filter((r) => !w.rushRelics.includes(r) && !except.some((c) => c.kind === 'relic' && c.id === r));
+  // 咒「孤」不能锁卡：铜锁没用，不出
+  const left = RELIC_IDS.filter((r) => !w.rushRelics.includes(r) && !except.some((c) => c.kind === 'relic' && c.id === r) && !(r === 'lock' && hex(w, 'alone')));
   return left.length ? left[w.rRush.int(left.length)]! : null;
 }
 
@@ -269,7 +278,7 @@ function openHand(w: World, api: RushApi): void {
   if (relic) hand.push({ kind: 'relic', id: relic, tier: 3 });
   w.choices = hand;
   w.rushTake = Math.min(take, hand.length);
-  w.rushLocks = RUSH.locks + relicN(w, 'lock');
+  w.rushLocks = hex(w, 'alone') ? 0 : RUSH.locks + relicN(w, 'lock');
   w.menu = 'cards';
   w.phase = 'choose';
 }
@@ -314,7 +323,7 @@ function chooseCard(w: World, choice: number, api: RushApi): void {
   if (choice >= Pick.Ban && choice < Pick.Ban + hand.length) {
     const k = choice - Pick.Ban;
     const c = hand[k]!;
-    if (w.bans <= 0 || (c.kind !== 'weapon' && c.kind !== 'passive')) return;
+    if (w.bans <= 0 || hex(w, 'alone') || (c.kind !== 'weapon' && c.kind !== 'passive')) return;
     w.bans--;
     w.banned.push(c.id as WeaponId | PassiveId);
     const l = isLocked(w, c);
@@ -396,7 +405,7 @@ function openStop(w: World, opt: RushOption, api: RushApi): void {
     if (relic) w.stopGoods.push({ kind: 'relic', relic, price: P.relic, sold: false });
     w.stopGoods.push({ kind: 'heal', price: P.heal, sold: false });
     if (!hex(w, 'noreroll')) w.stopGoods.push({ kind: 'reroll', price: P.reroll, sold: false });
-    w.stopGoods.push({ kind: 'ban', price: P.ban, sold: false });
+    if (!hex(w, 'alone')) w.stopGoods.push({ kind: 'ban', price: P.ban, sold: false });
   } else if (opt.stop === 'shrine') {
     const got: Choice[] = [];
     for (let k = 0; k < RUSH.shrine.offer; k++) {
@@ -412,7 +421,8 @@ function openStop(w: World, opt: RushOption, api: RushApi): void {
       w.stopChoices.push({ event: ev, option: 0 });
     } else {
       const n = RUSH_EVENTS[ev].options.length;
-      for (let o = 0; o < n; o++) w.stopChoices.push({ event: ev, option: o });
+      // 咒「孤」不能放逐：无名碑只剩纸钱那项
+      for (let o = 0; o < n; o++) if (!(ev === 'stele' && o === 0 && hex(w, 'alone'))) w.stopChoices.push({ event: ev, option: o });
     }
   }
 }
@@ -604,14 +614,38 @@ export function rushStats(w: World, s: Stats): void {
   s.speed *= 1 + RELIC_FX.boots * relicN(w, 'boots');
 }
 
+/** 某流派单子上手里有几件（法器 + 被动） */
+export function schoolCount(w: World, id: SchoolId): number {
+  const sc = SCHOOLS[id];
+  let n = 0;
+  for (const o of w.weapons) if (sc.weapons.includes(o.id)) n++;
+  for (const p of sc.passives) if (w.passives[p] !== undefined) n++;
+  return n;
+}
+
+/** recompute 里每件法器的连战加成：流派套伤害，加上流派符印（本流派凑够 SCHOOL_RELICS.need 件才生效，同一个带几个叠几次） */
+export function rushWeaponStats(w: World, id: WeaponId, ws: WeaponStats): void {
+  ws.dmg *= rushSetMul(w, id);
+  const R = SCHOOL_RELICS;
+  for (const r of ['swordbox', 'fubag', 'leimu', 'flint'] as const) {
+    const n = relicN(w, r);
+    const fx = R[r];
+    if (n === 0 || !SCHOOLS[fx.school].weapons.includes(id) || schoolCount(w, fx.school) < R.need) continue;
+    for (let k = 0; k < n; k++) {
+      if ('amount' in fx) ws.amount += fx.amount;
+      if ('cd' in fx) ws.cd *= fx.cd;
+      if ('dmg' in fx) ws.dmg *= fx.dmg;
+      if ('area' in fx) ws.area *= fx.area;
+    }
+  }
+}
+
 /** 流派套：这件法器的伤害倍数（同一流派单子上的法器 + 被动拿够 3 / 5 件，本流派法器 +10% / +20%；一件在几个流派里取最高） */
 export function rushSetMul(w: World, id: WeaponId): number {
   let best = 0;
-  for (const sc of Object.values(SCHOOLS)) {
+  for (const [sid, sc] of Object.entries(SCHOOLS) as [SchoolId, (typeof SCHOOLS)[SchoolId]][]) {
     if (!sc.weapons.includes(id)) continue;
-    let n = 0;
-    for (const o of w.weapons) if (sc.weapons.includes(o.id)) n++;
-    for (const p of sc.passives) if (w.passives[p] !== undefined) n++;
+    const n = schoolCount(w, sid);
     for (let k = RUSH_SETS.need.length - 1; k >= 0; k--) {
       if (n >= RUSH_SETS.need[k]!) {
         best = Math.max(best, RUSH_SETS.bonus[k]!);

@@ -135,6 +135,7 @@ export const ACHIEVEMENTS: readonly Achievement[] = [
   // 首领连战：只经 records.ts recordRush 判（连战局不走守夜的 applyRun），条件只看累计统计
   { id: 'rush_dawn', group: '挑战', name: '更漏碎了', desc: '首领连战打倒夜漏君', coins: 150, test: (_r, c) => c.rushWins >= 1 },
   { id: 'rush_hard', group: '挑战', name: '十殿过尽', desc: `危险 ${RUSH_HARD_DANGER} 或更高、带 2 条咒打倒夜漏君`, coins: 300, test: (_r, c) => c.rushHard >= 1 },
+  { id: 'rush_segs', group: '挑战', name: '三更都破', desc: '一更、三更、五更强化的夜漏君各打倒一次', coins: 200, test: (_r, c) => c.rushSegs === 7 },
 ];
 export const ACHIEVEMENT_BY_ID: Readonly<Record<string, Achievement>> = Object.fromEntries(ACHIEVEMENTS.map((a) => [a.id, a]));
 
@@ -145,7 +146,7 @@ export const trialUnlocks = (c: Records): string[] => ([0, 1, 2] as const).filte
 export const RUSH_HARD = { danger: RUSH_HARD_DANGER, hexes: 2 } as const;
 
 /** 连战成就里，按累计统计已经达成的 id（records.ts recordRush 用） */
-export const rushUnlocks = (c: Records): string[] => [...(c.rushWins >= 1 ? ['rush_dawn'] : []), ...(c.rushHard >= 1 ? ['rush_hard'] : [])];
+export const rushUnlocks = (c: Records): string[] => [...(c.rushWins >= 1 ? ['rush_dawn'] : []), ...(c.rushHard >= 1 ? ['rush_hard'] : []), ...(c.rushSegs === 7 ? ['rush_segs'] : [])];
 
 /** 一批新解锁的成就一共给多少铜钱 */
 export const rewardCoins = (ids: readonly string[]): number => ids.reduce((s, id) => s + (ACHIEVEMENT_BY_ID[id]?.coins ?? 0), 0);

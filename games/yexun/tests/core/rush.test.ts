@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { createWorld, fingerprint, loadoutCost, loadoutOk, Pick, rushEnterMap, rushPresets, rushResult, rushRoute, step, type Setup, type World } from '../../src/core/index.ts';
-import { applyRushCard } from '../../src/core/rush-flow.ts';
+import { applyRushCard, rushSoft, rushWeaponStats } from '../../src/core/rush-flow.ts';
+import type { WeaponStats } from '../../src/content/weapons.ts';
+import { SCHOOLS } from '../../src/content/guide.ts';
 import { RUSH_API } from '../../src/core/step.ts';
 import { decodePicks, encodePicks } from '../../src/replay/format.ts';
 import { CHARACTER_IDS } from '../../src/content/meta.ts';
@@ -8,9 +10,9 @@ import { MAPS } from '../../src/content/maps.ts';
 import { ARENA } from '../../src/content/player.ts';
 import { AFFIX_FX } from '../../src/content/rushFoes.ts';
 import { ENEMIES, ENEMY_BY_KIND, MARKETBOSS } from '../../src/content/enemies.ts';
-import { EVENT_FX, RUSH, RUSH_FOES, RUSH_TOTAL, YELOU } from '../../src/content/rush.ts';
+import { EVENT_FX, RELIC_FX, RUSH, RUSH_FOES, RUSH_HEX_FX, RUSH_TOTAL, SCHOOL_RELICS, YELOU } from '../../src/content/rush.ts';
 import { MAX_WEAPON_LEVEL } from '../../src/content/weapons.ts';
-import { AFFIX_BIT, rushSkipToFinal } from '../../src/core/foes/index.ts';
+import { AFFIX_BIT, rushSkipToFinal, yelouDrip } from '../../src/core/foes/index.ts';
 
 describe('连战：路线图', () => {
   it('同种子逐位相同，换种子不同；10 只不重复；每列至少一条普通、同列不重图', () => {
@@ -447,8 +449,8 @@ describe('连战：接上首领路（夜漏君、词缀、精英招式）', () =
 
 describe('连战 0.39：祠堂、新事件、半程奇遇、快清连击', () => {
   /** 第 1 列挑一条普通路，改成指定驿站后走上去 */
-  function at(seed: number, patch: Partial<NonNullable<World['rush']>['layers'][number][number]>): World {
-    const w = createWorld(setup(seed));
+  function at(seed: number, patch: Partial<NonNullable<World['rush']>['layers'][number][number]>, extra: Partial<Setup> = {}): World {
+    const w = createWorld(setup(seed, extra));
     const path = w.rush!.layers[0]!.findIndex((o) => !o.elite);
     Object.assign(w.rush!.layers[0]![path]!, { event: undefined, ...patch });
     step(w, 0, Pick.Route + path);
@@ -629,5 +631,109 @@ describe('连战 0.39：祠堂、新事件、半程奇遇、快清连击', () =>
     take(w);
     clear(w, true);
     expect(w.rushStreak).toBe(0);
+  });
+
+  it('强化段：按种子挑一段（三段都会出），同种子相同', () => {
+    const seen = new Set<number>();
+    for (let seed = 1; seed <= 60; seed++) {
+      const h = rushRoute(seed).hard;
+      expect([0, 1, 2]).toContain(h);
+      expect(rushRoute(seed).hard).toBe(h);
+      seen.add(h);
+    }
+    expect(seen.size).toBe(3);
+  });
+
+  it('强化段：夜漏君那一段招式间隔 ×hard.pace；五更强化滴漏改 hard.drip', () => {
+    const final = (hard: 0 | 1 | 2, onTick?: (w: World) => void): { w: World; i: number } => {
+      const w = createWorld(setup(31));
+      (w.rush as { hard: number }).hard = hard;
+      step(w, 0, Pick.Route);
+      if (w.phase === 'choose') step(w, 0, Pick.Leave);
+      drive(w, RUSH.first + 2);
+      rushSkipToFinal(w, RUSH.stages);
+      drive(w, 32, {}, { god: true, onTick });
+      const i = [...w.eRush.keys()].find((k) => w.eRush[k] && w.eAlive[k])!;
+      return { w, i };
+    };
+    const plain = final(1);
+    const hard = final(0);
+    expect(plain.w.eT[plain.i]! - hard.w.eT[hard.i]!).toBe(YELOU.drum.every / 2 - Math.round(YELOU.drum.every * YELOU.hard.pace) / 2);
+    const low = (w: World): void => {
+      for (let k = 0; k < w.eRush.length; k++) if (w.eRush[k] && w.eAlive[k] && w.eHp[k]! > w.eHpMax[k]! * 0.2) w.eHp[k] = w.eHpMax[k]! * 0.2;
+    };
+    const d1 = final(1, low).w;
+    const d2 = final(2, low).w;
+    expect(yelouDrip(d1)).toBeGreaterThan(0);
+    expect(yelouDrip(d1) - yelouDrip(d2)).toBe(YELOU.drip - YELOU.hard.drip);
+  });
+
+  it('流派符印：本流派凑够 need 件，本流派法器才多效果；同一个带两个叠两次', () => {
+    const w = createWorld(setup(1));
+    w.weapons.length = 0;
+    w.passives = {};
+    const sc = SCHOOLS.talisman;
+    const ws = (): WeaponStats => ({ dmg: 1, cd: 1, amount: 1, area: 1 }) as unknown as WeaponStats;
+    const run = (id: (typeof sc.weapons)[number]): WeaponStats => {
+      const o = ws();
+      rushWeaponStats(w, id, o);
+      return o;
+    };
+    for (const p of sc.passives.slice(0, SCHOOL_RELICS.need - 1)) w.passives[p] = 1;
+    w.rushRelics = ['fubag'];
+    expect(run('talisman').cd).toBe(1);
+    w.passives[sc.passives[SCHOOL_RELICS.need - 1]!] = 1;
+    const base = (() => {
+      w.rushRelics = [];
+      return run('talisman');
+    })();
+    w.rushRelics = ['fubag'];
+    expect(run('talisman').cd).toBeCloseTo(base.cd * SCHOOL_RELICS.fubag.cd, 9);
+    expect(run('bell').cd).toBe(1);
+    w.rushRelics = ['fubag', 'fubag'];
+    expect(run('talisman').cd).toBeCloseTo(base.cd * SCHOOL_RELICS.fubag.cd ** 2, 9);
+    w.rushRelics = ['swordbox'];
+    expect(run('talisman').amount).toBe(1);
+  });
+
+  it('更香：快清的下一手多 1 张；钱匣：纸钱存到 chestFrom 以上每关多 chest', () => {
+    const pair = (relic: 'joss' | 'chest', coins = 0): [World, World] => {
+      const a = createWorld(setup(11));
+      const b = createWorld(setup(11));
+      b.rushRelics.push(relic);
+      for (const w of [a, b]) {
+        w.rushCoins = coins;
+        clear(w);
+      }
+      return [a, b];
+    };
+    const [a, b] = pair('joss');
+    expect(b.choices.length - a.choices.length).toBe(1);
+    const [c, d] = pair('chest', RELIC_FX.chestFrom);
+    expect(d.rushCoins - c.rushCoins).toBe(RELIC_FX.chest);
+    const [e, f] = pair('chest', RELIC_FX.chestFrom - 20);
+    expect(f.rushCoins).toBe(e.rushCoins);
+  });
+
+  it('咒「急」：软限时改 hurrySoft', () => {
+    expect(rushSoft(createWorld(setup(1)))).toBe(RUSH.soft);
+    expect(rushSoft(createWorld(setup(1, { rushHexes: ['hurry'] })))).toBe(RUSH_HEX_FX.hurrySoft);
+  });
+
+  it('咒「孤」：不能锁、不能放逐；商店不卖放逐，无名碑只能摸，符印不出锁', () => {
+    const w = createWorld(setup(11, { rushHexes: ['alone'] }));
+    expect(w.bans).toBe(0);
+    clear(w);
+    expect(w.rushLocks).toBe(0);
+    const before = w.choices.map((c) => c.id).join();
+    step(w, 0, Pick.Lock);
+    step(w, 0, Pick.Ban);
+    expect(w.rushLocked.length).toBe(0);
+    expect(w.banned.length).toBe(0);
+    expect(w.choices.map((c) => c.id).join()).toBe(before);
+    expect(at(3, { stop: 'shop' }, { rushHexes: ['alone'] }).stopGoods.some((g) => g.kind === 'ban')).toBe(false);
+    expect(at(3, { stop: 'shop' }).stopGoods.some((g) => g.kind === 'ban')).toBe(true);
+    expect(at(3, { stop: 'event', event: 'stele' }, { rushHexes: ['alone'] }).stopChoices.map((c) => c.option)).toEqual([1]);
+    for (let seed = 1; seed <= 40; seed++) expect(at(seed, { stop: 'shrine' }, { rushHexes: ['alone'] }).stopGoods.map((g) => g.relic)).not.toContain('lock');
   });
 });

@@ -87,6 +87,8 @@ export interface Records {
   /** 首领连战：打倒夜漏君几次；其中危险 2 以上、带 2 条咒的几次 */
   rushWins: number;
   rushHard: number;
+  /** 打倒过哪几段强化的夜漏君（RushRoute.hard 0/1/2 各占一位） */
+  rushSegs: number;
   /** 自由连战每个危险档的本机最好分数（online/rush.ts rushScore）；每日连战的最好看本机录像（replay/store.ts bestScore） */
   rushBest: Partial<Record<DangerKey, number>>;
 }
@@ -101,7 +103,7 @@ const MERGE_IDS = MERGES.map((m) => m.id);
 const COUNT_MERGES = SHOWN_MERGES.map((m) => m.id);
 
 export function emptyRecords(): Records {
-  return { v: 1, runs: 0, wins: 0, kills: 0, seconds: 0, winsByDanger: {}, winsByMap: {}, seen: [], killed: {}, weaponsUsed: [], weaponsMaxed: [], weaponsEvolved: [], merges: [], passivesMaxed: [], achievements: [], trials: [], rushWins: 0, rushHard: 0, rushBest: {} };
+  return { v: 1, runs: 0, wins: 0, kills: 0, seconds: 0, winsByDanger: {}, winsByMap: {}, seen: [], killed: {}, weaponsUsed: [], weaponsMaxed: [], weaponsEvolved: [], merges: [], passivesMaxed: [], achievements: [], trials: [], rushWins: 0, rushHard: 0, rushSegs: 0, rushBest: {} };
 }
 
 // ───────────────────────── 从对局里摘要 ─────────────────────────
@@ -239,14 +241,15 @@ export function recordTrial(records: Records, id: TrialId): { records: Records; 
 }
 
 /**
- * 一局首领连战（不含实盘）：天亮了记次数、看两条连战成就；自由连战（free）刷新本危险档最好时记下。
+ * 一局首领连战（不含实盘）：天亮了记次数、记这局强化的是哪一段（hard）、看三条连战成就；自由连战（free）刷新本危险档最好时记下。
  * 守夜的累计和成就不碰（构筑不同）。返回新的统计、新解锁的成就、是不是刷新了本档最好
  */
-export function recordRush(records: Records, r: { cleared: boolean; danger: number; hexes: number; score: number; free: boolean; quit: boolean }): { records: Records; unlocked: string[]; best: boolean } {
+export function recordRush(records: Records, r: { cleared: boolean; danger: number; hexes: number; hard: number; score: number; free: boolean; quit: boolean }): { records: Records; unlocked: string[]; best: boolean } {
   const out: Records = { ...records, rushBest: { ...records.rushBest } };
   if (r.cleared && !r.quit) {
     out.rushWins += 1;
     if (r.danger >= RUSH_HARD.danger && r.hexes >= RUSH_HARD.hexes) out.rushHard += 1;
+    out.rushSegs |= 1 << r.hard;
   }
   const dk = String(r.danger) as DangerKey;
   const best = r.free && !r.quit && r.score > (out.rushBest[dk] ?? 0);
@@ -306,6 +309,7 @@ function sanitize(raw: unknown): Records {
     trials: pick(o.trials, TRIAL_IDS),
     rushWins: num(o.rushWins),
     rushHard: num(o.rushHard),
+    rushSegs: num(o.rushSegs) & 7,
     rushBest: counts(o.rushBest, DANGER_KEYS),
   };
 }

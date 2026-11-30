@@ -148,7 +148,8 @@ export const tierIcon = (t: LiveTier): string => paint(`t.${t}`, TIER_ART[t]);
 /** 连战的小图标（驿站含祠堂、精英、锁、重抽、放逐、纸钱，以及 12 个符印）；键名同 design 的 RelicId，给连战界面用 */
 export type RushIconKey =
   | 'shop' | 'event' | 'rest' | 'shrine' | 'elite' | 'lock' | 'reroll' | 'ban' | 'paper'
-  | 'mirror' | 'lamp' | 'tube' | 'string' | 'charm' | 'boots' | 'ruler' | 'bowl' | 'thunder' | 'cloak' | 'gourd';
+  | 'mirror' | 'lamp' | 'tube' | 'string' | 'charm' | 'boots' | 'ruler' | 'bowl' | 'thunder' | 'cloak' | 'gourd'
+  | 'swordbox' | 'fubag' | 'leimu' | 'flint' | 'joss' | 'chest';
 
 const GOLD = '#ffd75a';
 const GOLD_SH = '#d89a24';
@@ -340,7 +341,54 @@ const RUSH_ART: Record<RushIconKey, (c: Ctx) => void> = {
     blob(c, circle(16, 19.5, 6.6), '#ffb4a0', '#e07860', 1.9, 1.4);
     blob(c, rrect(14.4, 3.6, 3.2, 3.6, 0.8), '#7a4818', null, 1.2);
   },
+  // 剑匣：木匣里斜插两柄剑
+  swordbox: (c) => {
+    badge(c, '#4a8ac8', '#2a5a96');
+    stroke(c, (k) => { k.moveTo(11, 17); k.lineTo(8, 4.5); k.moveTo(21, 17); k.lineTo(24, 4.5); }, 2.6, '#e8f0ff');
+    stroke(c, (k) => { k.moveTo(7.5, 13); k.lineTo(13, 12); k.moveTo(19, 12); k.lineTo(24.5, 13); }, 1.8, GOLD);
+    blob(c, rrect(6.5, 15, 19, 11, 1.4), '#8a5a2a', '#5a3814', 2, 1.3);
+    stroke(c, (k) => { k.moveTo(6.5, 19); k.lineTo(25.5, 19); }, 1.2, '#5a3814');
+  },
+  // 符袋：小布袋口上露出两张黄符
+  fubag: (c) => {
+    badge(c, '#c8a03a', '#8a6a18');
+    blob(c, rrect(11, 4.5, 5, 10, 0.6), '#ffe48a', '#d8b24a', 1.4, 0.8);
+    blob(c, rrect(16.5, 5.5, 5, 10, 0.6), '#ffe48a', '#d8b24a', 1.4, 0.8);
+    stroke(c, (k) => { k.moveTo(13.5, 7); k.lineTo(13.5, 12); k.moveTo(19, 8); k.lineTo(19, 13); }, 1.2, '#c8281a');
+    blob(c, (k) => { k.moveTo(10, 13); k.lineTo(22, 13); k.quadraticCurveTo(27, 20, 23.5, 26); k.lineTo(8.5, 26); k.quadraticCurveTo(5, 20, 10, 13); }, '#a83a3a', '#702020', 1.9, 1.3);
+    stroke(c, (k) => { k.moveTo(10.5, 15.5); k.lineTo(21.5, 15.5); }, 1.4, GOLD);
+  },
+  // 雷击木：一截焦木，劈开一道金色裂纹
+  leimu: (c) => {
+    badge(c, '#5a6ab8', '#363e86');
+    blob(c, rrect(7, 9, 18, 14, 3), '#7a4e26', '#4e2e12', 2, 1.3);
+    blob(c, ellipse(23.5, 16, 2.6, 6.4), '#c89a5a', '#8a6230', 1.2, 0.8);
+    stroke(c, (k) => { k.moveTo(9, 12); k.lineTo(13, 16); k.lineTo(11.5, 17); k.lineTo(16, 21); }, 1.8, '#ffe04a');
+  },
+  // 火镰：钢片打火，迸出火星
+  flint: (c) => {
+    badge(c, '#e0603a', '#a8381a');
+    blob(c, (k) => { k.moveTo(6.5, 18); k.quadraticCurveTo(16, 13, 25.5, 18); k.lineTo(25.5, 22); k.quadraticCurveTo(16, 18, 6.5, 22); k.closePath(); }, '#c8ccd8', '#8a90a0', 1.8, 1.1);
+    blob(c, rrect(12, 19.5, 8, 6, 1), '#7a4e26', null, 1.2);
+    for (const [x, y, r] of [[13, 10, 2], [18, 7.5, 1.6], [21.5, 11.5, 1.4], [16, 13, 1.2]] as const) dab(c, circle(x, y, r), '#ffb02e');
+  },
+  // 更香：一炷香插在香炉里，冒一缕烟
+  joss: (c) => {
+    badge(c, '#6a6a8a', '#44445e');
+    stroke(c, (k) => { k.moveTo(16, 8); k.quadraticCurveTo(12.5, 6, 15, 3.8); }, 1.3, '#e8eef8');
+    stroke(c, (k) => { k.moveTo(16, 19); k.lineTo(16, 8.5); }, 2, '#b05a2a');
+    dab(c, circle(16, 8.4, 1.3), '#ff7a2a');
+    blob(c, (k) => { k.moveTo(8.5, 19); k.lineTo(23.5, 19); k.quadraticCurveTo(23, 26, 16, 26); k.quadraticCurveTo(9, 26, 8.5, 19); }, '#c8a03a', '#8a6a18', 1.9, 1.3);
+  },
+  // 钱匣：一只半开的小箱，露出铜钱
+  chest: (c) => {
+    badge(c, '#c8683a', '#8a3e18');
+    blob(c, circle(12.5, 12.5, 3.4), GOLD, GOLD_SH, 1.3, 0.8);
+    blob(c, circle(19.5, 12, 3.4), GOLD, GOLD_SH, 1.3, 0.8);
+    blob(c, rrect(6.5, 14, 19, 12, 1.4), '#8a4a22', '#5a2a10', 2, 1.3);
+    blob(c, rrect(14, 16.5, 4, 4, 0.6), GOLD, null, 1);
+  },
 };
 
-/** 连战小图标：驿站三种、精英、锁、放逐、纸钱、12 个符印 */
+/** 连战小图标：驿站、精英、锁、放逐、纸钱、18 个符印 */
 export const rushIcon = (id: RushIconKey): string => paint(`r.${id}`, RUSH_ART[id]);
