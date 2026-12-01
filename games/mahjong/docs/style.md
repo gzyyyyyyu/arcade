@@ -64,6 +64,7 @@
 - 阴影：能点的 `--hi` + `--lift`（小的 `--lift-sm`），按下换 `--lift-press` 并 `translateY(2px) scale(0.97)`；深色面顶边 `--hi-dark`；弹窗、设置 `--sh-panel`，其余浮层 `--sh-1/2/3`。轮到、选中加 `--glow-gold`。
 - 间距：`--sp-1…6`（4 的倍数）。卡片内边距 `--sp-4`，弹窗 `--sp-5`，同组按钮间隔 `--sp-3`。
 - 动效：按下、悬停 `--t-fast`；开合、切换 `--t-mid` + `--ease-out`；入场 `--t-slow`，要弹一下用 `--ease-back`。只动 `transform`、`opacity`；`data-lite`、系统"减少动态效果"、`?turbo` 时不放。
+  同一种弹窗原地换内容（说明翻页、规则册换页签）不重弹遮罩和面板，只让内容淡进来（`dialog.ts` 给 `.mask.swap`）；手动翻页从翻的方向滑进来（`pager.ts`）；换到主页、选桌页时卡片和按钮隔 40ms 依次浮上来（`motion.css`）；点档位卡选中的那张弹一下（`lobby.ts`）。
 
 ## 5. 共用组件
 

@@ -18,8 +18,8 @@ export function shouldEnter(prev: string | null, next: string | null): boolean {
   return prev !== null && next !== null && prev !== next;
 }
 
-/** 动画时长（毫秒），和 motion.css 里 .screen.enter 一致；兜底定时器也用它 */
-const ENTER_MS = 200;
+/** 动画时长（毫秒）：整页淡入 200，里面的卡片、按钮依次进来最晚到 320（motion.css）；兜底定时器按最晚的那个 */
+const ENTER_MS = 320;
 
 export function watchScreen(screen: HTMLElement): void {
   let last = screenKind(screen.className);
@@ -31,8 +31,6 @@ export function watchScreen(screen: HTMLElement): void {
     last = kind;
     if (!go || calm.matches) return;
     screen.classList.add('enter');
-    const done = (): void => screen.classList.remove('enter');
-    screen.addEventListener('animationend', done, { once: true });
-    window.setTimeout(done, ENTER_MS + 100);
+    window.setTimeout(() => screen.classList.remove('enter'), ENTER_MS + 100);
   }).observe(screen, { attributes: true, attributeFilter: ['class'] });
 }

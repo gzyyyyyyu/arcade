@@ -48,8 +48,11 @@ function drop(instant: boolean): void {
 export function dialog(parent: HTMLElement, cls: string, fill: (box: HTMLElement) => void, closable = true, esc?: () => void, closed?: () => void): HTMLElement {
   // 被别的弹窗直接换掉也算关了（说明开着时点顶栏"规则"）；换成带同一个回调的（说明翻页）不算
   const prev = onClose;
+  // 同一种弹窗原地换内容（说明翻页、规则册换页签）：遮罩和面板不重新淡入、弹一下，只让新内容淡进来（motion.css 的 .mask.swap）
+  const swap = current?.dataset.cls === cls && current.parentElement === parent;
   drop(true);
-  const mask = el('div', `mask ${cls}`, parent);
+  const mask = el('div', `mask ${cls}${swap ? ' swap' : ''}`, parent);
+  mask.dataset.cls = cls;
   const box = el('div', 'dialog', mask);
   if (closable) {
     button('x', box, '×', closeDialog);

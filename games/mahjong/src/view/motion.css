@@ -37,6 +37,21 @@
   }
 }
 
+/* 同一种弹窗原地换内容：遮罩、面板不动，内容（关闭钮、页签除外）淡进来 */
+.mask.swap,
+.mask.swap > .dialog {
+  animation: none;
+}
+.mask.swap > .dialog > :not(.x, .tabs) {
+  animation: swap-in 0.16s var(--ease-out);
+}
+@keyframes swap-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
 /* ---------- 换页 ---------- */
 .screen.enter {
   animation: screen-in var(--t-slow) var(--ease-out);
@@ -45,6 +60,20 @@
   from {
     opacity: 0;
     transform: translateY(8px);
+  }
+}
+
+/* 换到主页、选桌页时，模式卡、档位卡、进度胶囊、开打按钮一个接一个浮上来（每个隔 40ms，最晚 320ms 到齐；motion.ts 的 ENTER_MS） */
+.screen.enter :is(.modes, .stakes, .progress, .go-row) > * {
+  animation: card-in 0.2s var(--ease-out) both;
+}
+.screen.enter :is(.modes, .stakes, .progress, .go-row) > :nth-child(2) { animation-delay: 0.04s; }
+.screen.enter :is(.modes, .stakes, .progress, .go-row) > :nth-child(3) { animation-delay: 0.08s; }
+.screen.enter :is(.modes, .stakes, .progress, .go-row) > :nth-child(n + 4) { animation-delay: 0.12s; }
+@keyframes card-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
   }
 }
 
@@ -83,6 +112,8 @@
   }
   .mask > .dialog,
   .mask.closing > .dialog,
+  .mask.swap > .dialog > *,
+  .screen.enter :is(.modes, .stakes, .progress, .go-row) > *,
   .my-hand .tile .swap-badge {
     animation: none;
   }
