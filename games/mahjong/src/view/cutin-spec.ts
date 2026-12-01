@@ -13,6 +13,9 @@ export const CUTIN_KINDS: readonly CutinKind[] = ['pon', 'chi', 'kan', 'hu', 'zi
 /** 常速下一条从滑进到滑出的总时长（毫秒）（太短一闪而过没有分量），不挡操作 */
 const BASE_MS: Record<CutinKind, number> = { pon: 650, chi: 650, kan: 850, riichi: 850, hu: 1_050, zimo: 1_050 };
 
+/** 带子停够、开始往外滑的时刻（占总时长的比例）：cutin.ts 的关键帧和"亮牌等大字退场再上"（table.ts）共用 */
+export const CUTIN_HOLD = 0.82;
+
 /** 系统"减少动态效果"时只淡入淡出一个字，不用留太久 */
 const REDUCED_MS = 600;
 

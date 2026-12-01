@@ -7,7 +7,7 @@ import { byTile, kindOf, type Tile } from '../../../core/tiles/index.ts';
 import { isRed, type RcAction, type RcEvent } from '../../../core/variants/riichi/index.ts';
 import { button, el } from '../../dom.ts';
 import { play } from '../../sound.ts';
-import { landAt, recMark, type BarCtx, type CommonAct, type Paint, type VariantUi } from '../../table.ts';
+import { landAt, WALL_LOW, recMark, type BarCtx, type CommonAct, type Paint, type VariantUi } from '../../table.ts';
 import { num } from '../../text.ts';
 import { TERMS } from '../../terms.ts';
 import { showToast } from '../../toast.ts';
@@ -110,7 +110,7 @@ function center(v: RcTable, mid: HTMLElement, paint: Paint): void {
   el('div', 'rc-name', mid, name);
   const wall = el('div', 'rc-wall', mid);
   wall.title = '牌墙还剩几张';
-  el('span', 'wall', wall, `${v.wall}`);
+  el('span', `wall${v.wall <= WALL_LOW ? ' low' : ''}`, wall, `${v.wall}`);
   el('small', '', wall, '张');
   // 本场、供托都不写字，各画一根点棒加数字：小手机上"本场 0 供托 0"挤出牌盒，能用图标数字表达的不写字（AGENTS 文字一节）。
   // 本场是百点棒（八个小黑点），供托是立直棒（中间一个红点）。悬停看 title；手机没有悬停，点一下弹提示（牌盒每步重画，不在原地展开）。
@@ -387,13 +387,14 @@ export const riichiUi: VariantUi<RcTable, RcAction> = {
         case 'win': {
           const multi = wins.length > 1 && e.from !== null;
           const text = e.from === null ? '自摸！' : e.rob ? '抢杠！' : multi ? (wins.length === 2 ? '一炮双响！' : '一炮三响！') : '胡！';
-          fx.celebrate(e.seat, text, e.from === null ? 'zimo' : 'hu');
+          const hold = fx.celebrate(e.seat, text, e.from === null ? 'zimo' : 'hu');
           play(e.from === null ? 'zimo' : 'hu');
-          // 喊完再亮牌；一炮多响一个接一个亮
+          // 喊完、过场条开始退场再亮牌（不压大字）；一炮多响一个接一个亮
           const big = e.score.limit !== 'none';
           const ms = big ? WIN_BIG_MS : WIN_MS;
-          fx.overlay(winCard(v, e, names[e.seat] ?? '', text), ms, 600 + shown * (WIN_MS + 200));
-          if (big) window.setTimeout(() => play('big'), 900 + shown * (WIN_MS + 200));
+          const at = hold + shown * (WIN_MS + 200);
+          fx.overlay(winCard(v, e, names[e.seat] ?? '', text), ms, at);
+          if (big) window.setTimeout(() => play('big'), at + 300);
           shown++;
           break;
         }

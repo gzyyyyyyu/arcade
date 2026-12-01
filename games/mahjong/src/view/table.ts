@@ -12,7 +12,7 @@ import type { Meld, RiverTile } from '../core/table/index.ts';
 import { avatarSvg } from './avatar.ts';
 import { celebrate, type CelebrateKind } from './fx.ts';
 import { cutinKindOfBanner, devCutin, showCutin } from './cutin.ts';
-import { streakParticles } from './cutin-spec.ts';
+import { CUTIN_HOLD, streakParticles } from './cutin-spec.ts';
 import { button, clear, el, sync } from './dom.ts';
 import { play } from './sound.ts';
 import { num } from './text.ts';
@@ -132,8 +132,8 @@ export interface Fx {
   weather(kind: 'wind' | 'rain'): void;
   /** 盖在牌桌中间的一块（川麻：胡牌亮牌）：不挡点击、不动计时，delay 毫秒后出来、ms 毫秒后自己收掉 */
   overlay(node: HTMLElement, ms: number, delay?: number): void;
-  /** 胡、自摸、杠的大字加粒子（view/fx.ts），在这个座位前面放 */
-  celebrate(seat: number, text: string, kind: CelebrateKind, streak?: number): void;
+  /** 胡、自摸、杠的大字加粒子（view/fx.ts），在这个座位前面放；返回过场条停够、开始退场的时刻（毫秒），亮牌等到这时再上，不压大字 */
+  celebrate(seat: number, text: string, kind: CelebrateKind, streak?: number): number;
   /** 开局发牌的过场：牌从中控盘 4-4-4-1 发到各家，不到 1 秒，点一下桌面就跳过 */
   deal(): void;
 }
@@ -158,6 +158,10 @@ const CHAT_DOCK_HEIGHT = 280;
 /** 聊天框宽度：260 时输入框还放得下整句占位"说点什么，回车发送"；300 以上只是多盖一截左家牌河 */
 const CHAT_DOCK_WIDTH = { min: 260, max: 300 } as const;
 const FLY_MS = { me: 220, other: 320 } as const;
+/** 牌墙剩这么几张起，中控盘的数字变红（快摸完了） */
+export const WALL_LOW = 10;
+/** 手牌重排（打出一张后合拢、摸的牌插进去）滑到新位置的时长 */
+const SLIDE_MS = 180;
 /** 落到桌上的那一刻（飞行动画 72% 处）：玩法在这时补一声落桌 */
 export const landAt = (mine: boolean): number => Math.round((mine ? FLY_MS.me : FLY_MS.other) * 0.72);
 /** 提示小图标：圆里一个叹号（程序自己写的内联 SVG） */
@@ -204,6 +208,13 @@ export class TableUi<V extends TableView, A> {
   private landing: { e: HTMLElement; r: number; tile: Tile; fly: boolean }[] = [];
   /** 上一帧摸到的牌：新摸的那张落下来一下 */
   private lastDrawn: Tile | null = null;
+  /** 上一帧手牌每张牌在屏幕上的中心（按牌号），重画后从这里滑到新位置 */
+  private handPos = new Map<Tile, { x: number; y: number }>();
+  /** 上一帧每家每组副露几张牌：多出一组（碰、杠）或一组变多（补杠）就演落桌 */
+  private meldSizes: number[][] = [[], [], [], []];
+  private meldLanding: HTMLElement[] = [];
+  /** 操作条上碰杠胡这类按钮上一帧是哪几个：变了才演弹入（每来一帧操作条都整条重画） */
+  private barSig = '';
   private tick = 0;
   /** 已经提示过"为什么这张不能打"的那一局 */
   private banTold = -1;
@@ -433,6 +444,9 @@ export class TableUi<V extends TableView, A> {
     this.frame = frame;
     if (fresh) {
       this.riverLen = [0, 0, 0, 0];
+      // 新的一局从零起；断线回来、刚进来的第一帧把现有的副露当成已经在桌上，不演
+      this.meldSizes = frame.v.seats.map((x) => x.melds.map((m) => m.tiles.length));
+      this.handPos.clear();
       this.lastDiscard = -1;
     }
     const v = frame.v;
@@ -454,7 +468,11 @@ export class TableUi<V extends TableView, A> {
     this.drawCenter();
     this.drawHand();
     this.drawBar();
+    // 整桌写完 DOM 后先量（只排一次版）再起动画：手牌、副露的量和动画在前，牌河的飞行（会加 class）和按钮弹入在后
+    this.slideHand();
+    this.landMelds();
     this.land();
+    this.popBar();
     this.flyFrom = null;
     this.dealAnimate();
     this.ui.effects(v, this.fx, frame.seats.map((x) => x.name));
@@ -504,9 +522,10 @@ export class TableUi<V extends TableView, A> {
       const box = this.rivers[r]!;
       // 自己胡：手机上两短一长震一下，和过场条的屏幕抖动同一刻（只有支持振动的设备有）
       if (r === 0) navigator.vibrate?.([40, 50, 90]);
-      showCutin(this.fxLayer, { kind, text, rel: r, avatar: this.avatarEl(seat)?.firstElementChild ?? null, shake: this.root, streak });
+      const ms = showCutin(this.fxLayer, { kind, text, rel: r, avatar: this.avatarEl(seat)?.firstElementChild ?? null, shake: this.root, streak });
       // 大字由过场条出，这里只撒粒子（连胡按档加倍）
       celebrate(this.fxLayer, box.offsetLeft + box.offsetWidth / 2, box.offsetTop + box.offsetHeight / 2, text, kind, false, streak ? streakParticles(streak) : 1);
+      return Math.round(ms * CUTIN_HOLD);
     },
   };
 
@@ -584,7 +603,16 @@ export class TableUi<V extends TableView, A> {
 
   private drawMelds(seat: number, r: number): void {
     const next = document.createElement('div');
-    for (const m of this.frame!.v.seats[seat]!.melds) {
+    const melds = this.frame!.v.seats[seat]!.melds;
+    const was = this.meldSizes[seat]!;
+    // 一下多了不止一组（刚进来、断线回来）不演
+    const grew = melds.length - was.length <= 1;
+    const fresh: number[] = [];
+    melds.forEach((m, i) => {
+      if (grew && m.tiles.length > (was[i] ?? 0) && !calm()) fresh.push(i);
+    });
+    this.meldSizes[seat] = melds.map((m) => m.tiles.length);
+    for (const m of melds) {
       const g = el('div', `meld ${m.kind}`, next);
       m.tiles.forEach((t, i) => {
         // 暗杠：自己看得到的也扣两张，桌上一眼看出是暗杠
@@ -593,6 +621,10 @@ export class TableUi<V extends TableView, A> {
       });
     }
     sync(this.melds[r]!, next);
+    for (const i of fresh) {
+      const g = this.melds[r]!.children[i];
+      if (g instanceof HTMLElement) this.meldLanding.push(g);
+    }
   }
 
   private drawRiver(seat: number, r: number): void {
@@ -617,6 +649,75 @@ export class TableUi<V extends TableView, A> {
   private land(): void {
     for (const x of this.landing) if (!(x.fly && this.fly(x.e, x.r, x.tile))) x.e.classList.add('fresh');
     this.landing = [];
+  }
+
+  /**
+   * 手牌重排不跳：打出一张后剩下的合拢、摸的那张插进手牌，都从上一帧的位置滑过去（FLIP）。
+   * 动的是独立的 translate 属性，不碰 transform：选中抬起（.up）、摸牌落下、发牌的动画照常叠在上面。
+   * 整桌写完 DOM 后最先量（这一下排版本来也要排），先记下新位置再起动画，记下的才是落点
+   */
+  private slideHand(): void {
+    const tiles = [...this.myHand.querySelectorAll<HTMLElement>('.tile[data-t]')];
+    const now = new Map<Tile, { x: number; y: number }>();
+    for (const e of tiles) {
+      const r = e.getBoundingClientRect();
+      now.set(Number(e.dataset.t), { x: r.left + r.width / 2, y: r.top + r.height / 2 });
+    }
+    const was = this.handPos;
+    this.handPos = now;
+    if (calm() || (this.dealAt && performance.now() - this.dealAt < DEAL_MS)) return;
+    const k = this.root.getBoundingClientRect().width / (this.root.offsetWidth || 1) || 1;
+    const h = tiles[0]?.offsetHeight ?? 0;
+    for (const e of tiles) {
+      const t = Number(e.dataset.t);
+      const a = was.get(t);
+      const b = now.get(t)!;
+      if (!a) continue;
+      const dx = (a.x - b.x) / k;
+      // 竖向只认换排（竖屏两排手牌）；选中抬起、悬停的那点高差不算
+      const dy = Math.abs(a.y - b.y) / k > h * 0.6 ? (a.y - b.y) / k : 0;
+      if (Math.abs(dx) < 1 && dy === 0) continue;
+      e.animate([{ translate: `${dx}px ${dy}px` }, { translate: '0 0' }], { duration: SLIDE_MS, easing: 'cubic-bezier(.25,.8,.3,1)' });
+    }
+  }
+
+  /** 碰杠胡过、自摸、立直这些按钮刚出来时依次弹进来（一个隔 40ms），不是硬出现；同一组按钮重画不再演 */
+  private popBar(): void {
+    const bs = [...this.bar.querySelectorAll<HTMLElement>('.act:is(.ron, .kan, .pon, .chi, .pass, .riichi, .kyuu)')];
+    const sig = bs.map((b) => `${b.className}:${b.textContent}`).join('|');
+    if (sig === this.barSig) return;
+    this.barSig = sig;
+    if (calm()) return;
+    bs.forEach((b, i) =>
+      b.animate([{ transform: 'translateY(10px) scale(.7)', opacity: 0 }, { transform: 'scale(1.06)', opacity: 1, offset: 0.7 }, { transform: 'none', opacity: 1 }], {
+        duration: 220,
+        delay: i * 40,
+        easing: 'ease-out',
+        fill: 'backwards',
+      }),
+    );
+  }
+
+  /** 新的副露（碰、杠，补杠变成 4 张）落到桌上：从桌心那边放大着落下、压一下，金光闪一下 */
+  private landMelds(): void {
+    if (!this.meldLanding.length) return;
+    const c = this.center.getBoundingClientRect();
+    const k = this.root.getBoundingClientRect().width / (this.root.offsetWidth || 1) || 1;
+    for (const g of this.meldLanding) {
+      const r = g.getBoundingClientRect();
+      const dx = ((c.left + c.width / 2 - (r.left + r.width / 2)) / k) * 0.25;
+      const dy = ((c.top + c.height / 2 - (r.top + r.height / 2)) / k) * 0.25;
+      g.animate(
+        [
+          { transform: `translate(${dx}px, ${dy}px) scale(1.35)`, opacity: 0, easing: 'cubic-bezier(.5,0,.9,.5)' },
+          { transform: 'scale(1.06, 0.92)', opacity: 1, offset: 0.65, easing: 'ease-out' },
+          { transform: 'none', opacity: 1 },
+        ],
+        { duration: 300 },
+      );
+      g.classList.add('meld-new');
+    }
+    this.meldLanding = [];
   }
 
   /** 打出的牌飞进河里：自己的从手里那张的位置，别人的从他的手牌那边 */
@@ -709,7 +810,7 @@ export class TableUi<V extends TableView, A> {
     const mid = el('div', 'mid', c);
     if (this.ui.center) this.ui.center(v, mid, this.paint);
     else {
-      el('div', 'wall', mid, `${v.wall}`);
+      el('div', `wall${v.wall <= WALL_LOW ? ' low' : ''}`, mid, `${v.wall}`);
       el('div', 'wall-label', mid, '剩余');
       el('div', 'round', mid, `第 ${Math.min(v.round + 1, v.opts.rounds)}/${v.opts.rounds} 局`);
     }
@@ -748,6 +849,7 @@ export class TableUi<V extends TableView, A> {
     const rec = this.coach && discard && multi === 0 ? this.suggestMemo(v, null) : null;
     const put = (t: Tile, extra = ''): void => {
       const e = this.tile(t, 'lg', box);
+      e.dataset.t = `${t}`;
       if (extra) e.classList.add(...extra.split(' '));
       if (discard?.includes(t) && multi === 0) {
         const k = kindOf(t);

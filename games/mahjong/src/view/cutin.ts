@@ -9,6 +9,7 @@ import { el } from './dom.ts';
 import { avatarSvg } from './avatar.ts';
 import { play, type Sfx } from './sound.ts';
 import {
+  CUTIN_HOLD,
   CUTIN_KINDS,
   cutinFrom,
   cutinHeight,
@@ -134,7 +135,7 @@ export function showCutin(layer: HTMLElement, o: CutinOpts): number {
       [
         { transform: at(-110 * dir), opacity: 0, offset: 0, easing: 'cubic-bezier(.2,.9,.25,1)' },
         { transform: at(0), opacity: 1, offset: 0.18 },
-        { transform: at(2 * dir), opacity: 1, offset: 0.82, easing: 'cubic-bezier(.6,0,.9,.4)' },
+        { transform: at(2 * dir), opacity: 1, offset: CUTIN_HOLD, easing: 'cubic-bezier(.6,0,.9,.4)' },
         { transform: at(110 * dir), opacity: 0, offset: 1 },
       ],
     );
