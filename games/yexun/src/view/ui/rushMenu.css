@@ -37,7 +37,6 @@
   position: relative; display: flex; gap: 10px; align-items: stretch; text-align: left; padding: 8px;
   border: 3px solid #17131c; border-radius: 14px; background: #fbf5e4; box-shadow: 0 5px 0 #17131c; min-height: 112px;
 }
-.yx-rushroute .yx-rr-opt:hover { transform: translateY(-3px); box-shadow: 0 8px 0 #17131c, 0 0 0 4px #f2c94c; }
 .yx-rushroute .yx-rr-opt.elite { background: linear-gradient(#f6e0d8, #e8c6b8); }
 .yx-rushroute .yx-rr-opt canvas { width: 96px; height: 96px; flex: none; border: 2px solid #17131c; border-radius: 8px; align-self: center; }
 .yx-rushroute .yx-rr-key { position: absolute; right: 6px; top: 4px; width: 22px; height: 22px; border-radius: 6px; background: #17131c; color: #f6efdc; font-size: 14px; line-height: 22px; text-align: center; }
@@ -120,3 +119,27 @@
   .yx-rushroute .yx-rr-opt canvas { width: 56px; height: 56px; }
   .yx-rushroute .yx-rr-info { gap: 1px; }
 }
+
+/* ── 动起来：路线图、驿站每次新弹出时整块淡入弹出、格子和卡逐个落下（--i 由 rushRoute / rushStop 写）；同一处驿站买完重画不再播 ── */
+.yx-rushmenu.entering { animation: yx-rm-fade 0.18s ease-out both; }
+.yx-rushmenu.entering .yx-rushmenu-panel { animation: yx-rm-pop 0.26s cubic-bezier(0.2, 1.3, 0.4, 1) both; }
+.yx-rushmenu.entering [style*='--i'] { animation: yx-rm-in 0.24s calc(0.06s + var(--i, 0) * 20ms) ease-out both; }
+@keyframes yx-rm-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes yx-rm-pop { from { opacity: 0; transform: scale(0.94) translateY(12px); } to { opacity: 1; transform: none; } }
+@keyframes yx-rm-in { from { opacity: 0; transform: translateY(10px) scale(0.96); } to { opacity: 1; transform: none; } }
+/* 按下下沉、有鼠标时悬停抬起加金边（路卡、货、休整、事件选项、离开） */
+.yx-rushmenu :is(.yx-rr-opt, .yx-rs-good, .yx-rs-w, .yx-rs-heal, .yx-rs-opt, .yx-big) { transition: transform 0.08s ease-out, box-shadow 0.08s, filter 0.12s; -webkit-tap-highlight-color: transparent; }
+.yx-rushmenu :is(.yx-rr-opt, .yx-rs-good, .yx-rs-w, .yx-rs-heal, .yx-rs-opt, .yx-big):not(:disabled):active { transform: translateY(3px); box-shadow: 0 1px 0 #17131c; }
+@media (hover: hover) and (pointer: fine) {
+  .yx-rushmenu :is(.yx-rr-opt, .yx-rs-good, .yx-rs-w, .yx-rs-heal, .yx-rs-opt):not(:disabled, :active):hover { transform: translateY(-3px); box-shadow: 0 7px 0 #17131c, 0 0 0 4px #f2c94c; }
+  .yx-rushmenu .yx-big:not(:disabled, :active):hover { filter: brightness(1.08); }
+}
+/* 这一关的格子：金边一明一暗，一眼看到打到哪了 */
+.yx-rushroute .yx-rr-track li.now { animation: yx-rr-now 1.4s ease-in-out infinite; }
+@keyframes yx-rr-now { 50% { box-shadow: 0 0 0 2px #17131c, 0 0 12px 3px rgba(242, 201, 76, 0.85); } }
+.yx-rushmenu.entering .yx-rr-track li.now[style*='--i'] { animation: yx-rm-in 0.24s calc(0.06s + var(--i, 0) * 20ms) ease-out both, yx-rr-now 1.4s 0.6s ease-in-out infinite; }
+/* 刚买下的货：「买了」盖章落下，整张亮一下 */
+.yx-rushstop .yx-rs-good.just { animation: yx-rs-just 0.35s ease-out; }
+.yx-rushstop .yx-rs-good.just .price { animation: yx-rs-stamp 0.35s cubic-bezier(0.3, 1.6, 0.5, 1) both; }
+@keyframes yx-rs-just { 30% { filter: brightness(1.25); transform: scale(1.04); } }
+@keyframes yx-rs-stamp { from { opacity: 0; transform: scale(2) rotate(-8deg); } to { opacity: 1; transform: rotate(-4deg); } }

@@ -57,9 +57,14 @@
   animation: yx-ban-in 0.2s ease-out both;
 }
 .yx-reveal img { width: 96px; height: 96px; filter: drop-shadow(0 4px 0 #17131c); animation: yx-pop-up 0.5s ease-out both; }
-.yx-reveal .t { font-family: 'YxBrush', serif; font-weight: 400; font-size: 48px; -webkit-text-stroke: 6px #17131c; paint-order: stroke fill; }
+.yx-reveal .t { animation: yx-reveal-t 0.32s 0.18s cubic-bezier(0.2, 1.5, 0.4, 1) both; font-family: 'YxBrush', serif; font-weight: 400; font-size: 48px; -webkit-text-stroke: 6px #17131c; paint-order: stroke fill; }
 .yx-reveal.evolve .t { color: #ffd23a; font-size: 64px; }
-.yx-reveal .s { text-shadow: 0 1px 2px #000; }
+.yx-reveal .s { text-shadow: 0 1px 2px #000; animation: yx-reveal-s 0.25s 0.32s ease-out both; }
+/* 进化：图标身后一圈白光往外炸开一次 */
+.yx-reveal.evolve::after { content: ''; position: absolute; left: 50%; top: 46%; width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%; border: 6px solid #fff3c4; pointer-events: none; animation: yx-reveal-burst 0.6s 0.1s ease-out both; }
+@keyframes yx-reveal-t { from { opacity: 0; transform: scale(1.8); } to { opacity: 1; transform: none; } }
+@keyframes yx-reveal-s { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes yx-reveal-burst { from { opacity: 1; transform: scale(0.4); } to { opacity: 0; transform: scale(3.2); } }
 .yx-reveal .k { margin-top: 10px; font-size: var(--fs-xs, 12px); opacity: 0.7; }
 .yx-reveal .rays {
   position: absolute; left: 50%; top: 46%; width: 520px; height: 520px; margin: -260px 0 0 -260px;

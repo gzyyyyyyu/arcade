@@ -146,6 +146,7 @@ export class Hud {
 
   /** 技能按钮：点一下放（Space、Q 同效）；对局场景接上 */
   readonly skillBtn: HTMLButtonElement;
+  private skillWasReady: boolean | null = null;
   private skillImg: HTMLImageElement;
   private skillKey: HTMLElement;
   private skillName: HTMLElement;
@@ -459,6 +460,13 @@ export class Hud {
     const ready = s.cd >= 1 && s.active <= 0;
     const on = s.active > 0;
     b.style.setProperty('--cd', `${Math.round((on ? s.active : s.cd) * 360)}deg`);
+    // 放出去的一下、转好的一下各冒一圈光（第一次显示不算）
+    if (this.skillWasReady !== null && ready !== this.skillWasReady) {
+      b.classList.remove('cast', 'charged');
+      void b.offsetWidth;
+      b.classList.add(ready ? 'charged' : 'cast');
+    }
+    this.skillWasReady = ready;
     b.classList.toggle('ready', ready);
     b.classList.toggle('on', on);
     const sec = !ready && !on && s.left > 0 ? String(s.left) : '';

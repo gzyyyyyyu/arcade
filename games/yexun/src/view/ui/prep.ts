@@ -45,6 +45,8 @@ export class Prep {
   private state: PrepState | null = null;
   /** 宽卡上看的是谁：默认出战的角色；点没解锁的小条只是看看（触屏没有悬停，解锁条件放在宽卡里），不换出战 */
   private view: CharacterId | null = null;
+  /** 上一次画的详情是谁：换人时播一下入场 */
+  private detId = '';
   onPickChar: (id: CharacterId) => void = () => undefined;
   onBuyChar: (id: CharacterId) => void = () => undefined;
   onToggleCurse: (id: CurseId) => void = () => undefined;
@@ -183,6 +185,12 @@ export class Prep {
       `<div class="yx-prep-head"><div class="yx-ptabs">${tabs}</div><span class="yx-pcoins"><span class="yx-coin"></span>${s.loading ? '…' : s.coins.toLocaleString('zh-CN')}</span>` +
       '<button type="button" class="yx-btn yx-pclose" data-a="close" aria-label="关上">✕</button></div>' +
       `<div class="yx-prep-body">${body}</div></div>`;
+    // 换了看的角色：右边详情滑进来、头像弹一下（同一个人重画不播）
+    const det = this.root.querySelector<HTMLElement>('.yx-pdet');
+    if (det) {
+      if (this.detId && det.dataset.id !== this.detId) det.classList.add('swap');
+      this.detId = det.dataset.id ?? '';
+    }
   }
 
   /** 初始数值对比条：以小道士（全 1）为基准画在 50% 处；高于基准绿、低于红，右边写百分比差。冷却取倒数（出手快慢），拾取和运气合成一根 */

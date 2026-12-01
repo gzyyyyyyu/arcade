@@ -11,7 +11,7 @@ import { Pick, type World } from '../../core/state.ts';
 import { rushIcon } from '../art/sprites-selicons.ts';
 import { drawMapThumb } from '../art/terrain.ts';
 import './rushMenu.css';
-import { esc } from './screens/shared.ts';
+import { esc, menuEnter } from './screens/shared.ts';
 
 /** 驿站在开打之前（试玩 11-23：只写「休整」看不出先后） */
 const STOP_TEXT = { shop: '开打前 · 商店', rest: '开打前 · 休整', event: '开打前 · 事件', shrine: '开打前 · 祠堂' } as const;
@@ -102,6 +102,7 @@ export class RushRoutePanel {
       `<div class="yx-rr-opts" data-n="${col.length}">${opts}</div>` +
       '</div>';
     for (const cv of this.root.querySelectorAll<HTMLCanvasElement>('canvas[data-thumb]')) drawMapThumb(cv, MAPS[cv.dataset.thumb as keyof typeof MAPS]);
+    menuEnter(this.root, `${w.rushStage}`, '.yx-rr-track li, .yx-rr-opt');
     this.root.style.display = '';
   }
 
