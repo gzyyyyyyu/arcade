@@ -8,7 +8,7 @@ import { runoutEquity } from '../../fun/climax.ts';
 import { stickerFor, type Moment } from '../talk.ts';
 import { EQ, type Frame, type Drama } from './types.ts';
 import { MS } from '../timing.ts';
-import { place, chipNode, backNode, flipIn, flipHot, bump } from './nodes.ts';
+import { place, chipNode, backNode, flipIn, flipHot, bump, flightFrames } from './nodes.ts';
 import type { TableCtx } from './context.ts';
 import type { TableScene } from './base.ts';
 import { must } from '../../must.ts';
@@ -91,6 +91,18 @@ export class TableMotion {
     );
     after();
     window.setTimeout(() => e.remove(), ms * this.c.opts.pace());
+  }
+
+  /** 省内存设备、减少动态效果（pace 0.3）：飞行退回直线，不加落地弹跳 */
+  private plain(): boolean {
+    return document.documentElement.classList.contains('lowfx') || this.c.opts.pace() < 0.5;
+  }
+
+  /** 下注的筹码落到桌上：那一摞轻轻弹一下（独立的 scale 属性，不碰定位用的 transform） */
+  settle(seat: number): void {
+    const c = this.c.seats[seat]?.betChips;
+    if (!c || this.plain()) return;
+    c.animate([{ scale: '1.22', transformOrigin: '50% 100%' }, { scale: '.94', offset: 0.55 }, { scale: '1', transformOrigin: '50% 100%' }], { duration: 200 * this.c.opts.pace(), easing: 'ease-out' });
   }
 
   /** 筹码落进名牌：名牌轻轻鼓一下（独立的 scale 属性，不碰名牌的涨跌色过渡）；.lowfx / 减少动态效果不鼓 */
@@ -240,13 +252,9 @@ export class TableMotion {
     place(node, a);
     const d = ms * this.c.opts.pace();
     if (d > 0) {
-      const anim = node.animate(
-        [
-          { transform: 'translate(-50%, -50%) translate(0, 0)', opacity: 1 },
-          { transform: `translate(-50%, -50%) translate(${b.x - a.x}px, ${b.y - a.y}px)`, opacity: fade },
-        ],
-        { duration: d, easing: 'cubic-bezier(.25,.75,.35,1)', fill: 'forwards' },
-      );
+      const plain = this.plain();
+      const kind = node.classList.contains('card') ? 'card' : node.classList.contains('fly-chips') ? 'chips' : 'other';
+      const anim = node.animate(flightFrames(kind, a, b, fade, plain), { duration: d, easing: plain || kind === 'other' ? 'cubic-bezier(.25,.75,.35,1)' : 'linear', fill: 'forwards' });
       // 兜底：动画没按时结束（被挂起、浏览器没推进时间线）也最多多等 500 ms，不让牌局等一个永远不来的 finished
       await Promise.race([anim.finished.catch(() => {}), new Promise<void>((ok) => window.setTimeout(ok, d + 500))]);
     }
