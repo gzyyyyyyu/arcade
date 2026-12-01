@@ -4,6 +4,7 @@ import { nightItems, type NightLog } from '../eventIcons.ts';
 import { esc, layer, onAction } from './shared.ts';
 import type { BuildRow } from './pause.ts';
 import { DAWN_TICK } from '../../../content/waves.ts';
+import { reducedMotion } from '../../viewport.ts';
 
 /** 结算页上的一件宝物 */
 export interface RaidItemView {
@@ -211,10 +212,10 @@ export class Result {
       `<div class="yx-rhead"><b class="yx-brush">${title}</b><div class="yx-rtags"><em>${esc(r.label)}</em>${r.record ? '<strong class="yx-record">新纪录</strong>' : ''}${this.onShare ? '<button type="button" class="yx-btn yx-rshare" data-a="share">分享</button>' : ''}</div></div>` +
       '<div class="yx-rmain">' +
       '<div class="yx-rleft">' +
-      `<div class="yx-rtime"><span>${rr ? '在镇里' : '撑了'}</span><b>${fmtClock(r.seconds)}</b><small>${sub}</small></div>` +
+      `<div class="yx-rtime"><span>${rr ? '在镇里' : '撑了'}</span><b data-n="clock" data-to="${r.seconds}">${fmtClock(r.seconds)}</b><small>${sub}</small></div>` +
       '<div class="yx-rstats">' +
-      `<div><b>${r.kills.toLocaleString('zh-CN')}</b><span>斩</span></div>` +
-      `<div><b>${r.level}</b><span>级</span></div>` +
+      `<div><b data-n="int" data-to="${r.kills}">${r.kills.toLocaleString('zh-CN')}</b><span>斩</span></div>` +
+      `<div><b data-n="int" data-to="${r.level}">${r.level}</b><span>级</span></div>` +
       (total === undefined ? `<div><b>${r.coins.toLocaleString('zh-CN')}</b><span>铜钱</span></div>` : '') +
       '</div>' +
       // 本局最强不单列一块（和伤害榜第一行重复）：第一行图标挂奖牌；前三局倒下在这里给「下次试试」
@@ -235,25 +236,34 @@ export class Result {
       '</div></div>';
     this.root.style.display = '';
     this.fit();
-    // 铜钱总数从"加之前"数到"加之后"，和飞币动画同步
-    const num = this.root.querySelector<HTMLElement>('.yx-tot b');
-    if (num) {
-      const from = Number(num.dataset.from);
-      const to = Number(num.dataset.to);
-      const t0 = performance.now() + 700;
-      const tick = (now: number): void => {
-        if (!num.isConnected) return;
-        const k = Math.max(0, Math.min(1, (now - t0) / 800));
-        num.textContent = fmt(from + (to - from) * k);
-        if (k < 1) requestAnimationFrame(tick);
-      };
-      requestAnimationFrame(tick);
+    // 撑了多久、斩、级从 0 滚到终值（排版先按终值量好，fit 在上面）；铜钱总数从"加之前"数到"加之后"，和飞币动画同步
+    for (const b of this.root.querySelectorAll<HTMLElement>('.yx-rleft b[data-n]')) {
+      countUp(b, 0, Number(b.dataset.to), 250, 650, b.dataset.n === 'clock' ? (n) => fmtClock(Math.round(n)) : fmt);
     }
+    const num = this.root.querySelector<HTMLElement>('.yx-tot b');
+    if (num) countUp(num, Number(num.dataset.from), Number(num.dataset.to), 700, 800, fmt);
   }
 
   hide(): void {
     this.root.style.display = 'none';
   }
+}
+
+/** 数字滚动：delay 毫秒后在 dur 毫秒里从 from 走到 to（先快后慢）；减少动效时直接写终值 */
+function countUp(el: HTMLElement, from: number, to: number, delay: number, dur: number, show: (n: number) => string): void {
+  if (reducedMotion() || from === to) {
+    el.textContent = show(to);
+    return;
+  }
+  el.textContent = show(from);
+  const t0 = performance.now() + delay;
+  const tick = (now: number): void => {
+    if (!el.isConnected) return;
+    const k = Math.max(0, Math.min(1, (now - t0) / dur));
+    el.textContent = show(from + (to - from) * (1 - (1 - k) ** 3));
+    if (k < 1) requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
 }
 
 // ───────────────────────── 引导小提示 ─────────────────────────

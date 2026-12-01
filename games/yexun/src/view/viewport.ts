@@ -15,6 +15,11 @@ export const LOW_MEMORY = ((): boolean => {
 /** 触屏（显示虚拟摇杆、不显示键盘提示） */
 export const TOUCH = typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches;
 
+/** 系统要求减少动效：新加的画面演出直接给终态（CSS 那边 screens.css 一处收） */
+export function reducedMotion(): boolean {
+  return typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+}
+
 /** 画布的渲染倍数：按 devicePixelRatio，省内存设备最多 2、别的最多 3 */
 export function renderScale(): number {
   return dprScale({ dpr: window.devicePixelRatio, cap: 3, lowMemory: LOW_MEMORY, lowMemoryCap: 2 });
