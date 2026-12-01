@@ -7,7 +7,7 @@ import { PLACE_NAMES, isWatching, seatIdentity, seatName, seatPerson } from '../
 import { COLOR, TYPE } from '../common/theme.ts';
 import { bakeInto, text } from '../ui/kit.ts';
 import { bubble, type BubbleTone } from '../ui/bubble.ts';
-import { burst, shockwave } from './fx.ts';
+import { burst, shake, shockwave } from './fx.ts';
 import type { SeatAnchor } from './layout.ts';
 import { texOr } from '../common/textures.ts';
 
@@ -205,8 +205,10 @@ export class SeatView {
   setTurn(on: boolean): void {
     this.ring.setVisible(on);
     if (on && !this.ringTween) {
-      this.ring.setAlpha(1);
-      this.ringTween = this.scene.tweens.add({ targets: this.ring, alpha: 0.35, duration: 600, yoyo: true, repeat: -1 });
+      // 轮到这家：金圈从外面收进来（150 毫秒），然后一明一暗带一点呼吸
+      this.ring.setAlpha(1).setScale(dur(1) > 0 ? 1.25 : 1);
+      this.scene.tweens.add({ targets: this.ring, scale: 1, duration: dur(150), ease: 'Cubic.easeOut' });
+      this.ringTween = this.scene.tweens.add({ targets: this.ring, alpha: 0.35, scale: 1.05, duration: 600, yoyo: true, repeat: -1, delay: dur(150), ease: 'Sine.easeInOut' });
     } else if (!on && this.ringTween) {
       this.ringTween.stop();
       this.ringTween = null;
@@ -236,14 +238,14 @@ export class SeatView {
       audio.sfx('first');
       shockwave(this.scene, s.x, s.y, { radius: this.a.size * 1.5, width: 6, color: COLOR.goldLight, ms: 360, depth: 90 });
       burst(this.scene, s.x, s.y, 'star', 14, { speed: [100, 300], life: 600, gravity: 160 });
-      this.scene.cameras.main.shake(dur(160), 0.007);
+      shake(this.scene, 160, 0.007);
       await tweenP(this.scene, { targets: s, scale: { from: 1.18, to: 1 }, duration: 120, ease: 'Back.easeOut' });
       return;
     }
     s.setScale(3).setAlpha(0);
     audio.sfx('stamp');
     await tweenP(this.scene, { targets: s, scale: 1, alpha: 1, duration: 260, ease: 'Back.easeIn' });
-    this.scene.cameras.main.shake(dur(120), 0.004);
+    shake(this.scene, 120, 0.004);
   }
 
   say(msg: string, ms = 1800, tone: BubbleTone = 'plain'): void {

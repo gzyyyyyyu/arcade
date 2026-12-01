@@ -8,6 +8,7 @@ import { signed } from '../common/stake-text.ts';
 import type { ButtonTier } from '../common/theme.ts';
 import { audio } from '../common/audio.ts';
 import { focusable, pushLayer } from './focus.ts';
+import { anim } from '../common/anim.ts';
 
 /**
  * 改点按区域（世界坐标，以对象中心为中心，dy 是往下挪多少）：按钮、图标按钮、区域都能用。
@@ -343,7 +344,7 @@ export class Button extends Phaser.GameObjects.Container {
     this.label.y = -2 + dy;
     if (this.icon) this.icon.y = -2 + dy;
     if (this.spinner) this.spinner.y = -2 + dy;
-    this.setScale(!this.usable ? 1 : pressed ? 0.97 : this.hover ? 1.03 : 1);
+    pressScale(this, !this.usable ? 1 : pressed ? 0.95 : this.hover ? 1.03 : 1);
   }
 
   setText(s: string): this {
@@ -365,6 +366,8 @@ export class Button extends Phaser.GameObjects.Container {
       this.icon?.setAlpha(on ? 1 : 0.7);
     }
     if (!on) this.down = false;
+    // 变成能点（选好牌，出牌亮起来）：先鼓一下再回到原大，眼睛跟得到
+    else if (this.visible) this.setScale(1.08);
     this.redraw();
     return this;
   }
@@ -465,7 +468,7 @@ export class ModeCard extends Phaser.GameObjects.Container {
     const st = BUTTON[this.getData('style') as ButtonStyle];
     const pressed = this.down;
     bakePlate(this.bg, this.bw, this.bh, this.hover && !pressed ? shade(st.fill, 1.1) : st.fill, st.rim, RADIUS.xl, pressed, 'secondary');
-    this.setScale(pressed ? 0.98 : this.hover ? 1.02 : 1);
+    pressScale(this, pressed ? 0.96 : this.hover ? 1.02 : 1);
   }
 }
 
@@ -522,22 +525,22 @@ export function iconButton(scene: Phaser.Scene, x: number, y: number, icon: stri
   };
   c.on('pointerover', (p: Phaser.Input.Pointer) => {
     paint(true);
-    c.setScale(1.06);
+    pressScale(c, 1.06);
     if (!p.wasTouch) showTip();
   });
   c.on('pointerout', () => {
     down = false;
     paint(false);
-    c.setScale(1);
+    pressScale(c, 1);
     hideTip();
   });
   c.on('pointerdown', () => {
     down = true;
-    c.setScale(0.94);
+    pressScale(c, 0.9);
     hideTip();
   });
   c.on('pointerup', () => {
-    c.setScale(1);
+    pressScale(c, 1);
     if (!down) return;
     down = false;
     press();
@@ -545,6 +548,20 @@ export function iconButton(scene: Phaser.Scene, x: number, y: number, icon: stri
   focusable(c, size, size, press);
   c.setData('icon', img);
   return c;
+}
+
+/**
+ * 按钮的缩放手感：按下 70 毫秒压下去，松开、悬停 160 毫秒带一点回弹弹回来（直接 setScale 在触屏上按下到松开常常不到一帧，等于没反馈）。
+ * 不经 dur()：按钮的响应不跟着设置里的牌局速度变慢；anim=0 冒烟时直接到位
+ */
+export function pressScale(o: Phaser.GameObjects.Container, to: number): void {
+  (o.getData('pressTween') as Phaser.Tweens.Tween | undefined)?.stop();
+  if (anim.instant || !o.scene || Math.abs(o.scale - to) < 0.001) {
+    o.setScale(to);
+    return;
+  }
+  const grow = to > o.scale;
+  o.setData('pressTween', o.scene.tweens.add({ targets: o, scale: to, duration: grow ? 160 : 70, ease: grow ? 'Back.easeOut' : 'Quad.easeOut' }));
 }
 
 /** 按颜色逐段插值 */

@@ -95,7 +95,7 @@ export async function playEvent(sc: DdzScene, e: DdzEvent): Promise<void> {
     case 'newTrick':
       await wait(sc, PACE.trick.hold);
       audio.sfx('collect');
-      await sc.trick.clearAll();
+      await sc.trick.clearAll(true);
       break;
     case 'dealEnd': {
       const r = e.result;

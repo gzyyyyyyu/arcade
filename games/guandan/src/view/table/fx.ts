@@ -1,6 +1,6 @@
 /** 特效：大字、闪光、震屏、粒子、庆祝。全部自管生命周期，播完即销毁。 */
 import Phaser from 'phaser';
-import { dur, tweenP, wait } from '../common/anim.ts';
+import { dur, reducedMotion, tweenP, wait } from '../common/anim.ts';
 import { COLOR, GAME_HEIGHT, TYPE } from '../common/theme.ts';
 import { LOW_MEMORY } from '../common/device.ts';
 import { text, worldW } from '../ui/kit.ts';
@@ -113,7 +113,7 @@ export function flash(scene: Phaser.Scene, color: number, alpha = 0.6): void {
 }
 
 export function shake(scene: Phaser.Scene, ms: number, intensity: number): void {
-  if (dur(1) === 0) return;
+  if (dur(1) === 0 || reducedMotion()) return;
   scene.cameras.main.shake(dur(ms), intensity);
 }
 
@@ -127,7 +127,7 @@ export function burst(
   opts: { speed?: [number, number]; life?: number; gravity?: number; scale?: [number, number]; tint?: number[] } = {},
 ): void {
   // 省内存设备不放装饰粒子（art-v3）：闪光、震屏、大字照常，戏还在
-  if (dur(1) === 0 || LOW_MEMORY) return;
+  if (dur(1) === 0 || LOW_MEMORY || reducedMotion()) return;
   const em = scene.add.particles(x, y, texOr(scene, `particle:${kind}`), {
     speed: { min: opts.speed?.[0] ?? 150, max: opts.speed?.[1] ?? 420 },
     angle: { min: 0, max: 360 },
@@ -163,7 +163,7 @@ export function rays(scene: Phaser.Scene, x: number, y: number, color = 0xffd25a
 
 /** 持续的彩带/花瓣雨（胜利页），返回停止函数。 */
 export function rain(scene: Phaser.Scene, kind: 'confetti' | 'petal' | 'coin' | 'smoke', depth: number, tint?: number[]): () => void {
-  if (LOW_MEMORY) return () => undefined;
+  if (LOW_MEMORY || reducedMotion()) return () => undefined;
   const W = worldW(scene);
   const em = scene.add.particles(0, -20, texOr(scene, `particle:${kind}`), {
     x: { min: 0, max: W },
@@ -251,20 +251,22 @@ export async function springBloom(scene: Phaser.Scene, anti: boolean): Promise<v
   const total = PACE.word.in + PACE.ddz.spring + PACE.word.out;
   scene.tweens.add({ targets: tint, alpha: 0.3, duration: dur(300), ease: 'Sine.easeOut' });
   scene.tweens.add({ targets: tint, alpha: 0, delay: dur(total - 450), duration: dur(450), onComplete: () => tint.destroy() });
-  const em = scene.add.particles(0, -20, texOr(scene, 'particle:petal'), {
-    x: { min: 0, max: W },
-    speedY: { min: 260, max: 460 },
-    speedX: { min: -60, max: 60 },
-    lifespan: dur(2200),
-    rotate: { min: 0, max: 360 },
-    scale: { min: 0.7, max: 1.3 },
-    frequency: LOW_MEMORY ? 90 : 28,
-    alpha: { start: 1, end: 0.2 },
-    tint: anti ? [0xfff0a0, 0xffd25a, 0xff9a6a] : [0xffb7c5, 0xff8fa3, 0xffe3ec],
-  });
-  em.setDepth(3400);
-  scene.time.delayedCall(dur(total - 200), () => em.stop());
-  scene.time.delayedCall(dur(total + 2600), () => em.destroy());
+  if (!reducedMotion()) {
+    const em = scene.add.particles(0, -20, texOr(scene, 'particle:petal'), {
+      x: { min: 0, max: W },
+      speedY: { min: 260, max: 460 },
+      speedX: { min: -60, max: 60 },
+      lifespan: dur(2200),
+      rotate: { min: 0, max: 360 },
+      scale: { min: 0.7, max: 1.3 },
+      frequency: LOW_MEMORY ? 90 : 28,
+      alpha: { start: 1, end: 0.2 },
+      tint: anti ? [0xfff0a0, 0xffd25a, 0xff9a6a] : [0xffb7c5, 0xff8fa3, 0xffe3ec],
+    });
+    em.setDepth(3400);
+    scene.time.delayedCall(dur(total - 200), () => em.stop());
+    scene.time.delayedCall(dur(total + 2600), () => em.destroy());
+  }
   await bigWord(scene, anti ? '反春！' : '春天！', {
     color: 0xffe3ec,
     stroke: anti ? COLOR.redDark : 0x8a2a4a,

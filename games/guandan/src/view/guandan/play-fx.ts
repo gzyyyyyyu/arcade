@@ -120,7 +120,7 @@ export async function playEvent(sc: TableScene, e: GameEvent): Promise<void> {
       // 一墩打完：停一下让人看清是谁的牌收了这一墩，再清桌（每墩都要等，所以压得短）
       await wait(sc, PACE.trick.hold);
       audio.sfx('collect');
-      await sc.trick.clearAll();
+      await sc.trick.clearAll(true);
       if (e.jiefeng) {
         sc.dealJiefeng++;
         audio.sfx('jiefeng');
