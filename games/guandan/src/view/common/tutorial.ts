@@ -3,6 +3,7 @@
  */
 import type Phaser from 'phaser';
 import { COLOR } from './theme.ts';
+import { dur } from './anim.ts';
 import { Button, worldH, worldW } from '../ui/kit.ts';
 
 /** 当前是否在引导中（冒烟用） */
@@ -65,7 +66,18 @@ export function runTutorialSteps(scene: Phaser.Scene, steps: number, onDone: () 
       tutorialState.step = step;
       page.removeAll(true);
       draw(step, { W, page, dim, fullDim, nav });
+      // 翻页：新的一页从右边滑进来（180 毫秒），不是整页一闪换掉；按钮离原位最多 36，照样点得中
+      if (step > 0 && dur(1) > 0) {
+        scene.tweens.killTweensOf(page);
+        page.setPosition(36, 0).setAlpha(0);
+        scene.tweens.add({ targets: page, x: 0, alpha: 1, duration: dur(180), ease: 'Cubic.easeOut' });
+      }
     };
     show();
+    // 第一页连遮罩一起淡入
+    if (dur(1) > 0) {
+      root.setAlpha(0);
+      scene.tweens.add({ targets: root, alpha: 1, duration: dur(180) });
+    }
   });
 }

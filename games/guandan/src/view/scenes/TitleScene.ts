@@ -21,7 +21,7 @@ import { DailySession, GD_DAILY_INTRO } from '../guandan/daily.ts';
 import { COLOR, LIGHT, RADIUS, TYPE, minHit, phoneType } from '../common/theme.ts';
 import { FIGURE_SIZE, LANTERN_SIZE, homeLayout, panelRows } from '../common/home-layout.ts';
 import { LOW_MEMORY } from '../common/device.ts';
-import { anim, dur, reducedMotion } from '../common/anim.ts';
+import { anim, dur, fadeInScene, reducedMotion } from '../common/anim.ts';
 import { goLobby } from '../common/lobby.ts';
 import { startBackgroundBake, startWhenReady, titleBackdrop, upgradeTitleBackdrop } from '../common/textures.ts';
 import { join, openMatch, openOnline } from '../online.ts';
@@ -51,6 +51,8 @@ const PITCH_DDZ_SHORT = '一个地主对两个农民';
 let screenOpened = false;
 
 export class TitleScene extends Phaser.Scene {
+  /** 刚切了掼蛋 / 斗地主：重开后淡入（别的重开不淡） */
+  private switchedVariant = false;
   private buttons: Record<string, Phaser.GameObjects.Container> = {};
   private cloudBtn: Phaser.GameObjects.Container | null = null;
   private lobbyBtn: Button | null = null;
@@ -76,6 +78,8 @@ export class TitleScene extends Phaser.Scene {
     // 启动时不等 /api/me：先按有平台画；问完发现是单独部署（没有实盘、云存档、每日挑战，"大厅"变"首页"）就重画一次
     if (!platformKnown()) void detectOnce().then(() => standalone() && this.scene.isActive() && this.scene.restart());
     this.cameras.main.setOrigin(0, 0).setZoom(this.scale.gameSize.height / worldH(this));
+    fadeInScene(this, this.switchedVariant);
+    this.switchedVariant = false;
     const W = worldW(this);
     const L = homeLayout(W, worldH(this));
     const P = L.panel;
@@ -149,6 +153,7 @@ export class TitleScene extends Phaser.Scene {
     const segY = P.y + R.seg;
     const seg = segmented(this, cx - 75, segY, [{ label: '掼蛋', value: 'guandan' }, { label: '斗地主', value: 'ddz' }], variant, (v) => {
       setVariant(v as VariantId);
+      this.switchedVariant = true;
       this.scene.restart();
     }, 150, hitM, 22 - hitM / 2).setDepth(20);
     // 主按钮的点按区从切换的下沿往下数，不和它压着

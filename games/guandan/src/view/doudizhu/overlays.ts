@@ -20,7 +20,7 @@ import { seatName, seatPerson } from '../common/labels.ts';
 import { cardKey, texOr } from '../common/textures.ts';
 import { COLOR, TYPE, signColor } from '../common/theme.ts';
 import { burst } from '../table/fx.ts';
-import { Button, fitWidth, modal, signedLine, text, worldW } from '../ui/kit.ts';
+import { Button, fitWidth, modal, rowIn, signedLine, text, worldW } from '../ui/kit.ts';
 import type { DdzScene } from '../scenes/DdzScene.ts';
 
 /** 过关 / 失败的弹窗；标题字体字表里没有"关、农、民、跑"，所以大字用正文字体，不开 modal 标题 */
@@ -130,6 +130,7 @@ export function showSettle(sc: DdzScene, r: DdzResult): void {
   // 左：三家一行一个，和掼蛋结算同一套（底色分边、头像按输赢换表情、地主头像上戴帽），右边这副大字、累计小字
   const order = [r.landlord, ...[0, 1, 2].filter((s) => s !== r.landlord)];
   order.forEach((s, i) => {
+    const from = b.list.length;
     const y = -150 + i * 96;
     const lord = s === r.landlord;
     const d = r.delta[s]!;
@@ -143,6 +144,8 @@ export function showSettle(sc: DdzScene, r: DdzResult): void {
     b.add(text(sc, -284, y + 20, lord ? '地主' : '农民', { size: TYPE.small, bold: true, color: lord ? COLOR.redDark : COLOR.teamThem, ox: 0 }));
     b.add(text(sc, -6, y - 10, signed(d), { size: TYPE.title, bold: true, font: 'num', color: signColor(d), ox: 1 }));
     b.add(signedLine(sc, -6, y + 22, '累计 {0}', [v.scores[s]!], { size: TYPE.small, color: COLOR.muted, ox: 1 }));
+    // 三家依次滑进来（和掼蛋结算一样的节奏）
+    rowIn(b.list.slice(from), i);
   });
   // 左下：这副的底牌和谁叫的地主（顶栏的底牌会被弹窗盖住，这里再摆一遍）
   if (v.bottom.length) {
@@ -247,6 +250,7 @@ export function showGameOver(sc: DdzScene): void {
   const order = [0, 1, 2].sort((x, y) => v.scores[y]! - v.scores[x]!);
   const still = dur(1) === 0;
   order.forEach((s, i) => {
+    const from = b.list.length;
     const y = -122 + i * 86;
     const t = v.scores[s]!;
     const g = sc.add.graphics();
@@ -262,6 +266,7 @@ export function showGameOver(sc: DdzScene): void {
     b.add(text(sc, -196, y + 18, `当地主 ${lord} 次 · 赢 ${won} 副`, { size: TYPE.small, color: COLOR.muted, ox: 0 }));
     const num = text(sc, 310, y, signed(still ? t : 0), { size: TYPE.title, bold: true, font: 'num', color: signColor(t), ox: 1 });
     b.add(num);
+    rowIn(b.list.slice(from), i);
     if (still || t === 0) return;
     const roll = { n: 0 };
     sc.tweens.add({

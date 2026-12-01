@@ -10,6 +10,7 @@ import { TableSceneBase } from './shared/TableSceneBase.ts';
 import { canPass, hint, interpret, isBomb, type Action, type Card, type DealResult, type GameEvent, type Play, type PlayerView } from '../../variants/guandan/core/index.ts';
 import type { Mood } from '../art/index.ts';
 import { app } from '../app.ts';
+import { fadeInScene } from '../common/anim.ts';
 import { audio } from '../common/audio.ts';
 import { PACE } from '../common/pace.ts';
 import { seatName } from '../common/labels.ts';
@@ -123,6 +124,7 @@ export class TableScene extends TableSceneBase<Action, GameEvent, NetView> {
 
   create(): void {
     this.builds++;
+    fadeInScene(this);
     this.alive = true;
     this.busy = false;
     this.overlay = null;

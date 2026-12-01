@@ -7,6 +7,7 @@ import type Phaser from 'phaser';
 import { TableSceneBase } from './shared/TableSceneBase.ts';
 import { chooseDdz, type DdzAction, interpretDdz, isBombish, hintDdz, sortDdz, type DdzEvent, type DdzPlay, type DdzResult, type DdzView } from '../../variants/doudizhu/index.ts';
 import { app } from '../app.ts';
+import { fadeInScene } from '../common/anim.ts';
 import { audio } from '../common/audio.ts';
 import { PACE } from '../common/pace.ts';
 import { showUnlocked } from '../ui/achievements.ts';
@@ -62,6 +63,10 @@ export class DdzScene extends TableSceneBase<DdzAction, DdzEvent, DdzNetView> {
   counterBottom = 0;
   /** 地主帽（地主定下以后挂在地主头像上） */
   hat: Phaser.GameObjects.Container | null = null;
+  /** 这一次画顶栏时底牌翻开（定地主那一下） */
+  revealBottom = false;
+  /** 播到发牌事件后、播到定地主事件前底牌盖着：状态比事件跑得快（叫完分那一刻状态里就有底牌了），照状态画会先亮出来 */
+  holdBottom = false;
   /** 残局：两家农民摊开的手牌（座位 1、2），和关卡提示横幅 */
   openHands: (Phaser.GameObjects.Container | null)[] = [null, null, null];
   /** 每日残局顶栏的用时（每秒刷新） */
@@ -125,6 +130,9 @@ export class DdzScene extends TableSceneBase<DdzAction, DdzEvent, DdzNetView> {
 
   create(): void {
     this.builds++;
+    // 进场景（刷新、重连的全量快照）时按状态画底牌；只有这一场景里播到了发牌事件才盖着等定地主
+    this.holdBottom = false;
+    fadeInScene(this);
     this.netStakeStatus = null;
     this.alive = true;
     this.busy = false;
