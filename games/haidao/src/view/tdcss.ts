@@ -336,6 +336,15 @@ function tdCss(): string {
 .hd-ui .hd-td-bar .hd-pill b, .hd-ui .hd-td-bar2 .hd-pill b { font-variant-numeric:tabular-nums; }
 .hd-ui .hd-pill.bump { animation:hd-tdbump .4s; }
 .hd-ui .hd-pill.hurt { background:#ffd6cf; border-color:${redD}; animation:hd-tdbump .5s; }
+.hd-ui .hd-tdq-chip { position:absolute; z-index:26; min-width:48px; min-height:48px; padding:0; margin:0; border:0; background:none; transform:translate(-50%,-90%); display:flex; align-items:center; justify-content:center; cursor:pointer; pointer-events:auto; animation:hd-tdqin .22s cubic-bezier(.3,1.6,.5,1) both; }
+.hd-ui .hd-tdq-face { display:inline-flex; align-items:center; gap:1px; padding:0 6px; height:24px; border:2px solid ${ink}; border-radius:12px; background:linear-gradient(${c.goldL},${gold}); box-shadow:0 2px 0 ${ink}; color:${ink}; font-size:14px; font-weight:900; line-height:1; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.hd-ui .hd-tdq-face b { font-size:16px; }
+.hd-ui .hd-tdq-chip.route .hd-tdq-face { background:${cream}; font-size:12px; }
+.hd-ui .hd-tdq-chip:hover .hd-tdq-face, .hd-ui .hd-tdq-chip:active .hd-tdq-face { transform:translateY(-1px); filter:brightness(1.08); }
+@keyframes hd-tdqin { from { opacity:0; transform:translate(-50%,-60%) scale(.6); } to { opacity:1; transform:translate(-50%,-90%) scale(1); } }
+.hd-ui .hd-ringbtn.hd-tdq-build img { width:28px; height:28px; margin-top:2px; }
+.hd-ui .hd-ringbtn.hd-tdq-build span { font-variant-numeric:tabular-nums; }
+.hd-ui .hd-ringbtn.hd-tdq-build.off span { color:#b3261e; }
 .hd-ui .hd-td-flash { position:absolute; inset:0; background:radial-gradient(transparent 40%,rgba(217,59,50,.55)); opacity:0; pointer-events:none !important; z-index:35; }
 .hd-ui .hd-td-flash.on { animation:hd-tdflash .6s ease-out; }
 .hd-ui .hd-td-banner { position:absolute; left:0; right:0; top:calc(env(safe-area-inset-top, 0px) + 110px); z-index:44; text-align:center; pointer-events:none !important; animation:hd-tdban .9s ease-out forwards; }

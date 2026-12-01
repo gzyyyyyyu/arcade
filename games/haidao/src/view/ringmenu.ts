@@ -32,6 +32,23 @@ export function ringLayout(ax: number, ay: number, area: RingRect, n: number, ra
   return { cx, cy, offs };
 }
 
+/**
+ * n 颗钮时的环半径：相邻两钮的外框（方的）横或竖至少隔 8（点按间距 ≥ 8，noscroll 按外框量）；
+ * 斜着挨的两颗圆心隔得够、外框却只差几像素，所以按实际摆位一档档放大。少的时候用默认半径
+ */
+export function ringRadius(n: number, btn = RING_BTN): number {
+  if (n < 3) return RING_RADIUS;
+  const need = btn + 8;
+  for (let r = RING_RADIUS; r < RING_RADIUS * 3; r += 2) {
+    const { offs } = ringLayout(0, 0, { l: -1e4, r: 1e4, t: -1e4, b: 1e4 }, n, r, btn);
+    if (offs.every((o, i) => {
+      const q = offs[(i + 1) % n]!;
+      return Math.max(Math.abs(o.x - q.x), Math.abs(o.y - q.y)) >= need;
+    })) return r;
+  }
+  return RING_RADIUS * 3;
+}
+
 /** 圆（x、y、半径 r，和 ringLayout 同一坐标系）有没有被环上的哪颗按钮压住：被压住的收取气泡先藏起来 */
 export function ringCovers(lay: { cx: number; cy: number; offs: Array<{ x: number; y: number }> }, x: number, y: number, r: number, btn = RING_BTN): boolean {
   return lay.offs.some((o) => Math.hypot(lay.cx + o.x - x, lay.cy + o.y - y) < btn / 2 + r);
@@ -48,6 +65,10 @@ export interface RingItem {
   dot?: boolean;
   /** 灰着时钮下方的短原因（「差 3 星」「缺金币」）：手机没有悬停，不点就看不到为什么灰 */
   tag?: string;
+  /** 用一张小图代替线稿图标（守岛造塔转盘放塔的图），cls 追加类名，kind 写进 data-kind（冒烟按它点） */
+  img?: HTMLElement;
+  cls?: string;
+  kind?: string;
   onTap: () => void;
 }
 
@@ -91,9 +112,12 @@ export class RingMenu {
     this.owner = owner;
     this.box = el('div', 'hd-rmenu', undefined, this.parent);
     this.btns = items.map((it) => {
-      const b = button('', `hd-ringbtn ${it.id === 'upgrade' || it.id === 'collect' ? 'hd-btn-gold' : 'hd-btn-plain'}${it.off ? ' off' : ''}`, it.onTap, this.box!);
+      const gold = it.id === 'upgrade' || it.id === 'collect' || it.cls?.includes('rec');
+      const b = button('', `hd-ringbtn ${gold ? 'hd-btn-gold' : 'hd-btn-plain'}${it.off ? ' off' : ''}${it.cls ? ` ${it.cls}` : ''}`, it.onTap, this.box!);
       b.dataset.ring = it.id;
-      b.innerHTML = `${it.icon}<span>${it.label}</span>${it.dot ? '<i class="hd-dot"></i>' : ''}`;
+      if (it.kind) b.dataset.kind = it.kind;
+      b.innerHTML = `${it.img ? '' : it.icon}<span>${it.label}</span>${it.dot ? '<i class="hd-dot"></i>' : ''}`;
+      if (it.img) b.prepend(it.img);
       if (it.off && it.tag) el('small', 'hd-ringtag', it.tag, b);
       b.setAttribute('aria-label', it.label);
       return b;
@@ -117,7 +141,7 @@ export class RingMenu {
   /** 每帧调：anchor 是建筑中心的屏幕位置；位置没变就不写 DOM */
   follow(ax: number, ay: number): void {
     if (!this.box) return;
-    const lay = ringLayout(ax, ay, this.areaOf(), this.btns.length);
+    const lay = ringLayout(ax, ay, this.areaOf(), this.btns.length, ringRadius(this.btns.length));
     this.lay = lay;
     const sig = `${Math.round(lay.cx)},${Math.round(lay.cy)}`;
     if (sig === this.last) return;

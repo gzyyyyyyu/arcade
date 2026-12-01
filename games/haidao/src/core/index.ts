@@ -59,7 +59,7 @@ export { TD_BRANCH_DESC, TD_BRANCH_MOD } from '../content/tdbranches.ts';
 export { settleTdHome, tdHomeGen, tdHomeHardOpen, tdHomeRawReward, tdHomeSetup, tdHomeSnapshot, tdHomeWave } from './tdhome.ts';
 export { TD2_LEVELS, TD2_LEVEL_BY_ID, TD2_MAPS } from '../content/tdmaps.ts';
 export * from '../content/td2units.ts';
-export { counterKind, freeSlotPick, tdBotActions, runTdBot } from './tdbot.ts';
+export { counterKind, freeSlotPick, tdBotActions, runTdBot, wantLight } from './tdbot.ts';
 export type { TdBotKind, TdBotOpts } from './tdbot.ts';
 export { nextTdUnlock, placeTdLevel, settleTd, tdDailyCap, tdLevelUnlocked, tdRunReward } from './tdrun.ts';
 export { TIDE_MODS_FROM, beijingIsoWeek, tideBoardId, tideDecode, tideLine, tideMap, tideMod, tidePick, tideScore, tideSeed, tideSetup, weekLabel } from './tdtide.ts';

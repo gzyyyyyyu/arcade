@@ -2,7 +2,8 @@ import type { TdScene } from './TdScene.ts';
 import { campAt, campCenter } from '../core/tdcamp.ts';
 import { TD2_CAMP } from '../content/tdcamp.ts';
 import type Phaser from 'phaser';
-import { TD2_HERO_SKILL, tdTowerRange, tdBuildRange, TD_HERO_GUARD } from '../core/index.ts';
+import { drawArmorMark } from './tdarmor.ts';
+import { TD_ENEMY_ARMOR, TD2_HERO_SKILL, tdTowerRange, tdBuildRange, TD_HERO_GUARD } from '../core/index.ts';
 import { UNIT } from '../core/types.ts';
 import { tdP } from './art.ts';
 import { BAR_SIZE, crowdBars, stackBars } from './bars.ts';
@@ -16,12 +17,27 @@ import { foeTier, type FoeTier } from './tdboss.ts';
 import { drawHookAim, drawHooks } from './tdhookfx.ts';
 import { drawNav, drawNavAim } from './tdnavfx.ts';
 
+/** 敌人脚下按护甲画标记（形状 + 颜色，tdarmor.ts）；精英、首领大一圈 */
+function drawArmor(bs: TdScene, z: number): void {
+  const g = bs.armorG;
+  g.clear();
+  const u = 1 / Math.max(0.6, z);
+  for (const e of bs.s.enemies) {
+    if (e.mode !== 'in' && e.mode !== 'out') continue;
+    const sp = bs.esp.get(e.id);
+    if (!sp) continue;
+    const t = foeTier(e.kind);
+    drawArmorMark(g, TD_ENEMY_ARMOR[e.kind], sp.rig.x, sp.rig.y + 2, t === 2 ? 1.8 : t === 1 ? 1.35 : 1, u);
+  }
+}
+
 export function drawBars(bs: TdScene): void {
   const g = bs.bars;
   const f = bs.fxG;
   g.clear();
   f.clear();
   const z = bs.followT ? bs.followT.z : bs.cc.z;
+  drawArmor(bs, z);
   const now = bs.time.now;
   const bt = bs.bt;
   bt.begin();
@@ -166,7 +182,7 @@ function drawAim(bs: TdScene, f: Phaser.GameObjects.Graphics, now: number, z: nu
   const u = 1 / Math.max(0.6, z);
   const calm = !feelOn();
   // 打开的木台：塔的真实射程；空台悬停 / 压着塔卡时预览那座塔 1 阶的射程
-  const sl = s.slots[bs.openSlot];
+  const sl = s.slots[bs.openSlot] ?? s.slots[bs.quick.slot];
   if (sl) {
     const t = s.towers.find((q) => q.id === sl.tower);
     if (t) {

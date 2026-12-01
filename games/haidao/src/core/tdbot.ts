@@ -65,6 +65,8 @@ const hits = (t: TdTower, armor: TdArmor): number => (isTdTowerKind(t.kind) ? co
 const isLight = (t: TdTower): boolean => t.branch.includes('gunTower.lighthouse');
 /** 灯塔够不够：雾区有几片就要几座（一座只照得到一段路），最多三座；只有雾船没有雾区时一座 */
 const needLight = (s: TdState): boolean => s.towers.filter(isLight).length < Math.max(1, Math.min(3, s.level.fogZones?.length ?? 0));
+/** 预告里有雾、灯塔还不够：画面的「下一步」先领人造火枪塔、升 3 阶、选灯塔（td-ui.ts 的 pickStep） */
+export const wantLight = (s: TdState, pv: WavePreview[]): boolean => outlook(s, pv).fog && needLight(s);
 
 /** 一种塔 1 阶时每 100 金的"有效输出"：秒伤 × 一次打几个（溅射按平均打到 2 个）× 射程（按 6 格折）÷ 造价。只用来给机器人排序 */
 function towerValue(k: TdTowerKind): number {

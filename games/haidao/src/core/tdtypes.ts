@@ -434,7 +434,8 @@ export type TdEvent =
       by: 'tower' | 'hero' | 'gun' | 'shell';
       /** 来源自己的 id：塔 id、营 id；英雄是 -1 */
       id: number; x0: number; y0: number; x1: number; y1: number; t1: number; /** 打的是哪个敌人（直射的弹道画面跟着它飞） */ target?: number }
-  | { type: 'hit'; id: number; dmg: number }
+  /** m：克制倍率 ×100（150 多打一半、100 照常、50 只打一半），只给画面上色，不进规则 */
+  | { type: 'hit'; id: number; dmg: number; m: number }
   | { type: 'die'; id: number; kind: TdEnemyKind }
   | { type: 'explode'; x: number; y: number; r: number }
   | { type: 'grab'; id: number; n: number }

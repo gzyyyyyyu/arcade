@@ -12,6 +12,8 @@ import { EASE, SINK_MS } from './motion.ts';
 import { deathStyleFor } from './rig.ts';
 import { trackOf, isHeavyDmg } from './dmgkind.ts';
 import { bigEvent } from './fx.ts';
+import { foeTier } from './tdboss.ts';
+import { MULTI_STOP_GAP_MS, multiKillText, pileKills } from './tdkills.ts';
 import { vibrate, isBigBlast, HEAVY_HIT, REDUCED } from './feel.ts';
 import { shotTracks } from './tdfx.ts';
 import { put } from './ground.ts';
@@ -264,7 +266,7 @@ export function onEvent(bs: TdScene, e: TdEvent): void {
       const heavy = e.dmg >= HEAVY_HIT;
       // 同一拍刚被盾挡下（guard 先于 hit 推出）：灰字，一眼看出打在盾上了
       const muted = bs.guardTick.get(e.id) === s.tick;
-      bs.dn.add(dmgKeyOf(bs).keyFor(e.id, sp.rig.x, sp.rig.y, bs.time.now), e.dmg, sp.rig.x, sp.rig.y - 40, true, heavy && !muted, muted);
+      bs.dn.add(dmgKeyOf(bs).keyFor(e.id, sp.rig.x, sp.rig.y, bs.time.now), e.dmg, sp.rig.x, sp.rig.y - 40, true, heavy && !muted, muted, e.m > 100 ? 'good' : e.m < 100 ? 'weak' : '');
       bs.pt.sparks(sp.rig.x, sp.rig.y - 20, heavy ? 3 : 2);
       break;
     }
@@ -284,8 +286,14 @@ export function onEvent(bs: TdScene, e: TdEvent): void {
         if (ship) sinkFx(bs, sp.rig.x, sp.rig.y, e.kind === 'king' ? 1.6 : 1);
         // 飘的金币按规则实际给的（接了战书翻倍、富港周打折）
         const g = dead ? killGold(s, dead, TD2_ENEMIES[e.kind].gold) : TD2_ENEMIES[e.kind].gold;
-        ftx(bs, sp.rig.x, sp.rig.y - 34, `+${g}`, '#ffe885', 14);
+        // 击杀金先攒着，这一拍的事件放完后按堆合成一个数飘（flushKills），一炮倒一片时不再是一串「+1」
+        bs.killBuf.push({ x: sp.rig.x, y: sp.rig.y, gold: g });
         if (e.kind === 'captain' || e.kind === 'king') bigEvent(bs, bs.hs, 'bossDown');
+        // 精英倒下：一圈尘土 + 金币迸出来，不顿帧（顿帧只给三杀以上和首领）
+        else if (foeTier(e.kind) === 1) {
+          bs.pt.ringBurst(sp.rig.x, sp.rig.y, 0.9);
+          bs.pt.coins(sp.rig.x, sp.rig.y - 20, 5);
+        }
         // 大副倒下：原地一圈尘土，散出来的水手从这里冲出去（spawn 事件照常建人）；字飘得比伤害数字高，不被盖住
         if (e.kind === 'mate') {
           bs.pt.ringBurst(sp.rig.x, sp.rig.y, 1.2);
@@ -599,3 +607,28 @@ function waveSub(bs: TdScene, w: number): string {
   if (mod) return `本周海况：${TIDE_MODS[mod].name}，${TIDE_MODS[mod].desc}`;
   return s.level.waves[w]?.note ?? '';
 }
+
+/** 这一拍倒下的人按堆合成击杀金飘字；一堆 ≥ 3 个出连杀字，三杀以上轻顿一下（3 秒内最多一次） */
+export function flushKills(bs: TdScene): void {
+  const buf = bs.killBuf;
+  if (buf.length === 0) return;
+  const piles = pileKills(buf, KILL_PILE_R);
+  buf.length = 0;
+  let big = false;
+  for (const p of piles) {
+    ftx(bs, p.x, p.y - 34, `+${p.gold}`, '#ffe885', p.n >= 3 ? 16 : 14);
+    const t = multiKillText(p.n);
+    if (!t) continue;
+    big = true;
+    ftx(bs, p.x, p.y - 70, t, '#ffd34a', p.n >= 5 ? 20 : 18);
+    bs.pt.ringBurst(p.x, p.y, Math.min(1.6, 0.6 + p.n * 0.15));
+  }
+  const now = bs.time.now;
+  if (big && now - bs.multiAt >= MULTI_STOP_GAP_MS) {
+    bs.multiAt = now;
+    bigEvent(bs, bs.hs, 'multiKill');
+  }
+}
+
+/** 一炮打倒的人算一堆的半径（世界像素，约 1.5 格） */
+const KILL_PILE_R = 90;

@@ -53,12 +53,14 @@ import { act, tap, hover, press, cancelAll, callWave, toggleHero, rightClick, he
 import { newCycle } from './tdpick.ts';
 import { canCall, buildUi, updateHud, togglePause, placePaused } from './tdhud.ts';
 import { closeSheet, showBest, wreckOf, slotSig, renderSheet, reopenWatch } from './tdsheet.ts';
-import { onEvent } from './tdevents.ts';
+import { flushKills, onEvent } from './tdevents.ts';
 import { type ReasonLog, newReasonLog } from './tdreason.ts';
 import { sync } from './tdsync.ts';
 import { endFxLead, finish } from './tdresult.ts';
 import { STEP_MS } from './motion.ts';
 import { DEV } from './devflags.ts';
+import { TdQuick } from './tdquick.ts';
+import type { Kill } from './tdkills.ts';
 
 export class TdScene extends Phaser.Scene {
   r = 1;
@@ -86,6 +88,8 @@ export class TdScene extends Phaser.Scene {
   /** 最近飘的「+N」字（tdhud.ts 的 ftx 往里并，fxlayout.ts 的 pickMerge） */
   ftRecent: Array<Recent & { n: number; txt: Phaser.GameObjects.Text }> = [];
   bars!: Phaser.GameObjects.Graphics;
+  /** 敌人脚下的护甲标记（tdarmor.ts），贴地、压在建筑下面 */
+  armorG!: Phaser.GameObjects.Graphics;
   fxG!: Phaser.GameObjects.Graphics;
   /** 屏边箭头：界面根相对父级的缩进缓存，和上次量的时刻 */
   edgeOx = 0;
@@ -182,6 +186,12 @@ export class TdScene extends Phaser.Scene {
   /** 「现在撤退？」确认框开着：和面板一样停住，免得想的工夫宝藏被抢 */
   askingEnd = false;
   sheet: HTMLElement | null = null;
+  /** 造塔转盘和塔头的升阶小牌（tdquick.ts） */
+  quick!: TdQuick;
+  /** 这一拍倒下的人（位置、击杀金），事件放完后 flushKills 按堆合成飘字 */
+  readonly killBuf: Kill[] = [];
+  /** 上一次三杀顿帧的时间（墙钟毫秒） */
+  multiAt = -1e9;
   sheetSig = '';
   /** 卖塔要点两下：第一下按钮变红"再点一下确认"，2 秒内第二下才卖 */
   sellArmed = -1;
@@ -293,6 +303,7 @@ export class TdScene extends Phaser.Scene {
     drawFog(this);
     this.fxG = this.add.graphics().setDepth(DEPTH.hudFx);
     this.bars = this.add.graphics().setDepth(DEPTH.bars);
+    this.armorG = this.add.graphics().setDepth(DEPTH.groundRing);
     this.hs = new HitStop();
     this.kegAt = -999;
     this.hooks = [];
@@ -339,7 +350,8 @@ export class TdScene extends Phaser.Scene {
       esc: () => cancelAll(this),
       space: () => (canCall(this) && !this.sheet ? callWave(this) : this.fit.back()),
       digit: (n) => {
-        const cards = this.sheet?.querySelectorAll('.hd-td-tower, .hd-td-branch');
+        const host = this.sheet ?? (this.quick.slot >= 0 ? this.ui.querySelector('.hd-rmenu') : null);
+        const cards = host?.querySelectorAll('.hd-td-tower, .hd-tdq-build, .hd-td-branch');
         if (cards && cards.length > 0) pressNth(cards, n - 1);
         else if (!this.sheet) pressNth(this.ui.querySelectorAll('.hd-td-bottom .hd-btn:not(.hd-td-herobtn)'), n - 1);
       },
@@ -360,6 +372,7 @@ export class TdScene extends Phaser.Scene {
     window.addEventListener('keydown', letters);
     this.events.once('shutdown', () => window.removeEventListener('keydown', letters));
     buildUi(this);
+    this.quick = new TdQuick(this);
     trainTdInit(this);
     // 镜头按岛适配：整座岛、临时塔位、所有登陆口（含落潮那条）都在顶栏和操作区之间的可见区里，敌人一落地就看得见
     this.fit = new FitCam(this, this.cc, this.ui, () => this.fitIsland(), this.r, () => this.fitContent(), () => introFocus(this));
@@ -504,6 +517,7 @@ export class TdScene extends Phaser.Scene {
     this.esc?.frame(this.acc / STEP_MS, this.time.now);
     updateHud(this);
     fitMarks(this);
+    this.quick.frame();
     if (this.openSlot >= 0 && slotSig(this) !== this.sheetSig) renderSheet(this);
     reopenWatch(this);
     if (this.followT) this.followCam(this.followT);
@@ -547,6 +561,7 @@ export class TdScene extends Phaser.Scene {
     const ev = stepTd(this.s, acts);
     if (this.s.wave !== before) drawTide(this, false);
     for (const e of ev) onEvent(this, e);
+    flushKills(this);
     if (this.s.over && !this.ended) {
       this.ended = true;
       setTimeout(() => finish(this), 1100 - endFxLead());

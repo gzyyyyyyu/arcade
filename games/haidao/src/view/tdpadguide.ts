@@ -154,7 +154,7 @@ export function hudBoxes(root: HTMLElement, levels = 2): Box[] {
 }
 
 /** 世界坐标 → 视口里的 CSS 像素 */
-function toCss(bs: TdScene, x: number, y: number): { x: number; y: number } {
+export function toCss(bs: TdScene, x: number, y: number): { x: number; y: number } {
   const cam = bs.cameras.main;
   const c = bs.game.canvas.getBoundingClientRect();
   return { x: c.left + ((x - cam.worldView.x) * cam.zoom) / bs.r, y: c.top + ((y - cam.worldView.y) * cam.zoom) / bs.r };

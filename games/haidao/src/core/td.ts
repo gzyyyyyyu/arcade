@@ -413,7 +413,7 @@ function damageEnemy(s: TdState, ev: TdEvent[], e: TdEnemy, dmg: number, h: Hit)
   const wet = h.dt === 'fire' && raining(s) ? TD2_EVENT.rain.firePct : 100;
   const d = Math.floor((Math.floor((dmg * wet) / 100) * m) / 100);
   e.hp -= d;
-  ev.push({ type: 'hit', id: e.id, dmg: d });
+  ev.push({ type: 'hit', id: e.id, dmg: d, m });
   if (def.phase && e.hp * 100 <= e.maxHp * def.phase.at) {
     shiftPhase(s, ev, e, def.phase);
     return;

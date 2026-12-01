@@ -563,9 +563,13 @@ export class Particles {
       const v = (big ? 170 : 130) + (i % 4) * 22;
       this.emit('confetti', x, y, { vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: 210, life: (big ? 1300 : 1000) + (i % 5) * 60, s0: 1, s1: 0.8, vr: (i % 2 ? 1 : -1) * (8 + (i % 3) * 4), rot: i, tint: COL[i % COL.length], depth: DEPTH.coinBurst });
     }
-    const m = big ? 8 : 5;
+    this.coins(x, y, big ? 8 : 5);
+  }
+
+  /** 几枚金币扇形抛起再落下（升级庆祝、守岛精英倒下） */
+  coins(x: number, y: number, m: number): void {
     for (let i = 0; i < m; i++) {
-      const a = -Math.PI / 2 + ((i / (m - 1)) - 0.5) * 1.6;
+      const a = -Math.PI / 2 + ((i / Math.max(1, m - 1)) - 0.5) * 1.6;
       const v = 120 + (i % 3) * 25;
       this.emit('coin', x, y, { vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: 380, life: 800 + (i % 3) * 80, s0: 1.1, s1: 0.9, vr: (i % 2 ? 1 : -1) * 6, depth: DEPTH.coin });
     }
@@ -607,7 +611,12 @@ interface DNum {
   push: number;
   /** 打在盾正面被挡掉大半的伤害：灰字 */
   muted: boolean;
+  /** 守岛的克制：good 多打一半（绿字、后面带「克」）、weak 只打一半（橙字）；不分的为空 */
+  tone: DmgTone;
 }
+
+/** 伤害数字的克制色调（守岛按 hit 事件的倍率给；登陆战不分） */
+export type DmgTone = '' | 'good' | 'weak';
 
 /** 淡出从 FADE_AT 开始、到 life 结束；合并时 age 拉回到 HOLD_AT */
 const FADE_AT = 560;
@@ -649,9 +658,10 @@ export class DamageNumbers {
   }
 
   /** big：这一下本身就很重（炮击、暴击）；累加到够大也算大数字。muted：打在盾正面被挡掉的，灰字、不和别的数字合并 */
-  add(key: string, dmg: number, x: number, y: number, unit: boolean, big: boolean, muted = false): void {
+  add(key: string, dmg: number, x: number, y: number, unit: boolean, big: boolean, muted = false, tone: DmgTone = ''): void {
     if (dmg <= 0) return;
     if (muted) key = `${key}:g`;
+    else if (tone) key = `${key}:${tone}`;
     const e = this.pool.find((q) => q.on && q.key === key);
     // 合并太久的放手：清掉 key，让它照常往上飘、淡出
     if (e && e.born > MERGE_MAX) e.key = '';
@@ -669,7 +679,7 @@ export class DamageNumbers {
     if (!p) {
       if (this.pool.length < this.max) {
         const t = this.scene.add.text(0, 0, '', { fontFamily: 'system-ui,"PingFang SC","Microsoft YaHei",sans-serif', fontStyle: '900', fontSize: `${16 * this.r}px`, color: '#fff', stroke: '#2b1a15', strokeThickness: 3.5 * this.r }).setOrigin(0.5).setDepth(DEPTH.fogMist).setVisible(false);
-        p = { t, on: false, key: '', age: 0, born: 0, x0: 0, y0: 0, cy: 0, big: false, unit: false, sum: 0, shown: 0, bump: 0, look: '', push: 0, muted: false };
+        p = { t, on: false, key: '', age: 0, born: 0, x0: 0, y0: 0, cy: 0, big: false, unit: false, sum: 0, shown: 0, bump: 0, look: '', push: 0, muted: false, tone: '' };
         this.pool.push(p);
       } else {
         // 满了：只有更大的才能顶掉屏上最小的那个，小数字直接并掉（它的伤害不重要）
@@ -697,6 +707,7 @@ export class DamageNumbers {
     p.big = !muted && (big || dmg >= 120);
     p.unit = unit;
     p.muted = muted;
+    p.tone = muted ? '' : tone;
     p.sum = dmg;
     p.shown = dmg;
     p.bump = 1;
@@ -709,12 +720,13 @@ export class DamageNumbers {
 
   private paint(p: DNum): void {
     const sz = p.big ? 19 : 12;
-    const look = `${sz}|${p.muted ? 'm' : p.big ? 'g' : p.unit ? 'u' : 'w'}`;
+    const look = `${sz}|${p.muted ? 'm' : p.tone || (p.big ? 'g' : p.unit ? 'u' : 'w')}`;
     if (p.look !== look) {
       p.look = look;
-      p.t.setStyle({ fontSize: `${sz * this.r}px`, color: p.muted ? '#bdb6a8' : p.big ? '#ffd23f' : p.unit ? '#ff9a8a' : '#ffffff', stroke: '#2b1a15', strokeThickness: (p.big ? 4.5 : 3.5) * this.r });
+      const color = p.muted ? '#bdb6a8' : p.tone === 'good' ? '#7dff9a' : p.tone === 'weak' ? '#ffb054' : p.big ? '#ffd23f' : p.unit ? '#ff9a8a' : '#ffffff';
+      p.t.setStyle({ fontSize: `${sz * this.r}px`, color, stroke: '#2b1a15', strokeThickness: (p.big ? 4.5 : 3.5) * this.r });
     }
-    p.t.setText(`-${p.shown}`);
+    p.t.setText(p.tone === 'good' ? `-${p.shown}克` : `-${p.shown}`);
   }
 
   private update(dt: number): void {

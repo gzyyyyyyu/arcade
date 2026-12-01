@@ -649,12 +649,12 @@ try {
       const inf = await info();
       const si = inf.slots.findIndex((q) => q.tower < 0 && !q.wreck);
       if (si < 0) throw new Error('没有空的木台');
-      for (let t = 0; t < 4 && !(await page.locator('.hd-td-tower[data-kind="cannon"]').count()); t++) {
+      for (let t = 0; t < 4 && !(await page.locator(':is(.hd-td-tower, .hd-tdq-build)[data-kind="cannon"]').count()); t++) {
         const p = await pt(inf.slots[si]!.x, inf.slots[si]!.y);
         await tap(p.x, p.y);
         await page.waitForTimeout(400);
       }
-      if (!(await page.locator('.hd-td-tower[data-kind="cannon"]').count())) throw new Error('点木台没弹出造塔面板');
+      if (!(await page.locator(':is(.hd-td-tower, .hd-tdq-build)[data-kind="cannon"]').count())) throw new Error('点木台没弹出造塔面板');
       return si;
     };
 
@@ -1001,8 +1001,14 @@ try {
       });
       await attempt('守岛木台造塔面板', async () => {
         const si = await buildSheet();
+        // 点空木台先弹造塔转盘；「详情」进原来的面板，两样都量
+        if (await page.locator('.hd-td .hd-rmenu .hd-tdq-info').count()) {
+          await snap('守岛造塔转盘');
+          await click('.hd-td .hd-rmenu .hd-tdq-info');
+          await page.waitForTimeout(400);
+        }
         await snap('守岛木台造塔面板');
-        await click('.hd-td-tower[data-kind="cannon"]');
+        await click(':is(.hd-td-tower, .hd-tdq-build)[data-kind="cannon"]');
         await page.waitForTimeout(600);
         const p = await pt((await info()).slots[si]!.x, (await info()).slots[si]!.y);
         await tap(p.x, p.y);

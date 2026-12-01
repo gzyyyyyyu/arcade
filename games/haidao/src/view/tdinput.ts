@@ -200,7 +200,7 @@ export function tap(bs: TdScene, wx: number, wy: number): void {
     const pad = m === 'flag' ? -1 : slotFoot(bs, ux, uy);
     if (pad >= 0) {
       updateHud(bs, true);
-      return showSlot(bs, pad);
+      return openPad(bs, pad);
     }
     const h = s.hero;
     const range = m === 'keg' ? SKILL.bomb.range : m === 'reward' ? SKILL.reward.range : m === 'flag' ? SKILL.flag.range : SKILL.barricade.range;
@@ -224,7 +224,7 @@ export function tap(bs: TdScene, wx: number, wy: number): void {
   // 木台：占地格 → 塔身像素 → 同点连点循环（高塔盖住后面的台时，再点一次选到被压住的）
   const si = slotAt(bs, wx, wy, bs.slotCycle) ?? -1;
   // 木台（压着沉船的也一样打开面板：花钱清掉或者让英雄去打）
-  if (si >= 0) return showSlot(bs, si);
+  if (si >= 0) return openPad(bs, si);
   closeSheet(bs);
   // 受损或被炸的墙：修
   const wl = s.walls.find((q) => q.x === Math.floor(ux / UNIT) && q.y === Math.floor(uy / UNIT) && q.hp < q.maxHp);
@@ -239,6 +239,13 @@ export function tap(bs: TdScene, wx: number, wy: number): void {
   // 没选中英雄时点空地什么都不做：点哪英雄就往哪跑太乱
   if (!sel) return;
   heroGo(bs, ux, uy, wx, wy);
+}
+
+/** 点木台：空台弹造塔转盘（再点同一块收起），其余（有塔、沉船、营、被挡）开面板 */
+function openPad(bs: TdScene, i: number): void {
+  if (bs.quick.slot === i) return bs.quick.closeRing();
+  if (bs.quick.canRing(i)) return bs.quick.openRing(i);
+  showSlot(bs, i);
 }
 
 /** 叫英雄去 (ux, uy)：落点是沉船、木桶就去打掉，否则走过去（点选、拖英雄、右键共用） */

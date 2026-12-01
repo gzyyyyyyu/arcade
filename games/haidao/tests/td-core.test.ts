@@ -229,7 +229,7 @@ describe('守岛：炸药桶、地雷', () => {
       { id: 901, kind: 'parrot', wave: 0, x: s.hero.x, y: s.hero.y - 200, hp: 10000, maxHp: 10000, mode: 'in', carry: 0, hx: 0, hy: 0, cd: 1e9, slowUntil: 0, slowPct: 0, face: 1, trail: [] },
     );
     const hits = run(s, (st) => st.tick > 12, 20).filter((e) => e.type === 'hit');
-    expect(hits).toContainEqual({ type: 'hit', id: 900, dmg: want });
+    expect(hits).toContainEqual(expect.objectContaining({ type: 'hit', id: 900, dmg: want }));
     expect(hits.some((e) => e.type === 'hit' && e.id === 901)).toBe(false);
   });
 

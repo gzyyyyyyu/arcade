@@ -165,16 +165,36 @@ export async function td(c: ShotCtx): Promise<boolean> {
       const p = await pt(sl.x, sl.y);
       await tap(p.x, p.y);
       await page.waitForTimeout(400);
+      // 点空木台弹造塔转盘（tdquick.ts）：每颗钮 ≥ 44、整圈在屏里
+      const ring = await page.locator('.hd-td .hd-rmenu .hd-ringbtn').evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).map((r) => ({ l: r.left, t: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height })));
+      if (!ring.length) throw new Error('点空木台没弹出造塔转盘');
+      const vw = page.viewportSize()!;
+      for (const r of ring) {
+        if (r.w < 44 || r.h < 44) throw new Error(`转盘钮小于 44：${Math.round(r.w)}×${Math.round(r.h)}`);
+        if (r.l < 0 || r.t < 0 || r.r > vw.width || r.b > vw.height) throw new Error('转盘出了屏');
+      }
+      await shot('build-ring');
+      await check('造塔转盘');
+      // 「详情」开原来的造塔面板
+      await click('.hd-td .hd-rmenu .hd-tdq-info');
+      await page.waitForTimeout(400);
       await shot('build-menu');
       await check('建塔菜单');
       // 建塔面板不放克制表（整表只在敌人图鉴里），每张塔卡写着克谁
       if (await page.locator('.hd-td-sheet .hd-ctr').count()) throw new Error('建塔面板里不该再有克制表');
       if (!(await page.locator('.hd-td-tower .hd-td-ctr').count())) throw new Error('塔卡上没写克谁');
       // 电脑用数字键选塔（建塔菜单开着时 1 = 第一种），手机点卡片
-      if (v.hasTouch) await click('.hd-td-tower[data-kind="cannon"]');
+      if (v.hasTouch) await click(':is(.hd-td-tower, .hd-tdq-build)[data-kind="cannon"]');
       else await page.keyboard.press(String((await page.locator('.hd-td-tower').evaluateAll((els) => els.findIndex((e) => (e as HTMLElement).dataset.kind === 'cannon'))) + 1));
       await page.waitForTimeout(600);
       if ((await info()).slots[si]!.tower < 0) throw new Error('没造出塔');
+      // 钱够升阶时塔头上出「↑ 价」小牌（点按区 ≥ 44）
+      const chip = page.locator(`.hd-td .hd-tdq-chip[data-slot="${si}"]`);
+      if (await chip.count()) {
+        const r = (await chip.boundingBox())!;
+        if (r.width < 44 || r.height < 44) throw new Error(`升阶小牌小于 44：${Math.round(r.width)}×${Math.round(r.height)}`);
+        await shot('tower-chip');
+      }
       // 造完塔可能开打、竖屏镜头跟拍挪了位置：重新取这块台的屏幕坐标
       const q = await pt(sl.x, sl.y);
       await tap(q.x, q.y);
@@ -209,12 +229,17 @@ export async function td(c: ShotCtx): Promise<boolean> {
       if (after.slots[si]!.tower >= 0) throw new Error('卖了塔还在');
       if (after.gold <= gold0) throw new Error(`卖塔没退钱：${gold0} → ${after.gold}`);
       await shot('sold');
-      // 再造回一座，好守
+      // 再造回一座，好守。只是顺手：负载高时这一步已到下一波，海盗正走过这块台（造不了、钮灰着），造不成就跳过，上面该查的都查过了
       const q3 = await pt(sl.x, sl.y);
       await tap(q3.x, q3.y);
       await page.waitForTimeout(400);
-      await click('.hd-td-tower[data-kind="cannon"]');
+      await page
+        .locator(':is(.hd-td-tower, .hd-tdq-build)[data-kind="cannon"]:not(:disabled)')
+        .first()
+        .click({ timeout: 3000 })
+        .catch(() => undefined);
       await page.waitForTimeout(400);
+      await page.keyboard.press('Escape');
       if (await page.locator('.hd-td-sheet .hd-x').count()) await click('.hd-td-sheet .hd-x');
     })) &&
     (await step('水手营', async () => {
@@ -226,6 +251,11 @@ export async function td(c: ShotCtx): Promise<boolean> {
       const p = await pt(sl.x, sl.y);
       await tap(p.x, p.y);
       await page.waitForTimeout(400);
+      // 空台先弹转盘，营在「详情」面板里
+      if (await page.locator('.hd-td .hd-rmenu .hd-tdq-info').count()) {
+        await click('.hd-td .hd-rmenu .hd-tdq-info');
+        await page.waitForTimeout(400);
+      }
       if (!(await page.locator('.hd-td-campbtn').count())) {
         if (await page.locator('.hd-td-sheet .hd-x').count()) await click('.hd-td-sheet .hd-x');
         return;
@@ -406,7 +436,7 @@ export async function tide(c: ShotCtx): Promise<boolean> {
       const p = await pt(inf.slots[0]!.x, inf.slots[0]!.y);
       await tap(p.x, p.y);
       await page.waitForTimeout(400);
-      await click('.hd-td-tower[data-kind="cannon"]');
+      await click(':is(.hd-td-tower, .hd-tdq-build)[data-kind="cannon"]');
       await page.waitForTimeout(600);
       if ((await info()).slots[0]!.tower < 0) throw new Error('没造出塔');
       const hp = await pt(10, 7);
@@ -506,7 +536,7 @@ export async function tdLive(c: ShotCtx): Promise<boolean> {
       const p = await pt(inf.slots[0]!.x, inf.slots[0]!.y);
       await tap(p.x, p.y);
       await page.waitForTimeout(400);
-      await click('.hd-td-tower[data-kind="cannon"]');
+      await click(':is(.hd-td-tower, .hd-tdq-build)[data-kind="cannon"]');
       await page.waitForTimeout(600);
       if ((await info()).slots[0]!.tower < 0) throw new Error('没造出塔');
       // 英雄挪到 (10, 7)；手机竖屏这点可能压在常显的预告卡下面（点到会开图鉴），压着就挪到刚造的塔旁边

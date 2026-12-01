@@ -56,7 +56,7 @@ export async function escort(c: ShotCtx): Promise<boolean> {
         const si = inf.slots.findIndex((q) => q.tower < 0 && !q.wreck);
         if (si < 0) throw new Error('没有空的木台');
         // 竖屏镜头在跟船，木台的屏幕位置会动：点不开面板就重新取坐标再点（最多 4 次）
-        for (let t = 0; t < 4 && !(await page.locator('.hd-td-tower[data-kind="cannon"]').count()); t++) {
+        for (let t = 0; t < 4 && !(await page.locator(':is(.hd-td-tower, .hd-tdq-build)[data-kind="cannon"]').count()); t++) {
           const p = await pt(inf.slots[si]!.x, inf.slots[si]!.y);
           await tap(p.x, p.y);
           await page.waitForTimeout(400);
@@ -65,7 +65,7 @@ export async function escort(c: ShotCtx): Promise<boolean> {
           await shot('escort-build-sheet');
           await check('护航造塔面板');
         }
-        await click('.hd-td-tower[data-kind="cannon"]');
+        await click(':is(.hd-td-tower, .hd-tdq-build)[data-kind="cannon"]');
         await page.waitForTimeout(600);
         if (await page.locator('.hd-td-sheet .hd-x').count()) await click('.hd-td-sheet .hd-x');
       }
@@ -208,12 +208,12 @@ export async function escortLive(c: ShotCtx): Promise<boolean> {
         const inf = await info();
         const si = inf.slots.findIndex((q) => q.tower < 0 && !q.wreck);
         if (si < 0) throw new Error('没有空的木台');
-        for (let t = 0; t < 4 && !(await page.locator('.hd-td-tower[data-kind="cannon"]').count()); t++) {
+        for (let t = 0; t < 4 && !(await page.locator(':is(.hd-td-tower, .hd-tdq-build)[data-kind="cannon"]').count()); t++) {
           const p = await pt(inf.slots[si]!.x, inf.slots[si]!.y);
           await tap(p.x, p.y);
           await page.waitForTimeout(400);
         }
-        await click('.hd-td-tower[data-kind="cannon"]');
+        await click(':is(.hd-td-tower, .hd-tdq-build)[data-kind="cannon"]');
         await page.waitForTimeout(600);
         if (await page.locator('.hd-td-sheet .hd-x').count()) await click('.hd-td-sheet .hd-x');
       }
