@@ -106,7 +106,7 @@ export class RushShow {
     this.chip = document.createElement('div');
     this.chip.className = 'yx-rushchip';
     this.dawn = document.createElement('div');
-    this.dawn.className = 'yx-rushdawn';
+    this.dawn.className = 'yx-dawnwash';
     d.hudRoot.append(this.dawn, this.el, this.chip);
     this.setChip(w);
   }

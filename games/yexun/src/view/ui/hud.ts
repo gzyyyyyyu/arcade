@@ -94,6 +94,7 @@ export class Hud {
   readonly homeBtn: HTMLButtonElement;
   readonly pauseBtn: HTMLButtonElement;
   private hpFill: HTMLDivElement;
+  private hpLag: HTMLDivElement;
   private boost: HTMLElement;
   private hpNow: HTMLSpanElement;
   private hpMax: HTMLSpanElement;
@@ -204,6 +205,7 @@ export class Hud {
     this.rushTag = el('div', 'yx-rushtag', tl);
     this.rushTag.style.display = 'none';
     const hp = el('div', 'yx-bar yx-hp', bars);
+    this.hpLag = el('div', 'yx-lag', hp);
     this.hpFill = el('div', 'yx-fill', hp);
     const hpText = el('span', 'yx-bar-text', hp);
     this.hpNow = el('span', '', hpText);
@@ -322,7 +324,9 @@ export class Hud {
 
   update(s: HudState): void {
     this.setEvent(s.event ?? null);
-    this.hpFill.style.width = `${(100 * s.hp) / s.hpMax}%`;
+    const hpW = `${(100 * s.hp) / s.hpMax}%`;
+    this.hpFill.style.width = hpW;
+    this.hpLag.style.width = hpW;
     // 血上限按百分比放大会带浮点尾巴（100 × 1.15 = 114.99999999999999），显示时取整；当前血不超过显示的上限
     const max = Math.round(s.hpMax);
     this.hpNow.textContent = `${Math.min(Math.ceil(s.hp), max)}`;

@@ -50,7 +50,7 @@ import { CHEST_FULL_TEXT, type Cards, describe } from '../ui/cards.ts';
 import { upgradeNeed } from '../ui/mergeHint.ts';
 import type { Hud, HudArrow, HudSlot } from '../ui/hud.ts';
 import { RaidHud } from '../ui/raidhud.ts';
-import { LOW_MEMORY } from '../viewport.ts';
+import { LOW_MEMORY, reducedMotion } from '../viewport.ts';
 import { DamageNumbers, Fx } from './fx.ts';
 import { ArmsFxView } from './fx-arms.ts';
 import { Arms2FxView } from './fx-arms2.ts';
@@ -188,11 +188,15 @@ export class GameScene extends Phaser.Scene {
   private hero!: Phaser.GameObjects.Image;
   private heroBack!: Phaser.GameObjects.Image;
   /** 开局头上冒一次的台词气泡（角色的 line）；到点收掉 */
-  private bubble: Phaser.GameObjects.Text | null = null;
+  private bubble: Phaser.GameObjects.Container | null = null;
   private bubbleUntil = 0;
   /** 台词气泡从这一刻才出：开局横幅（教学镇两条、连战第 1 关）先说完，不叠在一起（试玩 11-22） */
   private bubbleFrom = 0;
   private heroShadow!: Phaser.GameObjects.Image;
+  /** 倒下那一刻（画面时间）：主角侧倒、变灰的起点；0 = 没倒 */
+  private downAt = 0;
+  /** 局终整屏一层（晨光 / 压暗），挂在 HUD 里，场景销毁时摘掉 */
+  private endWash: HTMLDivElement | null = null;
   private lookAura: LookAura | null = null;
   private aura!: Phaser.GameObjects.Image;
   private mobs: (MobView | null)[] = [];
@@ -473,10 +477,7 @@ export class GameScene extends Phaser.Scene {
     this.hero = this.img(this.heroFrame);
     const line = CHARACTERS[this.w.setup.character ?? 'xiaodao'].line;
     // 中文没有空格，默认按空格折行等于不折：要 useAdvancedWrap 才按字折；宽 160 是 390 竖屏主角居中时右边不碰法器栏的上限
-    this.bubble = this.add
-      .text(0, 0, line, { fontFamily: 'system-ui, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif', fontSize: '15px', fontStyle: 'bold', color: '#2a1f14', backgroundColor: '#fff6dc', padding: { x: 8, y: 5 }, wordWrap: { width: 160, useAdvancedWrap: true }, align: 'center' })
-      .setOrigin(0.5, 1)
-      .setDepth(9300);
+    this.bubble = this.speechBubble(line);
     this.bubbleFrom = this.now + (this.raid?.teach ? 10_900 : this.w.rush ? 2_000 : 0);
     this.bubbleUntil = this.bubbleFrom + 3600;
     this.bubble.setVisible(this.bubbleFrom <= this.now);
@@ -491,6 +492,55 @@ export class GameScene extends Phaser.Scene {
     cam.centerOn(this.w.x, this.w.y);
     music.start('night');
     music.setIntensity(0);
+  }
+
+  /** 台词气泡：奶油底、墨描边、圆角，底边中间一个小尾巴指着主角（界面卡通样式，docs/art.md 第 6 节）；原点在尾巴尖 */
+  private speechBubble(line: string): Phaser.GameObjects.Container {
+    const text = this.add
+      .text(0, 0, line, { fontFamily: 'system-ui, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif', fontSize: '15px', fontStyle: 'bold', color: '#17131c', wordWrap: { width: 160, useAdvancedWrap: true }, align: 'center' })
+      .setOrigin(0.5, 1);
+    const w = text.width + 20;
+    const h = text.height + 12;
+    const tail = 9;
+    text.setY(-tail - 6);
+    const g = this.add.graphics();
+    // 先垫一层墨色（外扩 2.5 像素当描边、再往下 3 像素当下沿阴影），再盖奶油底
+    g.fillStyle(0x17131c, 1);
+    g.fillRoundedRect(-w / 2 - 2.5, -tail - h - 2.5, w + 5, h + 8, 12);
+    g.fillTriangle(-10, -tail, 10, -tail, 0, 4);
+    g.fillStyle(0xfbf5e4, 1);
+    g.fillRoundedRect(-w / 2, -tail - h, w, h, 10);
+    g.fillTriangle(-7, -tail - 1, 7, -tail - 1, 0, 0);
+    return this.add.container(0, 0, [g, text]).setDepth(9300);
+  }
+
+  /** 倒下：主角侧倒变灰（draw 里按 downAt 走），魂火往上飘，四周压暗发冷 */
+  private onDown(): void {
+    this.downAt = this.now;
+    this.washEnd('yx-downfade');
+    if (reducedMotion() || LOW_MEMORY) return;
+    for (let k = 0; k < 7; k++) {
+      this.fx.spawn({ frame: 'mote', x: this.w.x + (Math.random() - 0.5) * 30, y: this.w.y - 10, life: 900 + Math.random() * 500, vx: (Math.random() - 0.5) * 0.03, vy: -0.05 - Math.random() * 0.04, s0: 0.9, s1: 0.3, a0: 0.9, a1: 0, tint: 0xa8c8ff, depth: 9200 });
+    }
+  }
+
+  /** 守夜天亮：晨光由暗转亮，主角身边冒一圈金色光点往上飘 */
+  private onDawnWin(): void {
+    this.washEnd('yx-dawnwash');
+    if (reducedMotion() || LOW_MEMORY) return;
+    for (let k = 0; k < 16; k++) {
+      const a = (k / 16) * Math.PI * 2;
+      this.fx.spawn({ frame: 'mote', x: this.w.x + Math.cos(a) * 26, y: this.w.y + Math.sin(a) * 14 - 10, life: 1000 + Math.random() * 400, vx: Math.cos(a) * 0.04, vy: -0.07 - Math.random() * 0.05, s0: 1.1, s1: 0.4, a0: 1, a1: 0, tint: 0xffd23a, depth: 9200 });
+    }
+  }
+
+  private washEnd(cls: 'yx-dawnwash' | 'yx-downfade'): void {
+    if (this.endWash) return;
+    const el = document.createElement('div');
+    el.className = `${cls} on`;
+    this.d.hud.root.append(el);
+    this.endWash = el;
+    this.events.once(Phaser.Scenes.Events.DESTROY, () => el.remove());
   }
 
   /**
@@ -1121,6 +1171,7 @@ export class GameScene extends Phaser.Scene {
           if (this.raid) {
             // 夜探：撤出、迷失的提示在 Escape / Lost 里放过了，这里只补倒下的声音
             if (ev.a[i] !== 1 && this.raid.outcome === 'dead') {
+              this.onDown();
               sfx.play('death');
               this.shake(320, 0.008);
               this.haptics.down();
@@ -1130,6 +1181,7 @@ export class GameScene extends Phaser.Scene {
           if (this.w.rush) {
             // 连战：全清的演出在 Ev.Rush 里放过了，这里只补倒下、到点的声音
             if (ev.a[i] !== 1) {
+              this.onDown();
               sfx.play('death');
               this.haptics.down();
               this.d.banners.say('倒下了', 'warn', 2400, `连战 ${this.w.rushDown}/${RUSH_TOTAL}`);
@@ -1137,6 +1189,8 @@ export class GameScene extends Phaser.Scene {
             break;
           }
           sfx.play(ev.a[i] === 1 ? 'dawn' : 'death');
+          if (ev.a[i] === 1) this.onDawnWin();
+          else this.onDown();
           if (ev.a[i] !== 1) this.shake(320, 0.008);
           if (ev.a[i] !== 1) this.haptics.down();
           else if (ev.b[i] === 1) this.haptics.big();
@@ -1978,6 +2032,14 @@ export class GameScene extends Phaser.Scene {
     const hd = hy + 40;
     this.hero.setPosition(hx, hy - bob * 0.8).setScale(sx, sy).setRotation(0).setDepth(hd).setAlpha(blink ? 0.7 : 1);
     this.heroBack.setPosition(hx, hy - bob * 0.8 + 1).setScale(sx * 1.07, sy * 1.05).setRotation(this.hero.rotation).setDepth(hd - 0.1).setAlpha(this.hero.alpha);
+    if (this.downAt) {
+      // 倒下 0.38 秒侧倒（先慢后快、落地轻弹一下），朝面向的反方向倒，变灰
+      const p = reducedMotion() ? 1 : Math.min(1, (this.now - this.downAt) / 380);
+      const e = p < 1 ? p * p : 1;
+      const r = -face * 1.4 * e;
+      this.hero.setRotation(r).setY(hy + 6 * e).setTint(0x8c92a6);
+      this.heroBack.setRotation(r).setY(hy + 7 * e);
+    }
     this.heroShadow.setPosition(hx, hy).setDepth(-400);
     this.lookAura?.update(hx, hy, walking && moving, this.now);
     if (this.bubble) {
@@ -1985,7 +2047,19 @@ export class GameScene extends Phaser.Scene {
       if (this.now > this.bubbleUntil || this.w.phase === 'choose') {
         this.bubble.destroy();
         this.bubble = null;
-      } else this.bubble.setPosition(hx, hy - 82).setVisible(this.now >= this.bubbleFrom).setAlpha(Math.min(1, (this.bubbleUntil - this.now) / 500));
+      } else {
+        // 弹出 0.2 秒（略过头再回来），最后 0.4 秒往上飘着淡掉
+        const t = this.now - this.bubbleFrom;
+        const left = this.bubbleUntil - this.now;
+        const still = reducedMotion();
+        const pop = still || t >= 200 ? 1 : popEase(t / 200);
+        const rise = still ? 0 : Math.max(0, 1 - left / 400) * 10;
+        this.bubble
+          .setPosition(hx, hy - 72 - rise)
+          .setVisible(t >= 0)
+          .setScale(pop)
+          .setAlpha(Math.min(1, left / 400));
+      }
     }
     // 被冰锥、水鬼拖慢：脚下冒冰屑
     if (slowed && !LOW_MEMORY && (this.frost += dt) > 90) {
@@ -2679,4 +2753,11 @@ export class GameScene extends Phaser.Scene {
       if (!this.bossOn) music.setIntensity(Math.min(3, Math.floor(minute / 4)) as 0 | 1 | 2 | 3);
     }
   }
+}
+
+/** 0→1 的回弹缓动：冲过头约 10% 再落回（气泡弹出用） */
+function popEase(p: number): number {
+  const c = 1.70158;
+  const q = p - 1;
+  return 1 + (c + 1) * q * q * q + c * q * q;
 }

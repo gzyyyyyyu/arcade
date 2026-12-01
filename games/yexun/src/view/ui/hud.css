@@ -103,6 +103,8 @@
 }
 .yx-sh { height: calc(11px * var(--s, 1)); width: calc(150px * var(--s, 1)); }
 .yx-fill { position: absolute; left: 0; top: 0; bottom: 0; transition: width 0.15s ease-out; }
+/* 残血尾：掉血时淡色的一截停一下再缩过去，看得出这一下掉了多少；回血时它在血条后面看不见 */
+.yx-hp .yx-lag { position: absolute; left: 0; top: 0; bottom: 0; background: #ffe2a8; transition: width 0.45s 0.25s ease-in; }
 .yx-hp .yx-fill { background: linear-gradient(#ff8a7a, #e0453a 55%, #b8312a); }
 .yx-sh .yx-fill { background: linear-gradient(#a8dcff, #4ba3e6 60%, #2f7cc0); }
 .yx-hud .yx-boost { margin-left: 6px; color: #ffd76a; font-size: var(--fs-xs, 12px); }
@@ -408,7 +410,6 @@
 .yx-hud .yx-evtag.urgent { background: rgba(150, 28, 24, 0.94); border-color: #ff5a4a; animation: yx-evpulse 0.8s ease-in-out infinite; }
 .yx-hud .yx-evtag.urgent b { color: #fff; }
 @keyframes yx-evpulse { 0%, 100% { transform: translateX(-50%) scale(1); } 50% { transform: translateX(-50%) scale(1.06); } }
-@media (prefers-reduced-motion: reduce) { .yx-hud .yx-evtag.urgent { animation: none; } }
 
 /* ── 排版：HUD 按钮三态；电脑顶栏摊宽一点，不缩在中间一条 ── */
 .yx-hud .yx-btn { transition: transform 0.08s ease-out, filter 0.12s, box-shadow 0.08s; -webkit-tap-highlight-color: transparent; }
@@ -476,7 +477,6 @@
 .yx-hud .yx-skill-tip p { margin: 3px 0 0; }
 .yx-hud .yx-skill-tip small { display: block; margin-top: 4px; opacity: 0.75; font-size: var(--fs-xs, 12px); }
 @keyframes yx-skill-ready { 50% { box-shadow: 0 3px 0 var(--ink), 0 0 22px rgba(242, 201, 76, 1); } }
-@media (prefers-reduced-motion: reduce) { .yx-hud .yx-skill.ready { animation: none; } }
 /* 技能还没解锁（教学局 2 级前）时按了键：在技能钮的位置闪一块小牌，1.4 秒淡出 */
 .yx-hud .yx-skill-lock {
   position: absolute; pointer-events: none; opacity: 0; white-space: nowrap;
@@ -507,3 +507,11 @@
 .yx-hud .yx-rushtag i { font-style: normal; font-family: 'YxBrush', serif; font-size: 16px; line-height: 20px; min-width: 20px; text-align: center; border-radius: 5px; }
 .yx-hud .yx-rushtag i.relic { background: #f2c94c; }
 .yx-hud .yx-rushtag i.affix { background: #a3322a; color: #fbf5e4; }
+
+/* 局终的整屏一层：天亮由暗转亮的晨光（守夜天亮、连战全清），倒下压暗发冷 */
+.yx-hud .yx-dawnwash { position: absolute; inset: 0; z-index: 23; pointer-events: none; opacity: 0; background: linear-gradient(to top, rgba(255, 196, 120, 0.55), rgba(255, 236, 190, 0.25) 55%, rgba(40, 50, 90, 0.35)); }
+.yx-hud .yx-dawnwash.on { animation: yx-dawnwash 2.4s ease-out forwards; }
+@keyframes yx-dawnwash { 0% { opacity: 0; background-color: rgba(10, 12, 30, 0.6); } 40% { opacity: 1; background-color: rgba(10, 12, 30, 0.3); } 100% { opacity: 1; background-color: rgba(10, 12, 30, 0); } }
+.yx-hud .yx-downfade { position: absolute; inset: 0; z-index: 23; pointer-events: none; opacity: 0; background: radial-gradient(ellipse at center, rgba(30, 36, 64, 0.1) 25%, rgba(12, 14, 30, 0.72)); }
+.yx-hud .yx-downfade.on { animation: yx-downfade 0.8s ease-out forwards; }
+@keyframes yx-downfade { to { opacity: 1; } }

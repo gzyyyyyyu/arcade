@@ -110,9 +110,6 @@
   .yx-atoast-item .k { display: none; }
   .yx-atoast-item .s { font-size: var(--fs-xs, 12px); }
 }
-@media (prefers-reduced-motion: reduce) {
-  .yx-atoast-item, .yx-atoast-item.out { animation-duration: 0.01s; }
-}
 
 /* 搭配页（codexCombos.ts）：一屏放下，不滚动；搭配表的行交给共用翻页（pager.ts）按高度切页 */
 .yx-codex .yx-cc { display: flex; flex-direction: column; gap: 8px; min-height: 0; }

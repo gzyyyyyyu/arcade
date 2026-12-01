@@ -218,6 +218,17 @@
 .yx-rhead { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .yx-rhead .yx-brush { font-size: 72px; line-height: 1; color: var(--ink); }
 .yx-result-panel.won .yx-rhead .yx-brush { color: var(--red); }
+/* 大字落墨：面板弹出后从大、虚落到纸上（略过头再回）；天亮时背后一圈金光转着散开 */
+.yx-rhead .yx-brush { position: relative; z-index: 0; animation: yx-ink 0.45s 0.12s cubic-bezier(0.25, 1.5, 0.5, 1) both; }
+.yx-result-panel.won .yx-rhead .yx-brush::before {
+  content: ''; position: absolute; z-index: -1; left: 50%; top: 50%; width: 260px; height: 260px; margin: -130px 0 0 -130px; border-radius: 50%; pointer-events: none;
+  background: repeating-conic-gradient(rgba(242, 201, 76, 0.55) 0 10deg, transparent 10deg 30deg);
+  -webkit-mask: radial-gradient(circle, #000 20%, transparent 70%); mask: radial-gradient(circle, #000 20%, transparent 70%);
+  animation: yx-rays 1.2s 0.3s ease-out both;
+}
+.yx-rtime b, .yx-rstats b { font-variant-numeric: tabular-nums; }
+@keyframes yx-ink { from { opacity: 0; transform: scale(1.7); filter: blur(6px); } 60% { opacity: 1; filter: blur(0); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes yx-rays { from { opacity: 0; transform: rotate(0) scale(0.4); } 30% { opacity: 1; } to { opacity: 0; transform: rotate(60deg) scale(1.15); } }
 .yx-rtags { display: flex; align-items: center; justify-content: flex-end; gap: 10px; min-width: 0; }
 /* 只在"·"两边的空格处折行：手机竖屏上"本周夜事 · 宝箱周 · 危险 2"不从"危""险"中间断开 */
 .yx-rtags em { min-width: 0; word-break: keep-all; }
@@ -685,8 +696,11 @@
 /* 上滑只在 .yx-entering（切页那一下，screens.ts 的 wireEnter）时播：面板会整块重画，常驻的入场动画会让每次点卡片都闪一下 */
 .yx-screen:not(.yx-result) { animation: yx-scr-in 0.18s ease-out both; }
 .yx-screen.yx-entering > .yx-panel:not(.yx-result-panel), .yx-menu.yx-entering > .yx-menu-ui > :is(.yx-quick, .yx-sel, .yx-title, .yx-stats) { animation: yx-scr-slide 0.18s ease-out both; }
+/* 系统要求减少动效：整个游戏的入场、弹跳、闪光、脉动一处收掉，直接显示终态（只放过两处靠时长表达意思的：选模式页的读秒提示、起风天气） */
 @media (prefers-reduced-motion: reduce) {
-  .yx-screen:not(.yx-result), .yx-screen > .yx-panel:not(.yx-result-panel), .yx-menu > .yx-menu-ui > :is(.yx-quick, .yx-sel, .yx-title, .yx-stats) { animation: none; }
+  #stage :not(.yx-ldnote, .yx-weather), #stage :not(.yx-ldnote, .yx-weather)::before, #stage :not(.yx-ldnote, .yx-weather)::after {
+    animation-duration: 1ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; transition-delay: 0s !important;
+  }
 }
 
 /* 按下下沉对所有设备都生效：触屏没有悬停，下沉是唯一看得见的按下反馈；有鼠标时下面两段同权重、写在后面，覆盖这里 */
