@@ -23,6 +23,7 @@ import type { EscortState } from './escorttypes.ts';
 import { escortBite, escortHullPct, escortRate, escortResult, escortShip } from './escort.ts';
 import type { TdBarricade, TdTier, TdTowerKind } from './td2types.ts';
 import type { TdAction, TdBlock, TdEnemy, TdEnemyDef, TdEnemyKind, TdEvent, TdHero, TdLevel, TdResult, TdSetup, TdSlot, TdTower, TdWall } from './tdtypes.ts';
+import { pickCard, prepExtraTicks, prepHolds, prepHpPct, prepPrint } from './tdprep.ts';
 import { inner, HIT_KEG, HIT_BURN, TD_TIER_LEVEL, mult, isAir, statsOf, towerStats, tdHeroStats, tcx, tcy, d2, ensureWaves, ensureGrid, treasureFlow, cellFlow, seen, targetable, addGold, blockGone, damageBlock, moveToward, enemyHp, gapBefore, slotTower, barricadeAt, cliffOn, onHigh, tdBuildCost, onRaisedBridge, occFor, nearestWalkable } from './tdstate.ts';
 import type { Hit, Pend, Trap, Internal, TdState } from './tdstate.ts';
 import { callFleet, driftCrates, fetchCrate, fireBattery, forgetFetch, initMech, stepCrates, stepFleet, toggleDrawbridge, toggleSluice } from './tdmech.ts';
@@ -288,7 +289,7 @@ function resolveEnemy(s: TdState, e: TdEnemy): void {
 
 function spawnEnemy(s: TdState, ev: TdEvent[], kind: TdEnemyKind, x: number, y: number, hx: number, hy: number, wave: number): TdEnemy {
   const I = inner(s);
-  const hp = enemyHp(s.level, kind, wave);
+  const hp = Math.floor((enemyHp(s.level, kind, wave) * prepHpPct(s, wave)) / 100);
   const e: TdEnemy = {
     id: I.nextId++, kind, wave, x, y, hp, maxHp: hp, mode: 'in', carry: 0, hx, hy, cd: s.tick, slowUntil: 0, slowPct: 0, face: 1, trail: [],
     px: x, py: y,
@@ -413,7 +414,7 @@ function damageEnemy(s: TdState, ev: TdEvent[], e: TdEnemy, dmg: number, h: Hit)
   const wet = h.dt === 'fire' && raining(s) ? TD2_EVENT.rain.firePct : 100;
   const d = Math.floor((Math.floor((dmg * wet) / 100) * m) / 100);
   e.hp -= d;
-  ev.push({ type: 'hit', id: e.id, dmg: d });
+  ev.push({ type: 'hit', id: e.id, dmg: d, m });
   if (def.phase && e.hp * 100 <= e.maxHp * def.phase.at) {
     shiftPhase(s, ev, e, def.phase);
     return;
@@ -767,6 +768,9 @@ function doAction(s: TdState, ev: TdEvent[], a: TdAction): void {
   switch (a.type) {
     case 'call':
       if (s.wave < s.level.waves.length) startWave(s, ev, true);
+      return;
+    case 'card':
+      pickCard(s, ev, a.id);
       return;
     case 'build': {
       const sl = s.slots[a.slot];
@@ -1780,7 +1784,7 @@ export function stepTd(s: TdState, actions: TdAction[]): TdEvent[] {
   if (s.over) return ev;
   const I = inner(s);
   for (const a of actions) doAction(s, ev, a);
-  if (s.next >= 0 && s.tick >= s.next) startWave(s, ev, false);
+  if (s.next >= 0 && s.tick >= s.next && !prepHolds(s, ev)) startWave(s, ev, false);
   stepSpawns(s, ev);
   ensureGrid(s);
   resolvePend(s, ev);
@@ -1833,7 +1837,7 @@ export function stepTd(s: TdState, actions: TdAction[]): TdEvent[] {
   if (s.vault > 0 || s.piles.length > 0) I.clearedAtEmpty = -1;
   const allSpawned = !s.level.endless && s.wave >= s.level.waves.length && I.spawns.length === 0;
   const alive = s.enemies.some((e) => e.mode === 'in' || e.mode === 'out');
-  if (s.lost >= tdLoseAt(s) || (allSpawned && !alive && I.pend.length === 0) || s.tick >= (s.level.maxTicks ?? TD_MAX_TICKS)) {
+  if (s.lost >= tdLoseAt(s) || (allSpawned && !alive && I.pend.length === 0) || s.tick >= (s.level.maxTicks ?? TD_MAX_TICKS) + prepExtraTicks(s)) {
     s.over = true;
     ev.push({ type: 'end', stars: tdResult(s).stars });
   }
@@ -1886,6 +1890,7 @@ export function tdFingerprint(s: TdState): number {
     if (t.ult || t.prio) parts.push(-31, t.ult ? TD_ULTS.findIndex((u) => u.id === t.ult) : -1, t.prio ? TD_PRIOS.indexOf(t.prio) : -1, t.fired ?? -1);
   }
   for (const sl of s.slots) parts.push(sl.tower, sl.spent ?? 0, sl.wreck ?? -1);
+  parts.push(...prepPrint(s));
   for (const w of s.walls) parts.push(w.id, w.hp);
   for (const b of s.blocks) parts.push(b.id, b.hp);
   for (const p of s.piles) parts.push(p.x, p.y, p.n, p.at);

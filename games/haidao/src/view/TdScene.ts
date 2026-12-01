@@ -51,14 +51,16 @@ import { drawCliffs } from './tdcliff.ts';
 import { drawLayout, drawProps, drawWater, drawFog, makeHero, drawTide, fitBox, contentBox, introFocus, drawEdges, tdDirector, syncFleet } from './tdworld.ts';
 import { act, tap, hover, press, cancelAll, callWave, toggleHero, rightClick, heroDrag, stepSkillQ } from './tdinput.ts';
 import { newCycle } from './tdpick.ts';
-import { canCall, buildUi, updateHud, togglePause, placePaused } from './tdhud.ts';
+import { canCall, buildUi, updateHud, togglePause, placePaused, prepPicking } from './tdhud.ts';
 import { closeSheet, showBest, wreckOf, slotSig, renderSheet, reopenWatch } from './tdsheet.ts';
-import { onEvent } from './tdevents.ts';
+import { flushKills, onEvent } from './tdevents.ts';
 import { type ReasonLog, newReasonLog } from './tdreason.ts';
 import { sync } from './tdsync.ts';
 import { endFxLead, finish } from './tdresult.ts';
 import { STEP_MS } from './motion.ts';
 import { DEV } from './devflags.ts';
+import { TdQuick } from './tdquick.ts';
+import type { Kill } from './tdkills.ts';
 
 export class TdScene extends Phaser.Scene {
   r = 1;
@@ -86,6 +88,8 @@ export class TdScene extends Phaser.Scene {
   /** 最近飘的「+N」字（tdhud.ts 的 ftx 往里并，fxlayout.ts 的 pickMerge） */
   ftRecent: Array<Recent & { n: number; txt: Phaser.GameObjects.Text }> = [];
   bars!: Phaser.GameObjects.Graphics;
+  /** 敌人脚下的护甲标记（tdarmor.ts），贴地、压在建筑下面 */
+  armorG!: Phaser.GameObjects.Graphics;
   fxG!: Phaser.GameObjects.Graphics;
   /** 屏边箭头：界面根相对父级的缩进缓存，和上次量的时刻 */
   edgeOx = 0;
@@ -175,6 +179,8 @@ export class TdScene extends Phaser.Scene {
   readonly mz = { x: 0, y: 0, gx: 0, gy: 0, z: 0 };
   /** 敌人图鉴（点预告卡打开）开着 */
   bestOpen = false;
+  /** 这一波的整备点了「不挑」（波号）：面板收起、不再停着等挑卡 */
+  prepSkip = -1;
   /** 首次提示一次只弹一条，没弹的排在这里，下一波接着弹（tdhud.ts foeHint） */
   hintQ: HintItem[] = [];
   /** 敌人最近一次被盾挡下是哪一拍（伤害数字发灰用，tdevents.ts） */
@@ -182,6 +188,12 @@ export class TdScene extends Phaser.Scene {
   /** 「现在撤退？」确认框开着：和面板一样停住，免得想的工夫宝藏被抢 */
   askingEnd = false;
   sheet: HTMLElement | null = null;
+  /** 造塔转盘和塔头的升阶小牌（tdquick.ts） */
+  quick!: TdQuick;
+  /** 这一拍倒下的人（位置、击杀金），事件放完后 flushKills 按堆合成飘字 */
+  readonly killBuf: Kill[] = [];
+  /** 上一次三杀顿帧的时间（墙钟毫秒） */
+  multiAt = -1e9;
   sheetSig = '';
   /** 卖塔要点两下：第一下按钮变红"再点一下确认"，2 秒内第二下才卖 */
   sellArmed = -1;
@@ -197,7 +209,7 @@ export class TdScene extends Phaser.Scene {
   planKey = '';
   /** 顶栏下面的首领粗血条（tdhud.ts 的 syncBossBar）；id = 正在跟的首领，pct = 上次写进样式的百分比 */
   bossUi: { root: HTMLElement; name: HTMLElement; fill: HTMLElement; id: number; pct: number } | null = null;
-  hud!: { treasure: HTMLElement; tpill: HTMLElement; wave: HTMLElement; count: HTMLElement; gold: HTMLElement; speed: HTMLButtonElement; call: HTMLButtonElement; keg: HTMLButtonElement; bar: HTMLButtonElement; hero: HTMLButtonElement; mech: HTMLButtonElement | null; hook: HTMLButtonElement | null; hint: HTMLElement; flash: HTMLElement; plan: HTMLElement; paused: HTMLElement; dare: HTMLElement | null };
+  hud!: { treasure: HTMLElement; tpill: HTMLElement; wave: HTMLElement; count: HTMLElement; gold: HTMLElement; speed: HTMLButtonElement; call: HTMLButtonElement; keg: HTMLButtonElement; bar: HTMLButtonElement; hero: HTMLButtonElement; mech: HTMLButtonElement | null; hook: HTMLButtonElement | null; hint: HTMLElement; flash: HTMLElement; plan: HTMLElement; paused: HTMLElement; dare: HTMLElement | null; prep: HTMLElement | null };
   hudTick = -1;
   hudMode = '';
   hudSig = '';
@@ -293,6 +305,7 @@ export class TdScene extends Phaser.Scene {
     drawFog(this);
     this.fxG = this.add.graphics().setDepth(DEPTH.hudFx);
     this.bars = this.add.graphics().setDepth(DEPTH.bars);
+    this.armorG = this.add.graphics().setDepth(DEPTH.groundRing);
     this.hs = new HitStop();
     this.kegAt = -999;
     this.hooks = [];
@@ -339,7 +352,8 @@ export class TdScene extends Phaser.Scene {
       esc: () => cancelAll(this),
       space: () => (canCall(this) && !this.sheet ? callWave(this) : this.fit.back()),
       digit: (n) => {
-        const cards = this.sheet?.querySelectorAll('.hd-td-tower, .hd-td-branch');
+        const host = this.sheet ?? (this.quick.slot >= 0 ? this.ui.querySelector('.hd-rmenu') : null);
+        const cards = host?.querySelectorAll('.hd-td-tower, .hd-tdq-build, .hd-td-branch');
         if (cards && cards.length > 0) pressNth(cards, n - 1);
         else if (!this.sheet) pressNth(this.ui.querySelectorAll('.hd-td-bottom .hd-btn:not(.hd-td-herobtn)'), n - 1);
       },
@@ -360,6 +374,7 @@ export class TdScene extends Phaser.Scene {
     window.addEventListener('keydown', letters);
     this.events.once('shutdown', () => window.removeEventListener('keydown', letters));
     buildUi(this);
+    this.quick = new TdQuick(this);
     trainTdInit(this);
     // 镜头按岛适配：整座岛、临时塔位、所有登陆口（含落潮那条）都在顶栏和操作区之间的可见区里，敌人一落地就看得见
     this.fit = new FitCam(this, this.cc, this.ui, () => this.fitIsland(), this.r, () => this.fitContent(), () => introFocus(this));
@@ -475,9 +490,11 @@ export class TdScene extends Phaser.Scene {
     const s = this.s;
     this.frames.update(t);
     // 建塔 / 升级 / 卖塔 / 清障面板、敌人图鉴、撤退确认框开着时画面层不往前推：只把已经点下的操作送进核心推一拍（核心只认 stepTd，不依赖墙钟）
-    const paused = (this.openSlot >= 0 || this.bestOpen || this.askingEnd || this.userPaused) && !this.ended;
+    // 整备三张卡摆着没挑时也停：整备只有几秒，4 倍速下来不及看卡
+    const picking = prepPicking(this);
+    const paused = (this.openSlot >= 0 || this.bestOpen || this.askingEnd || this.userPaused || picking) && !this.ended;
     this.hud.paused.classList.toggle('on', paused);
-    const pt = this.userPaused ? '已暂停 · 点「继续」接着打' : '已暂停 · 关掉面板继续';
+    const pt = this.userPaused ? '已暂停 · 点「继续」接着打' : picking && this.openSlot < 0 && !this.bestOpen ? '整备中 · 挑一张卡或点「不挑」继续' : '已暂停 · 关掉面板继续';
     if (paused && this.hud.paused.textContent !== pt) this.hud.paused.textContent = pt;
     if (paused && (t - this.pausedAt > 300 || t < this.pausedAt)) {
       this.pausedAt = t;
@@ -488,7 +505,8 @@ export class TdScene extends Phaser.Scene {
     } else if (!this.ended && !this.hs.active) {
       this.acc += Math.min(dt, 100) * this.speed;
       let n = 0;
-      while (this.acc >= STEP_MS && !s.over && n++ < 10) {
+      // 一帧连推几拍时，推到整备摆出卡就停（不然同一帧剩下的拍会接着走，代打的机器人当场就挑了）
+      while (this.acc >= STEP_MS && !s.over && n++ < 10 && !prepPicking(this)) {
         this.acc -= STEP_MS;
         this.stepOnce();
       }
@@ -504,6 +522,7 @@ export class TdScene extends Phaser.Scene {
     this.esc?.frame(this.acc / STEP_MS, this.time.now);
     updateHud(this);
     fitMarks(this);
+    this.quick.frame();
     if (this.openSlot >= 0 && slotSig(this) !== this.sheetSig) renderSheet(this);
     reopenWatch(this);
     if (this.followT) this.followCam(this.followT);
@@ -547,6 +566,7 @@ export class TdScene extends Phaser.Scene {
     const ev = stepTd(this.s, acts);
     if (this.s.wave !== before) drawTide(this, false);
     for (const e of ev) onEvent(this, e);
+    flushKills(this);
     if (this.s.over && !this.ended) {
       this.ended = true;
       setTimeout(() => finish(this), 1100 - endFxLead());

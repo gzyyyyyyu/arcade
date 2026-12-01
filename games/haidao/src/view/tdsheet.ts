@@ -33,6 +33,7 @@ export function closeSheet(bs: TdScene): void {
   bs.sheetSig = '';
   bs.sellArmed = -1;
   bs.sellTimer?.remove();
+  bs.quick?.closeRing();
 }
 
 export function showSlot(bs: TdScene, i: number): void {

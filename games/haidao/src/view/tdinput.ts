@@ -9,6 +9,8 @@ import { sfx } from './audio/sfx.ts';
 import { toast } from './ui.ts';
 import { DEPTH } from './depth.ts';
 import { type Act, SKILL } from './tdcommon.ts';
+import { cardOk, mendCost, prepOpen } from '../core/index.ts';
+import type { TdCardId } from '../content/tdprep.ts';
 import { hintText, updateHud, ftx } from './tdhud.ts';
 import { rallyOk } from '../core/tdcamp.ts';
 import { closeSheet, showSlot } from './tdsheet.ts';
@@ -68,6 +70,18 @@ export function pressDare(bs: TdScene, take: boolean): void {
   if (bs.s.over || !can || (can === 'take') !== take) return;
   sfx(take ? 'coin' : 'tap');
   act(bs, { type: 'dare' });
+}
+
+/** 整备里挑一张卡（规则核心 cardOk 判；挑不了说清为什么） */
+export function pickPrep(bs: TdScene, id: TdCardId): void {
+  const s = bs.s;
+  if (s.over || !prepOpen(s) || s.deep?.prep?.picked) return;
+  if (!cardOk(s, id)) {
+    sfx('error');
+    return toast(id === 'mend' && s.lost > 0 ? `还差 ${mendCost(s) - s.gold} 金` : '这张现在挑不了');
+  }
+  sfx('coin');
+  act(bs, { type: 'card', id });
 }
 
 /** 潮汐水闸（4）：关上 / 打开下一波的落潮路；按了没用时说清为什么（规则核心 tdSluiceCan 判，界面不自己算） */
@@ -200,7 +214,7 @@ export function tap(bs: TdScene, wx: number, wy: number): void {
     const pad = m === 'flag' ? -1 : slotFoot(bs, ux, uy);
     if (pad >= 0) {
       updateHud(bs, true);
-      return showSlot(bs, pad);
+      return openPad(bs, pad);
     }
     const h = s.hero;
     const range = m === 'keg' ? SKILL.bomb.range : m === 'reward' ? SKILL.reward.range : m === 'flag' ? SKILL.flag.range : SKILL.barricade.range;
@@ -224,7 +238,7 @@ export function tap(bs: TdScene, wx: number, wy: number): void {
   // 木台：占地格 → 塔身像素 → 同点连点循环（高塔盖住后面的台时，再点一次选到被压住的）
   const si = slotAt(bs, wx, wy, bs.slotCycle) ?? -1;
   // 木台（压着沉船的也一样打开面板：花钱清掉或者让英雄去打）
-  if (si >= 0) return showSlot(bs, si);
+  if (si >= 0) return openPad(bs, si);
   closeSheet(bs);
   // 受损或被炸的墙：修
   const wl = s.walls.find((q) => q.x === Math.floor(ux / UNIT) && q.y === Math.floor(uy / UNIT) && q.hp < q.maxHp);
@@ -239,6 +253,13 @@ export function tap(bs: TdScene, wx: number, wy: number): void {
   // 没选中英雄时点空地什么都不做：点哪英雄就往哪跑太乱
   if (!sel) return;
   heroGo(bs, ux, uy, wx, wy);
+}
+
+/** 点木台：空台弹造塔转盘（再点同一块收起），其余（有塔、沉船、营、被挡）开面板 */
+function openPad(bs: TdScene, i: number): void {
+  if (bs.quick.slot === i) return bs.quick.closeRing();
+  if (bs.quick.canRing(i)) return bs.quick.openRing(i);
+  showSlot(bs, i);
 }
 
 /** 叫英雄去 (ux, uy)：落点是沉船、木桶就去打掉，否则走过去（点选、拖英雄、右键共用） */

@@ -5,11 +5,13 @@ import {
 } from '../src/view/td-ui.ts';
 import { TD2_COST } from '../src/content/td2units.ts';
 
-const td11 = () => {
-  const r = tdGrowthSetup('td11', 'suggest', 1);
+const setup = (id: string) => {
+  const r = tdGrowthSetup(id, 'suggest', 1);
   if (!r.ok) throw new Error(r.error);
   return r.value;
 };
+/** 开局预告没有雾的关（雾关的照雾几步单测） */
+const td12 = () => setup('td12');
 
 describe('守岛结算文案和路名', () => {
   it('按星数分档，1 星写丢了几枚', () => {
@@ -59,11 +61,11 @@ describe('克制表的显示（只读 COUNTER，不另算）', () => {
     expect(branchDamageHint('harpoon.drag')).toBeUndefined();
   });
   it('预告卡的下一步：有空木台写照建议的新手挑的那座（counterKind），钱不够写差多少；护甲按占比从多到少', () => {
-    const st = createTd(td11());
+    const st = createTd(td12());
     const pv = tdPreview(st, 2);
     const h = nextStep(undefined, st, pv);
     expect(h.step).toEqual({ kind: counterKind(st, pv), up: false, slot: freeSlotPick(st, pv), cost: TD2_COST[counterKind(st, pv)] });
-    // td11 第一波全是布衣：以前卡上写「火」，现在挑的不是喷火塔
+    // td12 开局没有喷火塔该打的：以前卡上写「火」，现在挑的不是喷火塔
     expect(h.step!.kind).not.toBe('flame');
     expect(nextStepText({ kind: 'mortar', up: false, slot: 0, cost: 120 })).toBe('下一座造：臼炮');
     expect(stepLine({ kind: 'mortar', up: false, slot: 0, cost: 120 }, 80)).toEqual({ lead: '下一座造', short: '差 40' });
@@ -74,7 +76,7 @@ describe('克制表的显示（只读 COUNTER，不另算）', () => {
     expect(armorOrder({ cloth: 30, heavy: 60, wood: 0, air: 10 })).toEqual(['heavy', 'cloth', 'air']);
   });
   it('下一步定住：翻波、换了预告也不换；造了塔才重挑', () => {
-    const st = createTd(td11());
+    const st = createTd(td12());
     const h = nextStep(undefined, st, tdPreview(st, 2));
     // 预告换成后面几波（护甲、飞的都不一样）：木台上的塔没变，卡上照旧
     const later = { ...st, wave: 6 };
@@ -86,7 +88,7 @@ describe('克制表的显示（只读 COUNTER，不另算）', () => {
     expect(h2.key).not.toBe(h.key);
   });
   it('钱够两步：第二步就是照第一步造完以后卡上会给的那一步', () => {
-    const st = createTd(td11());
+    const st = createTd(td12());
     const h = nextStep(undefined, st, tdPreview(st, 2));
     expect(h.after?.up).toBe(false);
     expect(h.after?.slot).not.toBe(h.step!.slot);
@@ -95,7 +97,7 @@ describe('克制表的显示（只读 COUNTER，不另算）', () => {
     expect(nextStep(h, st, tdPreview(st, 2)).step).toEqual(h.after);
   });
   it('木台造满：写「钱够就升级」升阶最便宜的那座（并列取序号小的）；升满了不写', () => {
-    const st = createTd(td11());
+    const st = createTd(td12());
     st.gold = 99999;
     const free = st.slots.flatMap((sl, i) => (sl.tower < 0 && sl.wreck === undefined ? [i] : []));
     stepTd(st, free.map((slot, i) => ({ t: st.tick, type: 'build' as const, slot, kind: i === 1 ? ('mortar' as const) : ('gunTower' as const) })));
@@ -111,6 +113,25 @@ describe('克制表的显示（只读 COUNTER，不另算）', () => {
     expect(nextStep(h, st, pv).step).toEqual({ kind: 'mortar', up: true, slot: free[1], cost: tdUpCost('mortar', 0) });
     for (const tw of st.towers) tw.tier = 3;
     expect(nextStep(undefined, st, pv).step).toBeNull();
+  });
+  it('雾关：先造火枪塔，下一步升它，3 阶领去选灯塔；照够了回到平常的挑法', () => {
+    const st = createTd(setup('td11'));
+    const pv = tdPreview(st, 2);
+    const h = nextStep(undefined, st, pv);
+    expect(h.step).toMatchObject({ kind: 'gunTower', up: false, light: 'build' });
+    expect(h.after).toEqual({ kind: 'gunTower', up: true, slot: h.step!.slot, cost: tdUpCost('gunTower', 0), light: 'up' });
+    expect(nextStepText(h.step!)).toBe('照亮雾船：造火枪塔，火枪塔升到 3 阶选灯塔');
+    st.gold = 99999;
+    stepTd(st, [{ t: st.tick, type: 'build', slot: h.step!.slot, kind: 'gunTower' }]);
+    expect(nextStep(h, st, pv).step).toEqual(h.after);
+    expect(stepLine(h.after!, 0)).toEqual({ lead: '照雾：升到 3 阶', short: `差 ${tdUpCost('gunTower', 0)}` });
+    const tw = st.towers.find((q) => q.slot === h.step!.slot)!;
+    tw.tier = 3;
+    const r = nextStep(undefined, st, pv).step!;
+    expect(r).toEqual({ kind: 'gunTower', up: true, slot: h.step!.slot, cost: 0, light: 'route' });
+    expect(stepLine(r, 0)).toEqual({ lead: '照雾：选灯塔', short: '' });
+    tw.branch = ['gunTower.lighthouse'];
+    expect(nextStep(undefined, st, pv).step?.light).toBeUndefined();
   });
   it('开局造法只剩没造的那几座，造完或开打后不再给（卡上换成下一座）', () => {
     const r = tdGrowthSetup('td11', 'suggest', 1);

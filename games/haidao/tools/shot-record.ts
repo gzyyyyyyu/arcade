@@ -112,7 +112,7 @@ export async function recordAll(browser: Browser, ROOT: string, dir: string, pro
       const p = await page.evaluate(([x, y]) => (window as unknown as { __haidao: Hook }).__haidao.tdPt?.(x, y), [sl.x, sl.y] as const);
       if (p) await page.mouse.click(p.x, p.y);
       await sleep(400);
-      await page.locator('.hd-td-tower[data-kind="cannon"]').first().click({ timeout: 8000 }).catch(() => undefined);
+      await page.locator(':is(.hd-td-tower, .hd-tdq-build)[data-kind="cannon"]').first().click({ timeout: 8000 }).catch(() => undefined);
       await sleep(400);
       // 造完面板还开着（显示升级），收起来才点得到叫波
       if (await page.locator('.hd-td-sheet .hd-x').count()) await page.locator('.hd-td-sheet .hd-x').first().click({ timeout: 5000 }).catch(() => undefined);
@@ -174,7 +174,7 @@ export async function recordAll(browser: Browser, ROOT: string, dir: string, pro
       const p = await page.evaluate(([x, y]) => (window as unknown as { __haidao: Hook }).__haidao.tdPt?.(x, y), [sl.x, sl.y] as const);
       if (p) await page.mouse.click(p.x, p.y);
       await sleep(400);
-      await page.locator(`.hd-td-tower[data-kind="${want}"]`).first().click({ timeout: 8000 }).catch(() => problems.push(`录屏：造不了 ${want}`));
+      await page.locator(`:is(.hd-td-tower, .hd-tdq-build)[data-kind="${want}"]`).first().click({ timeout: 8000 }).catch(() => problems.push(`录屏：造不了 ${want}`));
       await sleep(400);
       if (await page.locator('.hd-td-sheet .hd-x').count()) await page.locator('.hd-td-sheet .hd-x').first().click({ timeout: 5000 }).catch(() => undefined);
       await sleep(300);

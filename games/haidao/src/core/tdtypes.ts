@@ -2,6 +2,7 @@
  * 守岛（塔防）的公共类型：内容表（src/content/td*.ts、branches.ts）、规则核心（td.ts、tdbot.ts）、以后的画面层共用。
  * 坐标约定和登陆战一样：格子是整数，连续坐标 1 格 = 100 单位（types.ts 的 UNIT），海滩在岛外 BEACH 格一圈。
  */
+import type { TdCardId } from '../content/tdprep.ts';
 import type { TdPrio } from '../content/tdults.ts';
 import type { TdRule, TdTalentFx } from './tddeep.ts';
 import type { EscortAction, EscortDef, EscortEvent } from './escorttypes.ts';
@@ -427,6 +428,9 @@ export interface TdSlot {
 
 export type TdEvent =
   | { type: 'wave'; wave: number; early: boolean; bonus: number; cdCut?: number }
+  /** 整备开始（第 wave 波前），抽到这三张；挑了哪张 */
+  | { type: 'prep'; wave: number; cards: TdCardId[] }
+  | { type: 'card'; id: TdCardId }
   | { type: 'spawn'; id: number; kind: TdEnemyKind; x: number; y: number }
   | {
       type: 'shoot';
@@ -434,7 +438,8 @@ export type TdEvent =
       by: 'tower' | 'hero' | 'gun' | 'shell';
       /** 来源自己的 id：塔 id、营 id；英雄是 -1 */
       id: number; x0: number; y0: number; x1: number; y1: number; t1: number; /** 打的是哪个敌人（直射的弹道画面跟着它飞） */ target?: number }
-  | { type: 'hit'; id: number; dmg: number }
+  /** m：克制倍率 ×100（150 多打一半、100 照常、50 只打一半），只给画面上色，不进规则 */
+  | { type: 'hit'; id: number; dmg: number; m: number }
   | { type: 'die'; id: number; kind: TdEnemyKind }
   | { type: 'explode'; x: number; y: number; r: number }
   | { type: 'grab'; id: number; n: number }

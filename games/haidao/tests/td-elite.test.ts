@@ -101,13 +101,12 @@ describe('大副', () => {
       for (const d of ev) {
         if (d.type !== 'die' || d.kind !== 'mate') continue;
         const mate = before.get(d.id)!;
-        const kids = ev.filter((e) => e.type === 'spawn' && e.kind === 'sailor') as Array<{ x: number; y: number; id: number }>;
+        // 同一拍登陆点也可能出波次里的水手，只数大副身边半格内的
+        const kids = (ev.filter((e) => e.type === 'spawn' && e.kind === 'sailor') as Array<{ x: number; y: number; id: number }>).filter(
+          (k) => Math.abs(k.x - mate.x) <= 50 && Math.abs(k.y - mate.y) <= 50,
+        );
         expect(kids.length).toBeGreaterThanOrEqual(3);
-        for (const k of kids.slice(0, 3)) {
-          expect(Math.abs(k.x - mate.x)).toBeLessThanOrEqual(50);
-          expect(Math.abs(k.y - mate.y)).toBeLessThanOrEqual(50);
-          expect(s.enemies.find((e) => e.id === k.id)!.wave).toBe(mate.wave);
-        }
+        for (const k of kids) expect(s.enemies.find((e) => e.id === k.id)!.wave).toBe(mate.wave);
         checked++;
       }
     }

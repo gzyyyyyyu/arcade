@@ -163,7 +163,7 @@ export async function home(c: ShotCtx): Promise<boolean> {
       const p = await pt(inf.slots[si]!.x, inf.slots[si]!.y);
       await tap(p.x, p.y);
       await page.waitForTimeout(400);
-      await click('.hd-td-tower[data-kind="cannon"]');
+      await click(':is(.hd-td-tower, .hd-tdq-build)[data-kind="cannon"]');
       await page.waitForTimeout(600);
       if ((await info()).slots[si]!.tower < 0) throw new Error('没造出塔');
       if (await page.locator('.hd-td-sheet .hd-x').count()) await click('.hd-td-sheet .hd-x');
