@@ -10,7 +10,7 @@ import { Pick, type World } from '../../core/state.ts';
 import { rushIcon } from '../art/sprites-selicons.ts';
 import { describe } from './cards.ts';
 import './rushMenu.css';
-import { esc } from './screens/shared.ts';
+import { esc, menuEnter } from './screens/shared.ts';
 
 /** 卡的小标：稀有、珍品的 describe 已带前缀（cards.ts rushTag），普通的这里补上 */
 const tierText = (tier: number, tag: string): string => (!tag || tier > 1 ? tag : `普通 · ${tag}`);
@@ -19,6 +19,9 @@ export class RushStopPanel {
   private readonly root: HTMLDivElement;
   private readonly icon: (k: string, px?: number) => string;
   private onPick: ((code: number) => void) | null = null;
+  /** 上一次画的是哪一关的哪个驿站、那时卖掉了哪几样（买下时给新卖掉的盖章） */
+  private shown = '';
+  private sold = new Set<number>();
   /** 数字键按角标选（商店的货、休整的两边、事件选项前都写着 1、2…）；商店回车 = 离开，开打（空格是技能键，不占） */
   private readonly onKey = (e: KeyboardEvent): void => {
     if (!this.onPick || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -152,6 +155,16 @@ export class RushStopPanel {
       `<div class="yx-rushmenu-head"><b class="yx-brush">${esc(title)}</b><span>${esc(sub)}</span><em>纸钱 ${w.rushCoins} · 血 ${Math.ceil(Math.max(0, w.hp))}/${Math.round(w.stats.hpMax)}</em></div>` +
       body +
       '</div>';
+    const key = `${w.rushStage}:${w.stop}`;
+    // 同一处驿站重画（买了一样）：新卖掉的那张盖章
+    if (key === this.shown) {
+      w.stopGoods.forEach((g, i) => {
+        if (g.sold && !this.sold.has(i)) this.root.querySelector(`[data-c="${Pick.Buy + i}"]`)?.classList.add('just');
+      });
+    }
+    this.sold = new Set(w.stopGoods.flatMap((g, i) => (g.sold ? [i] : [])));
+    menuEnter(this.root, key, '.yx-rs-good, .yx-rs-heal, .yx-rs-w, .yx-rs-opt');
+    this.shown = key;
     this.root.style.display = '';
   }
 

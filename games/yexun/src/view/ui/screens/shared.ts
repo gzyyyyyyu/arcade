@@ -182,3 +182,22 @@ export function loadoutNote(l: NonNullable<MenuState['loadout']>): string {
   const t = XINFA_TEXT[x.id];
   return `${start} · 心法 ${x.name}「${t.name}」：${t.text}（只算${x.name}的法器），每次升级保底一张${x.name}的卡，进化多补一次刷新`;
 }
+
+const enterTimers = new WeakMap<HTMLElement, ReturnType<typeof setTimeout>>();
+/**
+ * 连战路线图、驿站这类盖在对局上的面板：key 变了（新的一关、新的驿站）才播入场，并给要逐个落下的格子写 --i；
+ * 同一处重画（驿站买了一样）不播，免得每买一样整块闪一下
+ */
+export function menuEnter(root: HTMLElement, key: string, items: string): void {
+  clearTimeout(enterTimers.get(root));
+  if (root.dataset.enter === key) {
+    root.classList.remove('entering');
+    return;
+  }
+  root.dataset.enter = key;
+  root.querySelectorAll<HTMLElement>(items).forEach((el, i) => el.style.setProperty('--i', String(i)));
+  root.classList.remove('entering');
+  void root.offsetWidth;
+  root.classList.add('entering');
+  enterTimers.set(root, setTimeout(() => root.classList.remove('entering'), 1200));
+}

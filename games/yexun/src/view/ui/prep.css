@@ -228,3 +228,8 @@
 @media (max-width: 400px) and (orientation: portrait) {
   .yx-prep .yx-pxcs .yx-pxc:not(.yx-pxcall) b { font-size: var(--fs-md, 14px); white-space: nowrap; }
 }
+/* 换了角色：详情从右边滑进、头像弹一下 */
+.yx-prep .yx-pdet.swap { animation: yx-pd-swap 0.22s ease-out both; }
+.yx-prep .yx-pdet.swap .yx-pface img { animation: yx-pd-face 0.3s 0.05s cubic-bezier(0.2, 1.5, 0.4, 1) both; }
+@keyframes yx-pd-swap { from { opacity: 0.2; transform: translateX(14px); } to { opacity: 1; transform: none; } }
+@keyframes yx-pd-face { from { transform: scale(0.6); } to { transform: none; } }

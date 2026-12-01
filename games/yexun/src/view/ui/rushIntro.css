@@ -165,3 +165,7 @@
   .yx-rushintro .yx-ri-foes { display: none; }
   .yx-rushintro .yx-ri-go .yx-big { min-height: 44px; }
 }
+/* 按钮反馈：按下下沉一点、变暗；有鼠标时悬停提亮（和菜单 screens.css 同一套手感） */
+.yx-rushintro button { transition: transform 0.08s ease-out, filter 0.12s; -webkit-tap-highlight-color: transparent; }
+.yx-rushintro button:not(:disabled):active { transform: translateY(1px); filter: brightness(0.94); }
+@media (hover: hover) and (pointer: fine) { .yx-rushintro button:not(:disabled):hover { filter: brightness(1.06); } }
