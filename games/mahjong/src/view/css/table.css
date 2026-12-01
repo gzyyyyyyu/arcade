@@ -230,6 +230,25 @@
 .meld {
   display: flex;
 }
+/* 刚碰、杠下来的一组：落桌后金边亮一下再退（只动发光层的透明度，table.ts 的 landMelds） */
+.meld.meld-new {
+  position: relative;
+}
+.meld.meld-new::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border-radius: 6px;
+  box-shadow: 0 0 0 2px var(--gold), 0 0 14px var(--gold);
+  opacity: 0;
+  pointer-events: none;
+  animation: meld-flash 0.7s 0.2s ease-out;
+}
+@keyframes meld-flash {
+  30% {
+    opacity: 1;
+  }
+}
 .melds.r1,
 .melds.r3 {
   flex-direction: column;
@@ -364,6 +383,10 @@
   line-height: 1;
   font-weight: 700;
   color: var(--gold);
+}
+/* 快摸完了变红（table.ts 的 WALL_LOW） */
+.center .wall.low {
+  color: var(--red-hi);
 }
 .center .wall-label {
   margin-top: 2px;
@@ -663,6 +686,28 @@ html .atc-dock .atc-head b { flex: none; white-space: nowrap; }
   min-width: 104px;
   min-height: 68px;
   font-size: var(--fs-3xl);
+}
+/* 胡、自摸：外圈金光慢慢呼吸，一眼先看到它（只动发光层的透明度；减少动态效果时只亮不动） */
+.bar .act.ron::before {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border-radius: inherit;
+  box-shadow: 0 0 0 2px var(--gold), 0 0 18px 4px #f3c86b99;
+  opacity: 0.35;
+  pointer-events: none;
+  animation: ron-glow 0.9s ease-in-out infinite alternate;
+}
+@keyframes ron-glow {
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bar .act.ron::before {
+    animation: none;
+    opacity: 0.8;
+  }
 }
 .bar .act.pass {
   min-width: max(64px, var(--tap, 0px));

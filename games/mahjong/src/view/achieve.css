@@ -51,6 +51,11 @@
     transform: translateY(-12px);
   }
 }
+/* 竖屏结算开着时挪到底边（toast.ts 加 .at-bottom）：放顶上会盖住结算框的「第几名、输赢多少」 */
+.ach-toasts.at-bottom {
+  top: auto;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + var(--sp-2));
+}
 /* 竖屏手机：缩一档，夹在左右两家名牌中间放得下 */
 @media (max-width: 480px) {
   .ach-toasts .ach-toast {

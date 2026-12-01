@@ -245,6 +245,66 @@
   font-size: var(--fs-md);
   opacity: 0.92;
 }
+/* 收尾的劲：名次先弹出来，输赢的数随后"盖章"砸下（赢了再跳一下），各家一行依次滑进来；总共不到 0.6 秒，不挡按钮 */
+.end .verdict .rank {
+  animation: verdict-in 0.26s var(--ease-back) both;
+}
+.end .verdict .net {
+  display: inline-block;
+  animation: verdict-stamp 0.3s 0.12s ease-out both;
+}
+.end .verdict.up .net {
+  animation:
+    verdict-stamp 0.3s 0.12s ease-out both,
+    verdict-beat 0.9s 0.42s ease-in-out 1;
+}
+.end .summary .rows > .row {
+  animation: row-in 0.24s ease-out both;
+}
+.end .summary .rows > .row:nth-child(2) { animation-delay: 0.05s; }
+.end .summary .rows > .row:nth-child(3) { animation-delay: 0.1s; }
+.end .summary .rows > .row:nth-child(4) { animation-delay: 0.15s; }
+@keyframes verdict-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.85);
+  }
+}
+@keyframes verdict-stamp {
+  0% {
+    opacity: 0;
+    transform: scale(1.6);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(0.94);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes verdict-beat {
+  50% {
+    transform: scale(1.06);
+  }
+}
+@keyframes row-in {
+  from {
+    opacity: 0;
+    transform: translateX(-12px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .end .verdict :is(.rank, .net),
+  .end .summary .rows > .row {
+    animation: none;
+  }
+}
+[data-lite] .end .verdict :is(.rank, .net),
+[data-lite] .end .summary .rows > .row {
+  animation: none;
+}
 .settle-note {
   margin-top: var(--sp-3);
   font-size: var(--fs-sm);

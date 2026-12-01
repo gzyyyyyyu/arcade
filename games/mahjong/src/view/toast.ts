@@ -31,15 +31,18 @@ function next(): void {
   }
   showing = true;
   box ??= el('div', 'ach-toasts', document.body);
-  // 贴在顶栏下面：顶栏右边是"规则""离开"，盖上去虽然点得穿，看不见也不行
+  // 竖屏结算开着时结算框顶到顶栏下面，放顶上会盖住「第几名、输赢多少」：挪到底边（框和按钮下面的空呢子）
+  const low = document.querySelector(".stage[data-orient='port'] .mask.end") !== null;
+  box.classList.toggle('at-bottom', low);
+  // 不然贴在顶栏下面：顶栏右边是"规则""离开"，盖上去虽然点得穿，看不见也不行
   const bar = document.querySelector('.topbar')?.getBoundingClientRect();
-  if (bar && bar.height > 0) box.style.top = `${Math.round(bar.bottom + 8)}px`;
+  box.style.top = low ? '' : bar && bar.height > 0 ? `${Math.round(bar.bottom + 8)}px` : '';
   const t = el('div', 'ach-toast', box);
   t.setAttribute('role', 'status');
   const icon = el('span', 'ach-medal', t);
   icon.innerHTML = item.icon;
   el('span', 'ach-t', t, item.text);
-  dodgeBadges(box, t);
+  if (!low) dodgeBadges(box, t);
   window.setTimeout(() => {
     t.remove();
     window.setTimeout(next, GAP_MS);

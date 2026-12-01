@@ -147,12 +147,13 @@ export const xuezhanUi: VariantUi<XzView, XzAction> = {
           const nth = e.n ?? 1;
           const base = e.from === null ? '自摸！' : e.rob ? '抢杠！' : multi ? (hus.length === 2 ? '一炮双响！' : '一炮三响！') : '胡！';
           const text = nth >= 2 ? `${streakWord(nth)}！` : base;
-          fx.celebrate(e.seat, text, e.from === null ? 'zimo' : 'hu', nth >= 2 ? nth : undefined);
+          const hold = fx.celebrate(e.seat, text, e.from === null ? 'zimo' : 'hu', nth >= 2 ? nth : undefined);
           play(e.from === null ? 'zimo' : 'hu');
-          // 喊完"胡！"再亮牌；一炮多响一个接一个亮
+          // 喊完"胡！"、过场条开始退场再亮牌（不压大字）；一炮多响一个接一个亮
           const ms = e.fan >= 2 ? HU_BIG_MS : HU_MS;
-          fx.overlay(huCard(v, e, names[e.seat] ?? '', base), ms, 600 + shown * (HU_MS + 200));
-          if (e.fan >= 2) window.setTimeout(() => play('big'), 900 + shown * (HU_MS + 200));
+          const at = hold + shown * (HU_MS + 200);
+          fx.overlay(huCard(v, e, names[e.seat] ?? '', base), ms, at);
+          if (e.fan >= 2) window.setTimeout(() => play('big'), at + 300);
           shown++;
           break;
         }
