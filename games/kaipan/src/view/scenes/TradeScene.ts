@@ -21,7 +21,7 @@ import { MarketScreen } from '../trade/marketScreen.ts';
 import type { Dialog } from '../ui/dialog.ts';
 import { DETAIL_EVENT, STAR_EVENT } from '../trade/detail.ts';
 import { recordTape } from '../trade/tape.ts';
-import { MONITOR, OPEN, TABS } from '../trade/layout.ts';
+import { MONITOR, OPEN, PHONE_RECT, TABS } from '../trade/layout.ts';
 import { PanelTabs, type PanelTab } from '../trade/tabs.ts';
 import { EventPanel, RewardPanel } from '../trade/monthEnd.ts';
 import { Room } from '../trade/room.ts';
@@ -51,6 +51,9 @@ import { DayPlayback } from '../trade/dayPlayback.ts';
 import { MonthFlow } from '../trade/monthFlow.ts';
 import { TradeHints } from '../trade/tradeHints.ts';
 import { TradeRegions } from '../trade/tradeRegions.ts';
+
+/** 竖屏换页时那层淡掉的纸：盖过群聊里展开的新闻（5），不盖收盘小结、提示（30 起） */
+const TAB_FADE_DEPTH = 8;
 
 /**
  * 交易主场景：小屋背景、顶栏、题材看板、持仓格、手机群聊、开盘按钮；
@@ -312,8 +315,17 @@ export class TradeScene extends BaseScene {
     this.tabs.set(t);
     this.chat.setPhoneView(t === 'board' ? null : t);
     this.board.setShown(t === 'board');
+    this.tabFade();
     hideTooltip(this);
     this.session.notify();
+  }
+
+  /** 换页不硬切：新页上盖一层纸色，160 毫秒淡掉（减少动态效果、关动画、自动化下不盖）。 */
+  private tabFade(): void {
+    if (!this.lively) return;
+    const r = PHONE_RECT;
+    const cover = this.add.rectangle(r.x, r.y, r.w, r.h, COLOR.paper, 0.9).setOrigin(0, 0).setRounded(12).setDepth(TAB_FADE_DEPTH);
+    this.tweens.add({ targets: cover, alpha: 0, duration: 160, ease: 'Quad.easeOut', onComplete: () => cover.destroy() });
   }
 
   /** 教程、提示要指着某一页上的东西时，先切过去。 */

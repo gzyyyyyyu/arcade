@@ -27,7 +27,10 @@ const SLICE_KEY: Record<SliceKey, string> = {
   recap_paper: 'ui:recap_paper',
 };
 
-export type Box = Phaser.GameObjects.Rectangle | Phaser.GameObjects.NineSlice;
+/** 胶囊按钮素材的高（世界单位，`tools/art/misc.ts` 的 96×48） */
+const PILL_H = { button_big: 48, button_buy: 48 } as const;
+
+export type Box =Phaser.GameObjects.Rectangle | Phaser.GameObjects.NineSlice;
 
 /**
  * 九宫格（左上角为原点）。九宫格素材在 RENDER_SCALE 倍纹理上切片，再整体缩小回世界尺寸。
@@ -39,12 +42,14 @@ export function addSlice(scene: Phaser.Scene, x: number, y: number, w: number, h
   if (!ref || w < l + r || (t + b > 0 && h < t + b)) {
     return scene.add.rectangle(x, y, w, h, COLOR.paper).setOrigin(0, 0).setRounded(Math.min(10, h / 2)).setStrokeStyle(2, COLOR.ink, 1);
   }
-  const s = ref.px;
+  // 两头整段是弧的胶囊按钮：比素材矮时中间那条竖边被切掉，两头会挤成尖角，改成按素材高度画再整体等比缩小
+  const k = kind in PILL_H ? Math.min(1, h / PILL_H[kind as keyof typeof PILL_H]) : 1;
+  const s = ref.px / k;
   // 只切左右（上下为 0）时用三段式
   const ns =
     t + b === 0
-      ? scene.add.nineslice(x, y, ref.tex, ref.frame, w * s, h * s, l * s, r * s)
-      : scene.add.nineslice(x, y, ref.tex, ref.frame, w * s, h * s, l * s, r * s, t * s, b * s);
+      ? scene.add.nineslice(x, y, ref.tex, ref.frame, w * s, h * s, l * ref.px, r * ref.px)
+      : scene.add.nineslice(x, y, ref.tex, ref.frame, w * s, h * s, l * ref.px, r * ref.px, t * ref.px, b * ref.px);
   return ns.setOrigin(0, 0).setScale(1 / s);
 }
 

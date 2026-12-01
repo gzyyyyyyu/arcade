@@ -128,7 +128,8 @@ export class HoldingsView {
         const ring = sc.add.graphics();
         ring.lineStyle(4, COLOR.gold, 0.9).strokeRoundedRect(x - 1, y - 1, w + 2, h, 18);
         root.add(ring);
-        if (this.idle) sc.tweens.add({ targets: ring, alpha: { from: 1, to: 0.35 }, duration: 900, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+        // 几格错开一点起步，呼吸像一道波从左往右走，不是整排一起闪
+        if (this.idle) sc.tweens.add({ targets: ring, alpha: { from: 1, to: 0.35 }, duration: 900, delay: k * 180, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
       }
       // 竖屏版的矮卡（约 100 高）：钱袋和现金一行在上，「空位」和一句引导在虚线座位里
       // 手机上推荐在「推荐」页签里（默认开着的是群聊），写明去哪个页签
@@ -162,6 +163,7 @@ export class HoldingsView {
         if (this.cashRect === null) this.cashRect = { x, y, w, h: 44 };
       }
       const cx = x + w / 2;
+      root.add(seatMark(sc, cx, y + 80, glow));
       root.add(addText(sc, cx, y + 112, '空位', { size: TYPE.title, bold: true, color: COLOR.muted, originX: 0.5, originY: 0.5 }));
       // 能买时纸垫发光，下面一句引导点右边的推荐（拖到这里也行）；今天买不了了写原因（买够了、在加班……）
       if (guide) root.add(fitWidth(addText(sc, cx, y + 140, guide, { size: FS.xs, bold: true, color: COLOR.muted, originX: 0.5, originY: 0.5 }), w - 16));
@@ -431,4 +433,16 @@ export class HoldingsView {
     if (!first || !last) return { x: 266, y: 232, w: 692, h: 222 };
     return { x: first.x, y: first.y, w: last.x + last.w - first.x, h: first.h };
   }
+}
+
+/** 空位座位中间的「＋」圆标：能买时暖橙、买不了时淡灰，空纸垫上有个落点，不只是一块空白。 */
+function seatMark(sc: Phaser.Scene, cx: number, cy: number, on: boolean): Phaser.GameObjects.Graphics {
+  const g = sc.add.graphics({ x: cx, y: cy });
+  const r = PHONE ? 13 : 16;
+  const arm = r * 0.45;
+  g.fillStyle(on ? 0xffe3c2 : 0xf1e6d6, 1).fillCircle(0, 0, r);
+  g.lineStyle(2, on ? 0xf0a060 : 0xd8c3a8, 1).strokeCircle(0, 0, r);
+  g.lineStyle(3, on ? COLOR.accent : 0xc9b39a, 1);
+  g.lineBetween(-arm, 0, arm, 0).lineBetween(0, -arm, 0, arm);
+  return g;
 }

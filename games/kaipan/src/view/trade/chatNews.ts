@@ -1,3 +1,4 @@
+import { fadeAway } from '../fx/effects.ts';
 import Phaser from 'phaser';
 import { sound } from '../sound.ts';
 import { formatPoints, themeById, type BoardEntry, type DragonBoard, type NewsItem } from '../../core/index.ts';
@@ -57,7 +58,7 @@ export function newsFold(v: ChatView3, list: NewsItem[], heading: string, board:
 /** 展开 / 收起新闻（自动化也用）；没有新闻时什么都不做。 */
 export function toggleNews(v: ChatView3): void {
   if (v.newsOpen) {
-    v.newsOpen.destroy();
+    fadeAway(v.scene, v.newsOpen);
     v.newsOpen = null;
     v.newsMore?.setText('展开 ▾');
     return;
@@ -80,6 +81,11 @@ export function toggleNews(v: ChatView3): void {
   v.content.add(full.node);
   v.content.bringToTop(full.node);
   v.newsOpen = full.node;
+  // 展开不硬切：从折叠条的位置往下落 6、淡入（减少动态效果、关动画、自动化下直接出现）
+  if (v.scene.data.get('calm') === false) {
+    full.node.setAlpha(0).setY(y - 6);
+    v.scene.tweens.add({ targets: full.node, alpha: 1, y, duration: 160, ease: 'Quad.easeOut' });
+  }
   v.newsMore?.setText('收起 ▴');
   v.newsOpenRect = { x: CX, y, w: CW, h: full.h };
 }
