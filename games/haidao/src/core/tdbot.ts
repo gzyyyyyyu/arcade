@@ -6,6 +6,8 @@
  * - 贪：造塔、升阶、清沉船、卖塔、英雄都和普通一样，区别只在每波打得只剩 2 个敌人以内就立刻叫下一波（拿叫波金、抵英雄冷却）。
  *   （开局只造 2 座攒钱、有钱先升阶的话机器人会把自己饿死，量不出玩法；叫波条件太严也几乎从不触发）
  */
+import type { TdCardId } from '../content/tdprep.ts';
+import { cardOk, mendCost, prepOpen } from './tdprep.ts';
 import { TD_WALL_COST } from '../content/tdunits.ts';
 import { BRANCH_LEVEL, branchOptions } from '../content/branches.ts';
 import { TD2_BATTERY, TD2_COST, TD2_ECON, TD2_ENEMIES, TD2_HERO_SKILL, TD2_NAV_SKILL, TD_SEA_RANGE, td2TierStats } from '../content/td2units.ts';
@@ -65,6 +67,8 @@ const hits = (t: TdTower, armor: TdArmor): number => (isTdTowerKind(t.kind) ? co
 const isLight = (t: TdTower): boolean => t.branch.includes('gunTower.lighthouse');
 /** 灯塔够不够：雾区有几片就要几座（一座只照得到一段路），最多三座；只有雾船没有雾区时一座 */
 const needLight = (s: TdState): boolean => s.towers.filter(isLight).length < Math.max(1, Math.min(3, s.level.fogZones?.length ?? 0));
+/** 预告里有雾、灯塔还不够：画面的「下一步」先领人造火枪塔、升 3 阶、选灯塔（td-ui.ts 的 pickStep） */
+export const wantLight = (s: TdState, pv: WavePreview[]): boolean => outlook(s, pv).fog && needLight(s);
 
 /** 一种塔 1 阶时每 100 金的"有效输出"：秒伤 × 一次打几个（溅射按平均打到 2 个）× 射程（按 6 格折）÷ 造价。只用来给机器人排序 */
 function towerValue(k: TdTowerKind): number {
@@ -526,6 +530,12 @@ export function tdBotActions(kind: TdBotKind, seed: number, opts: TdBotOpts = {}
     const out: TdAction[] = [];
     if (s.over) return out;
     let gold = s.gold;
+    // 整备三选一：一进整备就挑
+    const card = botCard(kind, s);
+    if (card) {
+      out.push({ t, type: 'card', id: card });
+      if (card === 'mend') gold -= mendCost(s);
+    }
     const free = s.slots.map((sl, i) => (sl.tower < 0 && sl.wreck === undefined ? i : -1)).filter((i) => i >= 0);
     if (kind === 'novice' || kind === 'guided') {
       // 小白一半的时候想得起看一眼水闸（每波只想一次），想起来了和普通一样判断
@@ -868,6 +878,17 @@ export function tdBotActions(kind: TdBotKind, seed: number, opts: TdBotOpts = {}
     if (kind === 'greedy' && s.wave >= 1 && t - waveAt >= 100 && s.next > t + 20 && live.length <= 2 && s.piles.length === 0) out.push({ t, type: 'call' });
     return out;
   };
+}
+
+/** 机器人挑卡的先后：丢过宝先找回，再要攻速、悬赏、金币，最后才是技能（机器人放技能不算准） */
+const CARD_ORDER: readonly TdCardId[] = ['mend', 'rapid', 'bounty', 'gold', 'skills'];
+
+/** 整备里挑哪张：小白挑第一张挑得了的，别的按 CARD_ORDER */
+function botCard(kind: TdBotKind, s: TdState): TdCardId | undefined {
+  const p = s.deep?.prep;
+  if (!p || p.picked || !prepOpen(s)) return undefined;
+  const order = kind === 'novice' ? p.cards : CARD_ORDER;
+  return order.find((c) => cardOk(s, c));
 }
 
 /**

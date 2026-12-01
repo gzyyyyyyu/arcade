@@ -649,12 +649,12 @@ try {
       const inf = await info();
       const si = inf.slots.findIndex((q) => q.tower < 0 && !q.wreck);
       if (si < 0) throw new Error('没有空的木台');
-      for (let t = 0; t < 4 && !(await page.locator('.hd-td-tower[data-kind="cannon"]').count()); t++) {
+      for (let t = 0; t < 4 && !(await page.locator(':is(.hd-td-tower, .hd-tdq-build)[data-kind="cannon"]').count()); t++) {
         const p = await pt(inf.slots[si]!.x, inf.slots[si]!.y);
         await tap(p.x, p.y);
         await page.waitForTimeout(400);
       }
-      if (!(await page.locator('.hd-td-tower[data-kind="cannon"]').count())) throw new Error('点木台没弹出造塔面板');
+      if (!(await page.locator(':is(.hd-td-tower, .hd-tdq-build)[data-kind="cannon"]').count())) throw new Error('点木台没弹出造塔面板');
       return si;
     };
 
@@ -1001,8 +1001,14 @@ try {
       });
       await attempt('守岛木台造塔面板', async () => {
         const si = await buildSheet();
+        // 点空木台先弹造塔转盘；「详情」进原来的面板，两样都量
+        if (await page.locator('.hd-td .hd-rmenu .hd-tdq-info').count()) {
+          await snap('守岛造塔转盘');
+          await click('.hd-td .hd-rmenu .hd-tdq-info');
+          await page.waitForTimeout(400);
+        }
         await snap('守岛木台造塔面板');
-        await click('.hd-td-tower[data-kind="cannon"]');
+        await click(':is(.hd-td-tower, .hd-tdq-build)[data-kind="cannon"]');
         await page.waitForTimeout(600);
         const p = await pt((await info()).slots[si]!.x, (await info()).slots[si]!.y);
         await tap(p.x, p.y);
@@ -1013,6 +1019,16 @@ try {
       await attempt('守岛局内（战斗中）', async () => {
         await click('.hd-td-call');
         await snap('守岛局内（战斗中）', 4000);
+      });
+      await attempt('守岛整备三选一', async () => {
+        // 稳机器人代打、4 倍速，打到第 3 波前的整备；卡摆着时整局停着，代打也停，面板一直在
+        await call('tdAuto', true);
+        for (let i = 0; i < 2; i++) await click('.hd-td-speed:visible, .hd-td-speedtop:visible');
+        await page.locator('.hd-td-prep.on').waitFor({ timeout: 180_000 });
+        await snap('守岛整备三选一', 400);
+        await click('.hd-td-prep.on .hd-td-prep-skip');
+        await page.waitForTimeout(300);
+        await call('tdAuto', false);
       });
       await attempt('守岛结算', () => retreat('确认框（守岛撤退）', '.hd-td-result', '守岛结算'));
     });

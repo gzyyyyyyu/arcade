@@ -9,6 +9,7 @@ import { TD_ULT_BY_ID } from '../content/tdults.ts';
 import type { TdUltDef } from '../content/tdults.ts';
 import type { TdMode, TdTowerKind } from './td2types.ts';
 import type { TdSetup, TdTower } from './tdtypes.ts';
+import type { TdCardId } from '../content/tdprep.ts';
 
 /** 关卡挑战的限制（只用现有开关拼）：写了哪条才管哪条 */
 export interface TdRule {
@@ -63,6 +64,14 @@ export interface TdDeep {
   vet: boolean;
   rule: TdRule;
   talent: TdTalentFx;
+  /** 局的种子（整备抽卡按「种子 + 波号」开流） */
+  seed: number;
+  /** 最近一次整备：在第几波前、抽到的三张、挑了哪张（tdprep.ts） */
+  prep?: { wave: number; cards: TdCardId[]; picked?: TdCardId };
+  /** 加急装弹叠出来的装填时间百分比（没挑过不写） */
+  reloadPct?: number;
+  /** 悬赏令：这一波的击杀金加倍 */
+  bountyWave?: number;
 }
 
 /** 老兵局：丢到这么多枚就输（普通局 TD2_LOSE_AT） */
@@ -77,7 +86,7 @@ export function deepOn(setup: { mode: TdMode }): boolean {
 export function deepOf(setup: TdSetup): TdDeep | undefined {
   if (!deepOn(setup)) return undefined;
   const camp = setup.mode === 'campaign';
-  return { ult: !!setup.ult, vet: camp && !!setup.vet, rule: camp ? { ...(setup.rule ?? {}) } : {}, talent: { ...(setup.talent ?? {}) } };
+  return { ult: !!setup.ult, vet: camp && !!setup.vet, rule: camp ? { ...(setup.rule ?? {}) } : {}, talent: { ...(setup.talent ?? {}) }, seed: setup.seed };
 }
 
 /** 一座塔现在能换哪个终极：塔要 3 阶、两档分叉选完、还没换过，终极属于这种塔 */

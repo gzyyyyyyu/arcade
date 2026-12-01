@@ -3,8 +3,9 @@ import { trainTdRefresh } from './trainplay.ts';
 import { TD_TREASURE } from '../content/index.ts';
 import { TD_VET_LOSE_AT } from '../core/tddeep.ts';
 import { TD2_BATTERY, TD2_DRAWBRIDGE, TD2_ENEMIES, TD2_FLEET, TD2_HERO_SKILL } from '../content/td2units.ts';
-import { heroCd, hookEnabled, tdPreview, tdRoutes, tdCallBonus, tdDareCan, tdNextTide, tdSluiceCan, type WavePreview } from '../core/index.ts';
+import { cardOk, mendCost, prepOpen, supplyGold, heroCd, hookEnabled, tdPreview, tdRoutes, tdCallBonus, tdDareCan, tdNextTide, tdSluiceCan, type WavePreview } from '../core/index.ts';
 import { TD2_EVENT } from '../content/td2units.ts';
+import { TD_CARD, TD_CARD_NUM, type TdCardId } from '../content/tdprep.ts';
 import { TICKS_PER_SEC } from '../core/types.ts';
 import { app, fmt } from './app.ts';
 import { iconA, tdE, tdP } from './art.ts';
@@ -18,7 +19,7 @@ import { hintCard, readSeen, takeNew } from './hintcard.ts';
 import { screen, hallButton, el, img, button, confirmBox, toast } from './ui.ts';
 import { EscortView } from './escortview.ts';
 import { injectEscortCss } from './escortcss.ts';
-import { act, pickSkill, callWave, toggleHero, pressSluice, pickBattery, pressFleet, pressDare, pressDrawbridge } from './tdinput.ts';
+import { act, pickPrep, pickSkill, callWave, toggleHero, pressSluice, pickBattery, pressFleet, pressDare, pressDrawbridge } from './tdinput.ts';
 import { closeSheet, showBest } from './tdsheet.ts';
 import { SKILL } from './tdcommon.ts';
 import { finish } from './tdresult.ts';
@@ -107,6 +108,8 @@ export function buildUi(bs: TdScene): void {
     button('接', 'hd-btn-gold hd-td-dare-yes', () => pressDare(bs, true), dare);
     button('不接', 'hd-btn-wood hd-td-dare-no', () => pressDare(bs, false), dare);
   }
+  // 整备（战役、海盗来袭）：清场后的整备倒数里浮出三张卡，挑一张就收起
+  const prep = bs.s.deep && !bs.s.escort ? el('div', 'hd-td-prep', undefined, bs.ui) : null;
   const flashEl = el('div', 'hd-td-flash', undefined, bs.ui);
   const bottom = el('div', 'hd-td-bottom', undefined, bs.ui);
   // 英雄钮：先选中英雄，再点地面才走过去（点空地不再直接叫他走，免得到处乱跑）；右键、拖英雄是捷径（tdinput.ts）；快捷键 H，不占数字键
@@ -187,7 +190,7 @@ export function buildUi(bs: TdScene): void {
   if (mech) bs.ui.classList.add('hd-td-hasmech');
   if (hook) bs.ui.classList.add('hd-td-hashook');
   bs.esc?.buildCtl();
-  bs.hud = { treasure, tpill: tp, wave, count, gold, speed, call, keg, bar: barBtn, hero: heroBtn, mech, hook, hint, flash: flashEl, plan, paused, dare };
+  bs.hud = { treasure, tpill: tp, wave, count, gold, speed, call, keg, bar: barBtn, hero: heroBtn, mech, hook, hint, flash: flashEl, plan, paused, dare, prep };
   updateHud(bs, true);
 }
 
@@ -211,6 +214,57 @@ export function laneTitle(bs: TdScene, lane: number): string {
   const lv = bs.s.level;
   const at = lane === lv.lanes.length ? lv.tide?.lane : lv.lanes[lane];
   return at ? laneName(at) : '那条路';
+}
+
+/** 整备的三张卡摆着等挑（没挑、没点「不挑」）：这时整局停着 */
+export function prepPicking(bs: TdScene): boolean {
+  const p = bs.s.deep?.prep;
+  return !!p && !p.picked && bs.prepSkip !== p.wave && prepOpen(bs.s);
+}
+
+/** 整备面板：没挑时显示这次抽到的三张；卡上的数由规则核心给（补给金、找回价），钱不够写「还差 N」 */
+function syncPrep(bs: TdScene, box: HTMLElement, open: boolean): void {
+  const s = bs.s;
+  const p = s.deep?.prep;
+  const on = open && prepPicking(bs);
+  box.classList.toggle('on', on);
+  if (!on || !p) return;
+  // 只在抽到的卡、卡上的字、能不能挑变了才重排：HUD 每秒刷新，重排会把正按着的钮换掉、点击落空
+  const texts = p.cards.map((id) => `${cardText(s, id)}${cardOk(s, id) ? '' : '!'}`);
+  const key = `${p.wave}|${texts.join('|')}`;
+  if (box.dataset.k === key) return;
+  box.dataset.k = key;
+  box.textContent = '';
+  el('b', 'hd-td-prep-title', `整备 · 挑一张${p.wave === s.wave && s.level.waves[s.wave]?.boss ? '（下一波首领）' : ''}`, box);
+  const row = el('div', 'hd-td-prep-row', undefined, box);
+  for (const id of p.cards) {
+    const b = button('', 'hd-btn-wood hd-td-card', () => pickPrep(bs, id), row);
+    b.dataset.id = id;
+    el('b', '', TD_CARD[id].name, b);
+    el('small', '', cardText(s, id), b);
+    b.classList.toggle('off', !cardOk(s, id));
+  }
+  button('不挑', 'hd-btn-wood hd-td-prep-skip', () => {
+    bs.prepSkip = p.wave;
+    bs.hudSig = '';
+  }, box);
+}
+
+function cardText(s: TdScene['s'], id: TdCardId): string {
+  switch (id) {
+    case 'gold':
+      return `立得 ${supplyGold(s)} 金`;
+    case 'rapid':
+      return `塔装填快 ${100 - TD_CARD_NUM.reloadPct}%，本局有效`;
+    case 'skills':
+      return '英雄技能马上转好';
+    case 'bounty':
+      return `下一波击杀金 ×${TD_CARD_NUM.bountyPct / 100}`;
+    case 'mend': {
+      const c = mendCost(s);
+      return s.gold >= c ? `花 ${c} 金找回 1 枚宝藏` : `要 ${c} 金 · 还差 ${c - s.gold}`;
+    }
+  }
 }
 
 export function waveTitle(bs: TdScene, w: number): string {
@@ -371,7 +425,8 @@ export function updateHud(bs: TdScene, force = false): void {
   const fleetOut = !!s.fleet?.sail;
   const dbCd = s.drawbridge ? Math.max(0, s.drawbridge.ready - s.tick) : 0;
   const dbDown = s.drawbridge?.down ?? -1;
-  const sig = `${nextTide}|${nowTide}|${sluice}|${dare}|${s.sluice?.left}|${batCd >> 2}|${fleetCd >> 2}|${fleetOut}|${dbCd >> 2}|${dbDown}|${TD_TREASURE - s.lost}|${s.vault}|${s.wave}|${left}|${s.gold}|${cb.gold}|${cb.cdCut >> 4}|${kegCd >> 2}|${barCd >> 2}|${hookCd >> 2}|${downS}|${bs.mode}|${bs.planSig}|${bs.esc?.planSig(bs.pv) ?? ''}`;
+  const prepSig = s.deep?.prep ? `${s.deep.prep.wave}${s.deep.prep.picked ?? ''}${bs.prepSkip}` : '';
+  const sig = `${prepSig}|${nextTide}|${nowTide}|${sluice}|${dare}|${s.sluice?.left}|${batCd >> 2}|${fleetCd >> 2}|${fleetOut}|${dbCd >> 2}|${dbDown}|${TD_TREASURE - s.lost}|${s.vault}|${s.wave}|${left}|${s.gold}|${cb.gold}|${cb.cdCut >> 4}|${kegCd >> 2}|${barCd >> 2}|${hookCd >> 2}|${downS}|${bs.mode}|${bs.planSig}|${bs.esc?.planSig(bs.pv) ?? ''}`;
   if (!force && sig === bs.hudSig) return;
   bs.hudSig = sig;
   const H = bs.hud;
@@ -418,7 +473,9 @@ export function updateHud(bs: TdScene, force = false): void {
     H.wave.append(waveKey);
   }
   H.gold.textContent = fmt(s.gold);
-  H.count.textContent = !endless && s.wave >= total ? '最后一波' : left >= 0 ? `下一波 ${left}秒` : '';
+  const inPrep = prepOpen(s);
+  H.count.textContent = !endless && s.wave >= total ? '最后一波' : left >= 0 ? `${inPrep ? '整备' : '下一波'} ${left}秒` : '';
+  if (H.prep) syncPrep(bs, H.prep, inPrep);
   H.call.disabled = !canCallNow;
   const lab = H.call.querySelector('span') ?? el('span', '', '', H.call);
   lab.textContent = canCallNow ? (s.wave === 0 ? '叫第 1 波' : '叫下一波') : s.over ? '这局结束了' : '没有更多波次';

@@ -15,7 +15,7 @@ export const FOE_KEY = 'haidao.hint.foe';
 const FOE_TRAIT: Readonly<Record<TdEnemyKind, string>> = {
   sailor: '最常见的海盗，人多',
   ironclad: '皮厚、走得慢',
-  fog: '躲在雾里，要灯塔或英雄照亮才打得到',
+  fog: '躲在雾里，火枪塔 3 阶选灯塔照亮',
   skiff: '打沉会分成 3 条小艇',
   skiffling: '又小又快',
   sapper: '冲到墙前自爆，把墙炸开',

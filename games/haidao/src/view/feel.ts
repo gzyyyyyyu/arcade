@@ -37,6 +37,8 @@ export const BIG_EVENT = {
   bossSkill: { shake: 'heavy', stop: 0 },
   /** 首领被打倒 */
   bossDown: { shake: 'heavy', stop: 80 },
+  /** 守岛一炮打倒 ≥ 3 个（三杀）：轻震、短顿，画面层另按 MULTI_STOP_GAP_MS 限频 */
+  multiKill: { shake: 'light', stop: 45 },
   /** 宝藏被抢走 */
   chestGrab: { shake: 'medium', stop: 50 },
 } as const satisfies Record<string, { shake: ShakeLevel; stop: number }>;

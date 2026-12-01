@@ -336,6 +336,15 @@ function tdCss(): string {
 .hd-ui .hd-td-bar .hd-pill b, .hd-ui .hd-td-bar2 .hd-pill b { font-variant-numeric:tabular-nums; }
 .hd-ui .hd-pill.bump { animation:hd-tdbump .4s; }
 .hd-ui .hd-pill.hurt { background:#ffd6cf; border-color:${redD}; animation:hd-tdbump .5s; }
+.hd-ui .hd-tdq-chip { position:absolute; z-index:26; min-width:48px; min-height:48px; padding:0; margin:0; border:0; background:none; transform:translate(-50%,-90%); display:flex; align-items:center; justify-content:center; cursor:pointer; pointer-events:auto; animation:hd-tdqin .22s cubic-bezier(.3,1.6,.5,1) both; }
+.hd-ui .hd-tdq-face { display:inline-flex; align-items:center; gap:1px; padding:0 6px; height:24px; border:2px solid ${ink}; border-radius:12px; background:linear-gradient(${c.goldL},${gold}); box-shadow:0 2px 0 ${ink}; color:${ink}; font-size:14px; font-weight:900; line-height:1; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.hd-ui .hd-tdq-face b { font-size:16px; }
+.hd-ui .hd-tdq-chip.route .hd-tdq-face { background:${cream}; font-size:12px; }
+.hd-ui .hd-tdq-chip:hover .hd-tdq-face, .hd-ui .hd-tdq-chip:active .hd-tdq-face { transform:translateY(-1px); filter:brightness(1.08); }
+@keyframes hd-tdqin { from { opacity:0; transform:translate(-50%,-60%) scale(.6); } to { opacity:1; transform:translate(-50%,-90%) scale(1); } }
+.hd-ui .hd-ringbtn.hd-tdq-build img { width:28px; height:28px; margin-top:2px; }
+.hd-ui .hd-ringbtn.hd-tdq-build span { font-variant-numeric:tabular-nums; }
+.hd-ui .hd-ringbtn.hd-tdq-build.off span { color:#b3261e; }
 .hd-ui .hd-td-flash { position:absolute; inset:0; background:radial-gradient(transparent 40%,rgba(217,59,50,.55)); opacity:0; pointer-events:none !important; z-index:35; }
 .hd-ui .hd-td-flash.on { animation:hd-tdflash .6s ease-out; }
 .hd-ui .hd-td-banner { position:absolute; left:0; right:0; top:calc(env(safe-area-inset-top, 0px) + 110px); z-index:44; text-align:center; pointer-events:none !important; animation:hd-tdban .9s ease-out forwards; }
@@ -454,6 +463,17 @@ function tdCss(): string {
 .hd-ui .hd-td-dare.taken { border-color:${redD}; background:linear-gradient(#ffe2b8,#ffc98a); }
 .hd-ui .hd-screen .hd-hint.bad { background:${red}; color:#fff; font-weight:900; }
 .hd-ui .hd-td-sheet .hd-td-branch small { font-size:12px; }
+/* 整备三选一：清场后的整备倒数里浮在画面正中（场上没敌人），三张卡一行，挑了就收 */
+.hd-ui .hd-td-prep { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); z-index:30; display:none; flex-direction:column; align-items:center; gap:8px; padding:8px; border:3px solid ${ink}; border-radius:14px; background:${cream}; box-shadow:0 3px 0 ${ink}; pointer-events:auto; max-width:calc(100% - 12px); }
+.hd-ui .hd-td-prep.on { display:flex; }
+.hd-ui .hd-td-prep-title { font-size:16px; font-weight:900; }
+.hd-ui .hd-td-prep-row { display:flex; gap:8px; }
+.hd-ui .hd-td-card { display:flex; flex-direction:column; justify-content:center; gap:2px; width:132px; min-height:64px; padding:4px 6px; line-height:1.2; }
+.hd-ui .hd-td-card b { font-size:16px; font-weight:900; }
+.hd-ui .hd-td-card small { font-size:12px; font-weight:800; white-space:normal; }
+.hd-ui .hd-td-card.off { filter:saturate(.4) brightness(.92); }
+.hd-ui .hd-td-prep-skip { min-width:88px; min-height:44px; font-size:14px; }
+@media (max-width:600px) { .hd-ui .hd-td-card { width:104px; } }
 @keyframes hd-tdpause { 0% { transform:translateY(-8px); opacity:0; } 100% { transform:none; opacity:1; } }
 /* 手机竖屏：面板做成矮一点的底部抽屉，上面的岛和敌人还看得见；分叉卡竖排成行 */
 @media (max-width:600px) and (orientation:portrait) {

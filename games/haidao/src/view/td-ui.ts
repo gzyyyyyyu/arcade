@@ -1,9 +1,10 @@
 import { BRANCH_BY_ID, BRANCH_LEVEL, BUILDINGS, branchOptions } from '../content/index.ts';
+import { armorMarkSvg } from './tdarmor.ts';
 import { TD2_ENEMIES } from '../content/td2units.ts';
 import { TD2_CHAPTERS } from '../content/tdmaps.ts';
 import type { Td2ChapterInfo } from '../content/tdmaps.ts';
 import { ISLAND, TICKS_PER_SEC, UNIT } from '../core/types.ts';
-import { counterKind, freeSlotPick, isTdTowerKind, tdBuildCost, tdBuildRange, tdHomeHardOpen, tdUpCost } from '../core/index.ts';
+import { counterKind, freeSlotPick, wantLight, isTdTowerKind, tdBuildCost, tdBuildRange, tdHomeHardOpen, tdUpCost } from '../core/index.ts';
 import { TD2_HOME } from '../content/td2units.ts';
 import {
   COUNTER, TD2_LEVELS, TD2_LOSE_AT, TD2_STAR_LOST, TD_ARMORS, TD_BRANCH_DAMAGE, TD_BURN_DAMAGE, TD_DAMAGES, TD_ENEMY_ARMOR, TD_HERO_DAMAGE, TD_KEG_DAMAGE, TD_MINE_DAMAGE,
@@ -211,6 +212,8 @@ function counterCard(parent: HTMLElement): HTMLElement {
     const h = el('div', 'hd-ctr-h', undefined, th);
     armorBadge(a, h);
     el('span', '', ARMOR_NAME[a], h);
+    // 场上敌人脚下的同款标记（形状 + 颜色），对得上是哪种护甲
+    el('span', 'hd-ctr-mark', undefined, h).innerHTML = armorMarkSvg(a);
     const ic = el('div', 'hd-ctr-ic', undefined, th);
     for (const k of armorFoes(a)) {
       const f = tdE(k, 'walk')[0];
@@ -304,6 +307,8 @@ export interface NextStep {
   /** 造在哪块木台（照建议的新手先造的那块，核心的 freeSlotPick）/ 升的那座塔在哪块木台：点卡上这一格镜头移过去、屏外时边上指箭头 */
   slot: number;
   cost: number;
+  /** 为照亮雾走的一步：造火枪塔 → 升到 3 阶 → 选灯塔（route = 已 3 阶、该选路线了，cost 0） */
+  light?: 'build' | 'up' | 'route';
 }
 export interface HeldStep {
   key: string;
@@ -333,13 +338,21 @@ export function nextStep(prev: HeldStep | undefined, s: TdState, pv: WavePreview
 function pickStep(s: TdState, pv: WavePreview[], done?: NextStep): NextStep | null {
   if (!s.unlocked.length) return null;
   const built = done && !done.up ? done : undefined;
+  // 雾关：已有火枪塔还没走灯塔路线的，先把它领到灯塔（试玩 11-30：td09 照卡升成了连射，雾船一路打不到）；一次只领一座
+  // 照雾造的那座：下一步就升它（卡上写「＋升 火枪塔」），和造完以后卡上真给的一致
+  if (done?.light === 'build') return { kind: 'gunTower', up: true, slot: done.slot, cost: tdUpCost('gunTower', 0), light: 'up' };
+  if (!done?.light && wantLight(s, pv)) {
+    const lamp = lampStep(s);
+    if (lamp) return lamp;
+  }
   const free = s.slots.flatMap((sl, i) => (sl.tower < 0 && sl.wreck === undefined && i !== built?.slot ? [i] : []));
   if (free.length) {
     // 只给挑种类用：counterKind 只看塔的种类、木台、分叉（同种塔越多越打折），假的那座不进状态
     const s2 = built ? { ...s, towers: [...s.towers, { id: -1, kind: built.kind, slot: built.slot, branch: [], tier: 1 } as unknown as TdTower] } : s;
     const kind = counterKind(s2, pv);
     const slot = freeSlotPick(s2, pv, free)!;
-    return { kind, up: false, slot, cost: tdBuildCost(s, slot, kind) };
+    const light = kind === 'gunTower' && !built && wantLight(s, pv) ? { light: 'build' as const } : {};
+    return { kind, up: false, slot, cost: tdBuildCost(s, slot, kind), ...light };
   }
   let best: NextStep | null = null;
   s.slots.forEach((sl, slot) => {
@@ -355,14 +368,30 @@ function pickStep(s: TdState, pv: WavePreview[], done?: NextStep): NextStep | nu
   return best;
 }
 
-/** 图鉴标题里的一句（不看钱）：「下一座造：臼炮」「钱够就升级：火枪塔」 */
-export const nextStepText = (st: NextStep): string => `${st.up ? '钱够就升级' : '下一座造'}：${towerName(st.kind)}`;
+/** 木台上还没选路线的火枪塔里阶最高的那座：没到 3 阶就升它，到了就选灯塔 */
+function lampStep(s: TdState): NextStep | null {
+  let best: { slot: number; tier: number } | null = null;
+  s.slots.forEach((sl, slot) => {
+    const tw = sl.tower >= 0 ? s.towers.find((q) => q.id === sl.tower) : undefined;
+    if (tw?.kind !== 'gunTower' || tw.branch.length > 0) return;
+    const tier = tw.tier ?? Math.min(3, sl.ups + 1);
+    if (!best || tier > best.tier) best = { slot, tier };
+  });
+  const b = best as { slot: number; tier: number } | null;
+  if (!b) return null;
+  if (b.tier >= 3) return { kind: 'gunTower', up: true, slot: b.slot, cost: 0, light: 'route' };
+  return { kind: 'gunTower', up: true, slot: b.slot, cost: tdUpCost('gunTower', b.tier - 1), light: 'up' };
+}
+
+/** 图鉴标题里的一句（不看钱）：「下一座造：臼炮」「钱够就升级：火枪塔」；照雾那几步写全「火枪塔升到 3 阶选灯塔」 */
+export const nextStepText = (st: NextStep): string => (st.light ? `照亮雾船：${st.light === 'build' ? '造火枪塔，' : ''}火枪塔升到 3 阶选灯塔` : `${st.up ? '钱够就升级' : '下一座造'}：${towerName(st.kind)}`);
 /**
  * 预告卡上那一格随钱变的两段：开头和「· 差 N」。卡宽 360，「钱够就升级 火枪塔 还差 65 金」挤得这一格单独占一行、卡变四行，
  * 所以钱不够时升级只写「升级」（差多少已经说明了要攒钱），差额写短的「差 65」
  */
 export function stepLine(st: NextStep, gold: number): { lead: string; short: string } {
   const short = st.cost > gold ? `差 ${st.cost - gold}` : '';
+  if (st.light) return { lead: st.light === 'route' ? '照雾：选灯塔' : st.light === 'up' ? '照雾：升到 3 阶' : '照雾：造', short };
   return { lead: !st.up ? '下一座造' : short ? '升级' : '钱够就升级', short };
 }
 

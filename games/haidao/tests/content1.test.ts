@@ -171,8 +171,9 @@ describe('克制', () => {
     let none = 0;
     for (const seed of [1, 2, 3]) {
       for (const k of ['gunTower', 'cannon'] as const) {
-        // 驻守塔压在 2 阶（驻守台不封顶后 3 阶驻守塔自己就守得住，量不出木台上塔种的差别）
-        const setup: TdSetup = { ...r.value, seed, garrison: r.value.garrison?.map((g) => ({ ...g, tier: 2 as const })), level: { ...r.value.level, waves } };
+        // 驻守塔压在 2 阶（驻守台不封顶后 3 阶驻守塔自己就守得住，量不出木台上塔种的差别）；
+        // 按实盘跑（不整备）：量的是成群时喷火的克制，战役的整备会把波次拆开
+        const setup: TdSetup = { ...r.value, mode: 'live', seed, garrison: r.value.garrison?.map((g) => ({ ...g, tier: 2 as const })), level: { ...r.value.level, waves } };
         none += runTdBot({ ...setup, unlocked: [k] }, 'normal').result.lost;
         flame += runTdBot({ ...setup, unlocked: [k, 'flame'] }, 'normal').result.lost;
       }

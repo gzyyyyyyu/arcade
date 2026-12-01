@@ -7,6 +7,7 @@
  * 能调的数（塔的三阶数值、价格、敌人血量、英雄技能、预算底数）不在这里，在 content/td2units.ts（配平只改那边）。
  * 改这个文件 = 改契约：规则、数据、界面要一起跟着调整。
  */
+import type { TdCardId } from '../content/tdprep.ts';
 import { TD2_BUDGET } from '../content/td2units.ts';
 import type { BuildingKind, Placed } from './types.ts';
 import type { TdEnemyKind, TdEventKind, TdLevel } from './tdtypes.ts';
@@ -344,6 +345,8 @@ export interface TdRouteLine {
  */
 export type Td2Action =
   | { t: number; type: 'sell'; slot: number }
+  /** 整备三选一：挑这张卡 */
+  | { t: number; type: 'card'; id: TdCardId }
   | { t: number; type: 'clearNow'; id: number }
   | { t: number; type: 'barricade'; x: number; y: number }
   /** 潮汐水闸：关上 / 重新打开还没开打的下一波（s.wave）的落潮路 */

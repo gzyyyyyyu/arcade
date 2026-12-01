@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { RING_BTN, RING_RADIUS, ringCovers, ringLayout } from '../src/view/ringmenu.ts';
+import { RING_BTN, RING_RADIUS, ringCovers, ringLayout, ringRadius } from '../src/view/ringmenu.ts';
 
 const AREA = { l: 0, r: 390, t: 108, b: 748 };
 const inside = (l: ReturnType<typeof ringLayout>, area = AREA): boolean =>
@@ -43,5 +43,18 @@ describe('操作环压住收取气泡', () => {
     // 环中心（建筑本身）离每颗按钮都有 RING_RADIUS 远，小气泡不算压住
     expect(ringCovers(lay, lay.cx, lay.cy, 10)).toBe(false);
     expect(ringCovers(lay, 0, 0, 10)).toBe(false);
+  });
+
+  it('钮多时环放大：相邻两颗的外框横或竖至少隔 8；四颗以内照旧默认半径，竖屏 360 宽放得下', () => {
+    expect(ringRadius(4)).toBe(RING_RADIUS);
+    for (let n = 3; n <= 10; n++) {
+      const r = ringRadius(n);
+      const lay = ringLayout(195, 400, AREA, n, r);
+      lay.offs.forEach((o, i) => {
+        const q = lay.offs[(i + 1) % n]!;
+        expect(Math.max(Math.abs(o.x - q.x), Math.abs(o.y - q.y))).toBeGreaterThanOrEqual(RING_BTN + 8);
+      });
+      expect(2 * r + RING_BTN).toBeLessThanOrEqual(360);
+    }
   });
 });

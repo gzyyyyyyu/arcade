@@ -494,7 +494,7 @@ async function runScene(view: View, scene: string, mode: Run['mode']): Promise<R
         const p = await pt(sl.x, sl.y);
         await tapAt(p.x, p.y);
         await sleep(400);
-        const btn = page.locator('.hd-td-tower[data-kind="cannon"]').first();
+        const btn = page.locator(':is(.hd-td-tower, .hd-tdq-build)[data-kind="cannon"]').first();
         if (!(await btn.isEnabled())) {
           // 钱不够：收起面板，用已经造出来的塔
           await page.locator('.hd-td-sheet .hd-x').first().click({ timeout: 5000 }).catch(() => undefined);

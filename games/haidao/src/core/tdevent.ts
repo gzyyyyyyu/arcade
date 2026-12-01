@@ -4,6 +4,7 @@
  * - 大潮：tideSetup 按周写 killGoldPct / heroCdPct（和开局金、雾区），同一周所有人一样。
  * 只在关卡写了这些字段时建状态（s.happen）。
  */
+import { TD_CARD_NUM } from '../content/tdprep.ts';
 import { TD2_EVENT, TD2_NAV_SKILL } from '../content/td2units.ts';
 import { pctOf } from './tddeep.ts';
 import { Rng } from './rng.ts';
@@ -57,6 +58,8 @@ export function killGold(s: TdState, e: TdEnemy, base: number): number {
   // 重赏：只有航海士的局才有 hero.reward，船长局走不到这里
   const rw = s.hero.reward;
   if (rw && s.tick < rw.until && d2(e.x, e.y, rw.x, rw.y) <= TD2_NAV_SKILL.reward.r * TD2_NAV_SKILL.reward.r) g *= TD2_NAV_SKILL.reward.mul;
+  // 整备挑的悬赏令：这一波的击杀金加倍（只有战役、海盗来袭有 s.deep）
+  if (s.deep?.bountyWave === e.wave) g = Math.floor((g * TD_CARD_NUM.bountyPct) / 100);
   return g;
 }
 

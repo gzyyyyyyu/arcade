@@ -311,6 +311,9 @@ export function towerStats(s: TdState, t: TdTower): TowerStats {
   if (!st) {
     st = statsOf(t.kind, t.level, t.tier, t.branch, isTdTowerKind(t.kind) ? (I.bonus[t.kind] ?? 0) : 0, t.ult);
     if (onHigh(s, t)) highReach(st);
+    // 整备挑的加急装弹（挑卡时清掉这份缓存）
+    const rp = s.deep?.reloadPct;
+    if (rp !== undefined) st.reload = Math.max(4, Math.floor((st.reload * rp) / 100));
     I.stats.set(t.id, st);
   }
   return st;
