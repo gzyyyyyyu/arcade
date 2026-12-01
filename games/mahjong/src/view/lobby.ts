@@ -131,6 +131,9 @@ export function renderLobby(box: HTMLElement, p: LobbyProps): void {
       if (off) return;
       choose();
       paint();
+      // 选中的那张卡弹一下：整排重画后金边是"啪"地换过去的，弹一下才看得出点上了
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches)
+        pick.querySelector('.stake.on')?.animate([{ transform: 'scale(.94)' }, { transform: 'scale(1.04)', offset: 0.6 }, { transform: 'none' }], { duration: 220, easing: 'ease-out' });
     });
     b.insertAdjacentHTML('afterbegin', stakeIcon(icon));
     el('b', '', b, name);

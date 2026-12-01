@@ -1,7 +1,7 @@
 {
   "name": "mahjong",
   "private": true,
-  "version": "0.47.24",
+  "version": "0.47.25",
   "type": "module",
   "repository": {
     "type": "git",
