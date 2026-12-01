@@ -116,7 +116,8 @@ export class TrickView<P extends PlayBase> {
       views ??
       play.cards.map((card) => {
         const v = new CardView(this.scene, from.x, from.y, card, this.level, PLAYED_W);
-        v.setScale(0.5).setAlpha(0);
+        // 从头像甩出来：带一点歪，落桌时摆正（补间里 angle: 0）
+        v.setScale(0.5).setAlpha(0).setAngle(seat % 2 === 1 ? (seat === 1 ? 12 : -12) : -8);
         return v;
       });
     // 按出牌的顺序排好（逢人配放在末尾，跟手牌一致）
@@ -152,6 +153,10 @@ export class TrickView<P extends PlayBase> {
       glow.lineStyle(3, bomb ? COLOR.red : 0xffd25a, 1).strokeRoundedRect(x0, pos[0]!.y - half, w0, half * 2, 10);
       c.addAt(glow, 0);
       this.glows[seat] = glow;
+      if (dur(1) > 0) {
+        glow.setAlpha(0);
+        this.scene.tweens.add({ targets: glow, alpha: 1, duration: dur(120) });
+      }
     }
     const a = this.anchors[seat]!;
     const t = text(this.scene, 0, 0, label, { size: TYPE.small, color: bomb ? 0xfff2d0 : 0x3a220e, bold: true });
@@ -168,9 +173,10 @@ export class TrickView<P extends PlayBase> {
     g.setDepth(50);
     t.setDepth(51);
     if (dur(1) > 0) {
-      g.setAlpha(0);
-      t.setAlpha(0);
-      this.scene.tweens.add({ targets: [g, t], alpha: 1, duration: dur(150) });
+      // 牌型牌子从小弹出来（Graphics 和字都以牌子中心为原点，缩放不跑位）
+      g.setAlpha(0).setScale(0.6);
+      t.setAlpha(0).setScale(0.6);
+      this.scene.tweens.add({ targets: [g, t], alpha: 1, scale: 1, duration: dur(180), ease: 'Back.easeOut' });
     }
   }
 
@@ -216,7 +222,12 @@ export class TrickView<P extends PlayBase> {
     this.prev = [];
   }
 
-  async clearAll(): Promise<void> {
+  /**
+   * 清桌。collect（一墩打完）时整桌的牌一起往收这一墩的人那边滑一段再淡出，看得出是谁收走的；
+   * 新的一副开头清桌只淡出。时长同一个 PACE.trick.fade，不加总时长
+   */
+  async clearAll(collect = false): Promise<void> {
+    const winner = collect ? this.topSeat() : -1;
     if (this.seq.length > 0) this.prev = this.seq;
     this.seq = [];
     const live = this.slots.filter((s): s is Phaser.GameObjects.Container => s !== null);
@@ -227,7 +238,11 @@ export class TrickView<P extends PlayBase> {
       live.forEach((s) => s.destroy());
       return;
     }
-    await tweenP(this.scene, { targets: live, alpha: 0, duration: PACE.trick.fade });
+    const a = winner >= 0 ? this.anchors[winner]! : null;
+    // 容器原点在 (0, 0)、牌是世界坐标：整体平移一段（收牌人出牌区到头像的一半），不缩放（缩放会绕世界原点转）
+    const dx = a ? (a.ax - a.px) * 0.5 : 0;
+    const dy = a ? (a.ay - a.py) * 0.5 : 0;
+    await Promise.all(live.map((c) => tweenP(this.scene, { targets: c, alpha: 0, x: c.x + dx, y: c.y + dy, duration: PACE.trick.fade, ease: 'Cubic.easeIn' })));
     live.forEach((s) => s.destroy());
   }
 

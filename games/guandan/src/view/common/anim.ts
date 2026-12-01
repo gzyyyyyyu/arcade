@@ -12,6 +12,16 @@ export const anim = {
   instant: false,
 };
 
+const motionQuery = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
+
+/**
+ * 系统设了「减少动态效果」：不震屏、不放装饰粒子、主页不晃不飘（会让人晕的那几样）；
+ * 牌的飞行、淡入淡出照常（它们交代牌去了哪，去掉反而看不懂），每次现查，系统里切了马上生效
+ */
+export function reducedMotion(): boolean {
+  return motionQuery?.matches ?? false;
+}
+
 export function speed(): number {
   return anim.forcedSpeed ?? SPEED_FACTOR[getSettings().speed];
 }

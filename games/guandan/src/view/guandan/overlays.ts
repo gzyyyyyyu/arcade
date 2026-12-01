@@ -161,15 +161,28 @@ export function showSettle(sc: TableScene, r: DealResult): void {
     burst(sc, W / 2, 180, 'petal', 30, { gravity: 200, speed: [120, 360], life: 1600 });
   } else audio.sfx('pass');
   // 左：名次
+  // 名次四行按头游到末游依次从左边滑进来，印章随后盖下去（一行 70 毫秒，四行不到半秒，按钮一直能点）
+  const lively = dur(1) > 0;
   r.order.forEach((seat, i) => {
     const y = -170 + i * 78;
+    const row = sc.add.container(0, 0);
     const g = sc.add.graphics();
     g.fillStyle(teamOf(seat) === 0 ? 0xf8e0d8 : 0xdde8f4, 1).fillRoundedRect(-370, y - 32, 360, 64, 12);
-    b.add(g);
-    b.add(sc.add.image(-330, y, texOr(sc, `stamp:${PLACE_NAMES[i]}`)).setDisplaySize(56, 56).setAngle(-10));
-    b.add(sc.add.image(-262, y, texOr(sc, `avatar:${seatPerson(seat)}:${teamOf(seat) === r.winnerTeam ? 'happy' : 'sad'}`)).setDisplaySize(54, 54));
-    b.add(text(sc, -222, y, seatName(seat), { size: TYPE.body, bold: true, ox: 0 }));
-    b.add(text(sc, -26, y, sc.side(teamOf(seat)), { size: TYPE.small, color: teamOf(seat) === 0 ? COLOR.teamUs : COLOR.teamThem, bold: true, ox: 1 }));
+    const stamp = sc.add.image(-330, y, texOr(sc, `stamp:${PLACE_NAMES[i]}`)).setDisplaySize(56, 56).setAngle(-10);
+    row.add([
+      g,
+      stamp,
+      sc.add.image(-262, y, texOr(sc, `avatar:${seatPerson(seat)}:${teamOf(seat) === r.winnerTeam ? 'happy' : 'sad'}`)).setDisplaySize(54, 54),
+      text(sc, -222, y, seatName(seat), { size: TYPE.body, bold: true, ox: 0 }),
+      text(sc, -26, y, sc.side(teamOf(seat)), { size: TYPE.small, color: teamOf(seat) === 0 ? COLOR.teamUs : COLOR.teamThem, bold: true, ox: 1 }),
+    ]);
+    b.add(row);
+    if (!lively) return;
+    row.setAlpha(0).x = -28;
+    sc.tweens.add({ targets: row, alpha: 1, x: 0, duration: dur(220), delay: dur(120 + i * 70), ease: 'Cubic.easeOut' });
+    const k = stamp.scaleX;
+    stamp.setScale(k * 1.8).setAlpha(0);
+    sc.tweens.add({ targets: stamp, scale: k, alpha: 1, duration: dur(180), delay: dur(260 + i * 70), ease: 'Back.easeIn' });
   });
   // 右：升级
   const rx = 190;
@@ -183,11 +196,17 @@ export function showSettle(sc: TableScene, r: DealResult): void {
   b.add(lvAfter);
   const upTag = r.up > 0 ? `升 ${r.up} 级` : r.aResetTeam >= 0 ? '' : r.aFailedTeam >= 0 ? '' : '';
   if (upTag) {
-    const t = text(sc, rx, -18, upTag, { size: TYPE.title, bold: true, color: 0xffffff });
+    const t = text(sc, 0, 0, upTag, { size: TYPE.title, bold: true, color: 0xffffff });
     const w = t.width + 36;
     const g = sc.add.graphics();
-    g.fillStyle(mine ? COLOR.red : COLOR.teamThem, 1).fillRoundedRect(rx - w / 2, -38, w, 40, 20);
-    b.add([g, t]);
+    g.fillStyle(mine ? COLOR.red : COLOR.teamThem, 1).fillRoundedRect(-w / 2, -20, w, 40, 20);
+    const tag = sc.add.container(rx, -18, [g, t]);
+    b.add(tag);
+    // 级数滚完再把"升 N 级"拍出来
+    if (lively) {
+      tag.setScale(0).setAlpha(0);
+      sc.tweens.add({ targets: tag, scale: 1, alpha: 1, duration: dur(240), delay: dur(250 + 200 * Math.max(0, after - before)), ease: 'Back.easeOut' });
+    }
   }
   // 数字滚动到新级数
   if (after !== before) {

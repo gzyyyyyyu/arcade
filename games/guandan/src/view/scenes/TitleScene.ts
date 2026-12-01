@@ -21,7 +21,7 @@ import { DailySession, GD_DAILY_INTRO } from '../guandan/daily.ts';
 import { COLOR, LIGHT, RADIUS, TYPE, minHit, phoneType } from '../common/theme.ts';
 import { FIGURE_SIZE, LANTERN_SIZE, homeLayout, panelRows } from '../common/home-layout.ts';
 import { LOW_MEMORY } from '../common/device.ts';
-import { anim, dur } from '../common/anim.ts';
+import { anim, dur, reducedMotion } from '../common/anim.ts';
 import { goLobby } from '../common/lobby.ts';
 import { startBackgroundBake, startWhenReady, titleBackdrop, upgradeTitleBackdrop } from '../common/textures.ts';
 import { join, openMatch, openOnline } from '../online.ts';
@@ -80,8 +80,8 @@ export class TitleScene extends Phaser.Scene {
     const L = homeLayout(W, worldH(this));
     const P = L.panel;
     const R = panelRows(P.h);
-    // 灯笼晃、人物呼吸、火星：省内存设备和关了动画（anim=0、截图）时不开
-    const lively = LOW_MEMORY === 0 && !anim.instant;
+    // 灯笼晃、人物呼吸、火星：省内存设备、关了动画（anim=0、截图）、系统要求减少动态效果时不开
+    const lively = LOW_MEMORY === 0 && !anim.instant && !reducedMotion();
     this.buttons = {};
     this.overlay = null;
     this.variantAt = null;
