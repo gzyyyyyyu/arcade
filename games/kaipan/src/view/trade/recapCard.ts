@@ -1,3 +1,4 @@
+import { fadeAway } from '../fx/effects.ts';
 import Phaser from 'phaser';
 import { sound } from '../sound.ts';
 import { formatMoney, type HoldingMove } from '../../core/index.ts';
@@ -110,7 +111,7 @@ export class RecapCard {
     const r = this.recap;
     if (!r || this.mode !== 'recap' || !this.root || this.expanded) return;
     this.cancelCollapse();
-    this.root.destroy();
+    fadeAway(this.scene, this.root);
     this.root = null;
     this.catBtn = null;
     this.expandBtn = null;
@@ -132,6 +133,10 @@ export class RecapCard {
     });
     bindTooltip(hit, () => ({ x, y, w, h }), () => ({ title: `${this.when}的小结`, body: `${formatMoney(r.total, { sign: true })}，点一下展开` }));
     node.add(hit);
+    if (s.data.get('calm') === false) {
+      node.setAlpha(0);
+      s.tweens.add({ targets: node, alpha: 1, duration: 180, delay: 80, ease: 'Quad.easeOut' });
+    }
     this.badge = node;
     this.onChange?.();
   }
@@ -240,7 +245,7 @@ export class RecapCard {
   hide(): void {
     const had = this.root !== null || this.badge !== null;
     this.dropBadge();
-    this.root?.destroy();
+    if (this.root) fadeAway(this.scene, this.root);
     this.root = null;
     this.mode = null;
     this.inspected = -1;

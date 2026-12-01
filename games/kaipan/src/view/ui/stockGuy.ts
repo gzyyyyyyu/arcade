@@ -176,6 +176,23 @@ export class StockGuy extends Phaser.GameObjects.Container {
     });
   }
 
+  /** 鼠标移上来时轻轻跳一下（不走 Animator：不算进「有动画在播」，不挡操作）；正在弹、减少动态效果、关动画、自动化下不跳。 */
+  hop(): void {
+    const body = this.puppet;
+    if (this.scene.data.get('calm') !== false || this.scene.tweens.isTweening(body)) return;
+    this.scene.tweens.add({
+      targets: body,
+      y: -this.size * 0.07,
+      scaleY: 1.04,
+      duration: 110,
+      yoyo: true,
+      ease: 'Quad.easeOut',
+      onComplete: () => {
+        if (body.active) body.setScale(1).setY(0);
+      },
+    });
+  }
+
   /** 发抖：沿 x 小幅抖动。 */
   shake(anim: Animator, strength = 1): void {
     if (anim.instant) return;

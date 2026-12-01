@@ -58,6 +58,9 @@ const SINK = 2;
 const MODAL_DEPTH = 100;
 /** 悬停时往上抬多少（和按下的下沉凑成明显的三态：抬起、常态、压下） */
 const LIFT = 2;
+/** 底板压下、抬起的补间时长 */
+const FACE_DOWN_MS = 50;
+const FACE_UP_MS = 140;
 /** 悬停时底板上盖的白光；再淡（0.18）纸面按钮上几乎看不出 */
 const HOVER_SHINE = 0.3;
 
@@ -232,6 +235,7 @@ export class Button extends Phaser.GameObjects.Container implements Focusable {
     this.once(Phaser.GameObjects.Events.DESTROY, () => {
       unregisterFocusable(this);
       this.spin?.remove();
+      this.faceTw?.remove();
     });
   }
 
@@ -266,7 +270,7 @@ export class Button extends Phaser.GameObjects.Container implements Focusable {
     if (this.sound) sound.ui(this.sound);
     // 键盘快捷键按的也下沉一下、亮一下，看得出按到了哪个
     this.shine.setAlpha(0.35);
-    this.face.y = SINK;
+    this.moveFace(SINK);
     this.scene.time.delayedCall(90, () => {
       if (!this.active) return;
       this.redraw();
@@ -470,7 +474,7 @@ export class Button extends Phaser.GameObjects.Container implements Focusable {
     }
     this.shine.setAlpha(hover ? HOVER_SHINE : 0);
     // 三态：悬停抬起 + 亮边、按下压下去、禁用变灰（加进来的内容跟着变淡）
-    this.face.y = this.pressed && this.clickable() ? SINK : hover ? -LIFT : 0;
+    this.moveFace(this.pressed && this.clickable() ? SINK : hover ? -LIFT : 0);
     this.halo.setVisible(hover && !this.pressed);
     // 只在禁用状态变化时动 alpha：内容自己设过的透明度（角标的 0.8 等）不被冲掉
     if (this.dimmed === this.enabled) {
@@ -490,4 +494,29 @@ export class Button extends Phaser.GameObjects.Container implements Focusable {
 
   /** 快捷键角标放得下（窄按钮上放不下就一直不显示） */
   private keyFits = true;
+  private faceTw: Phaser.Tweens.Tween | null = null;
+
+  /** 底板换位置：压下去快（50 毫秒），抬起、弹回带一点回弹；减少动态效果、关动画、自动化下直接到位。 */
+  private moveFace(y: number): void {
+    if (this.faceTw) {
+      this.faceTw.stop();
+      this.faceTw = null;
+    }
+    const sc = this.scene;
+    if (this.face.y === y) return;
+    if (!sc || !this.active || sc.data.get('calm') !== false) {
+      this.face.y = y;
+      return;
+    }
+    const down = y > this.face.y;
+    this.faceTw = sc.tweens.add({
+      targets: this.face,
+      y,
+      duration: down ? FACE_DOWN_MS : FACE_UP_MS,
+      ease: down ? 'Quad.easeOut' : 'Back.easeOut',
+      onComplete: () => {
+        this.faceTw = null;
+      },
+    });
+  }
 }

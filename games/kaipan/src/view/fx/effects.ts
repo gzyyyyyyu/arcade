@@ -70,3 +70,19 @@ export function flashBox(scene: Phaser.Scene, anim: Animator, x: number, y: numb
   const r = scene.add.rectangle(x, y, w, h, color, 0.25).setOrigin(0, 0).setRounded(RADIUS.md).setStrokeStyle(4, color, 1).setDepth(depth);
   anim.fx({ targets: r, alpha: { from: 1, to: 0 }, duration: 600, ease: 'Quad.easeOut' }, () => r.destroy());
 }
+
+/** 收起一块卡片：先摘掉点击，再 140 毫秒淡出、往上飘一点后销毁；减少动态效果、关动画、自动化下直接销毁。 */
+export function fadeAway(scene: Phaser.Scene, node: Phaser.GameObjects.Container): void {
+  if (scene.data.get('calm') !== false || !scene.sys.isActive()) {
+    node.destroy();
+    return;
+  }
+  const off = (c: Phaser.GameObjects.Container): void => {
+    for (const o of c.list) {
+      if (o.input) o.disableInteractive();
+      if ('list' in o) off(o as Phaser.GameObjects.Container);
+    }
+  };
+  off(node);
+  scene.tweens.add({ targets: node, alpha: 0, y: node.y - 8, duration: 140, ease: 'Quad.easeIn', onComplete: () => node.destroy() });
+}

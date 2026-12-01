@@ -138,6 +138,7 @@ export class SlotCard {
       else if (p.button === 0) onInspect?.(slot);
     };
     body.on(Phaser.Input.Events.POINTER_UP, onCardUp);
+    body.on(Phaser.Input.Events.POINTER_OVER, () => this.guy?.hop());
     // 整张卡的右键点击区垫在最下面：点在名字、小人、标签这些没有自己点击区的地方也算在这张卡上
     const cardHit = scene.add.rectangle(x, y, w, h, 0xffffff, 0.001).setOrigin(0, 0).setInteractive();
     cardHit.on(Phaser.Input.Events.POINTER_UP, (p: Phaser.Input.Pointer) => {
