@@ -62,6 +62,7 @@ export class TableHand {
         s.bet += put;
         if (s.stack === 0) s.status = 'allin';
         this.scene.draw(f);
+        this.motion.settle(seat);
       } else {
         play('check');
         await this.motion.pause(MS.check);

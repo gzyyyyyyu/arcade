@@ -101,7 +101,8 @@
 .lobby .plays .pill { flex: 1 1 0; min-width: 0; height: 34px; padding: 0 var(--s-2); font-size: var(--fs-3); font-weight: 800; white-space: nowrap; }
 /* 每个玩法按钮下面一行小字说明（手机没有悬停，直接摆出来）；灰了的按钮把它换成原因（.why 加粗） */
 .lobby .plays { align-items: flex-start; }
-.lobby .plays .play { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+/* 说明和按钮之间让开按钮 3px 的实色下沿（贴 2px 时下沿压住说明上半截；再大 1920 宽的选桌面板要滚） */
+.lobby .plays .play { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .lobby .plays .play .pill { flex: none; width: 100%; }
 .lobby .play-note { font-size: var(--fs-1); line-height: 1.2; text-align: center; opacity: .8; text-wrap: balance; }
 .lobby .play-note.why { opacity: 1; font-weight: 800; }

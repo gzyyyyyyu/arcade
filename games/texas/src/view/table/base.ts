@@ -247,11 +247,34 @@ export class TableScene {
     this.c.potEl.dataset.k = key;
     // 有边池时不写总数，换成一排小标签：主池、边池（一、二……），各带一枚筹码，宽度按字（class 不叫 side：会撞上选桌页右栏的 .side）
     const multi = pots.length > 1;
+    const prev = Number(this.c.potEl.dataset.total ?? 0);
+    this.c.potEl.dataset.total = String(multi ? 0 : total);
     this.c.potMain.innerHTML = total && !multi ? `<span class="pile">${chipPile(total)}</span><span class="pot-label">底池</span><b>${chips(total)}</b>` : '';
     toggle(this.c.potMain, 'hidden', multi);
+    if (!multi && prev > 0 && total > prev) this.rollPot(prev, total);
     this.c.potSides.innerHTML = multi
       ? pots.map((x, k) => `<span class="pot-tag"><i class="chip c-${chipCols(x)[0]?.[0] ?? 'w'}"></i>${potName(k, pots.length)} <b>${chips(x)}</b></span>`).join('')
       : '';
+  }
+
+  /** 收注时底池的数从旧的滚到新的（先快后慢，和名牌滚数一个手感）；中途又变了就停，省内存、减少动态效果直接跳 */
+  private rollPot(from: number, to: number): void {
+    const b = this.c.potMain.querySelector('b');
+    const dur = 300 * this.c.opts.pace();
+    if (!b || dur <= 0 || this.c.opts.pace() < 0.5 || document.documentElement.classList.contains('lowfx')) return;
+    const key = this.c.potEl.dataset.k;
+    const t0 = performance.now();
+    // 按终值的宽度占住位置：滚动中位数少时池子不缩、不挪（池子的避让按这个宽度算过）
+    b.style.minWidth = `${b.offsetWidth}px`;
+    setText(b, chips(from));
+    const tick = (now: number): void => {
+      if (this.c.potEl.dataset.k !== key) return;
+      const k = Math.min(1, (now - t0) / dur);
+      setText(b, chips(Math.round(from + (to - from) * (1 - (1 - k) ** 3))));
+      if (k < 1) requestAnimationFrame(tick);
+      else b.style.minWidth = '';
+    };
+    requestAnimationFrame(tick);
   }
 
   /**
