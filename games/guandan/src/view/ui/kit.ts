@@ -8,7 +8,7 @@ import { signed } from '../common/stake-text.ts';
 import type { ButtonTier } from '../common/theme.ts';
 import { audio } from '../common/audio.ts';
 import { focusable, pushLayer } from './focus.ts';
-import { anim } from '../common/anim.ts';
+import { anim, dur } from '../common/anim.ts';
 
 /**
  * 改点按区域（世界坐标，以对象中心为中心，dy 是往下挪多少）：按钮、图标按钮、区域都能用。
@@ -548,6 +548,23 @@ export function iconButton(scene: Phaser.Scene, x: number, y: number, icon: stri
   focusable(c, size, size, press);
   c.setData('icon', img);
   return c;
+}
+
+/**
+ * 弹窗里列表的第 i 行（这一行的几样东西）从左边滑进来、淡入，一行错开 60 毫秒，跟在弹窗弹出后面（全程 < 0.5 秒）。
+ * 只动位置和透明度，按钮照样能点
+ */
+export function rowIn(objs: readonly Phaser.GameObjects.GameObject[], i: number): void {
+  const items = objs as unknown as (Phaser.GameObjects.Components.Transform & Phaser.GameObjects.Components.Alpha & Phaser.GameObjects.GameObject)[];
+  const scene = items[0]?.scene;
+  if (!scene || dur(1) === 0) return;
+  for (const o of items) {
+    const x = o.x;
+    const a = o.alpha;
+    o.x = x - 24;
+    o.setAlpha(0);
+    scene.tweens.add({ targets: o, x, alpha: a, duration: dur(200), delay: dur(90 + i * 60), ease: 'Cubic.easeOut' });
+  }
 }
 
 /**

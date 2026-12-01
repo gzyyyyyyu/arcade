@@ -11,7 +11,7 @@ import { buyinStake, loadStake, type StakeSession } from '../guandan/stake.ts';
 import { strayStake } from '../stake-stray.ts';
 import { fetchWallet, refundStray, type StakeReply, type WalletView } from '../common/stake-api.ts';
 import { COLOR, TYPE, css, minHit, phoneType } from '../common/theme.ts';
-import { Button, fitWidth, modal, segmented, text, worldW, type Modal } from './kit.ts';
+import { Button, fitWidth, modal, rowIn, segmented, text, worldW, type Modal } from './kit.ts';
 import type { GameLength } from '../store.ts';
 
 function reg(m: Modal, key: string, b: Button): Button {
@@ -72,6 +72,7 @@ export function openLevelPicker(
   const rowH = narrow ? P - 12 : 80;
   const firstY = narrow ? T + 170 + P / 2 : T + 190 + (P - 92) / 2;
   SOLO_LEVELS.forEach((lv, i) => {
+    const from = b.list.length;
     const y = firstY + i * P;
     const c = LEVEL_CARD[lv];
     const g = scene.add.graphics();
@@ -100,6 +101,7 @@ export function openLevelPicker(
       m.close();
       onPick(lv, len);
     }, 'play')).setHit(Math.max(130, minHit()), Math.min(P - 2, Math.max(52, minHit())));
+    rowIn(b.list.slice(from), i);
   });
   // 竖屏：说明一行在上、快速匹配在下居中；横屏并排
   const by = H / 2 - (narrow ? 50 : 40);
@@ -257,6 +259,7 @@ export function openTierPicker<S = StakeSession>(
   const buttons: Partial<Record<TierId, Button>> = {};
   const rowH = narrow ? P - 12 : 70;
   TIER_IDS.forEach((tier, i) => {
+    const from = b.list.length;
     const y = y0 + i * P;
     const g = scene.add.graphics();
     g.fillStyle(i % 2 ? 0xf3e4c4 : 0xf8ecd2, 1).fillRoundedRect(-RW / 2, y - rowH / 2, RW, rowH, 12);
@@ -291,6 +294,7 @@ export function openTierPicker<S = StakeSession>(
     }));
     btn.setEnabled(false);
     buttons[tier] = btn;
+    rowIn(b.list.slice(from), i);
   });
   // 底部从下往上：无现金价值、退回按钮（有时）、提示一行；三样不压着（退回按钮 50 高，提示句一行放得下）
   const note = text(scene, 0, H / 2 - 132, '', { size: TYPE.label, bold: true, color: COLOR.redDark, wrap: RW - 40 });

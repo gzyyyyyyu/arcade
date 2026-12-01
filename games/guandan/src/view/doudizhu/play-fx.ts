@@ -10,7 +10,7 @@ import { seatName, seatPerson } from '../common/labels.ts';
 import { lineFor, type Situation } from '../personas.ts';
 import { COLOR, TYPE } from '../common/theme.ts';
 import { CardView } from '../table/card.ts';
-import { banner, bigWord, bombClash, bombStrike, burst, flash, rays, shake, springBloom } from '../table/fx.ts';
+import { banner, bigWord, bombClash, bombStrike, burst, flash, rays, shake, shockwave, springBloom } from '../table/fx.ts';
 import { text, worldW } from '../ui/kit.ts';
 import type { DdzScene } from '../scenes/DdzScene.ts';
 import { BOMB_RAYS_Y, BOMB_SMOKE, DDZ_BOMB_TAIL_MS, DEAL_ORIGIN_Y, KING_BOMB, LANDLORD_HAT, OPEN_HAND, SPRING_SEAL } from '../table/layout.ts';
@@ -24,6 +24,7 @@ export async function playEvent(sc: DdzScene, e: DdzEvent): Promise<void> {
       await sc.trick.clearAll();
       sc.trick.forget();
       sc.placeHat(-1);
+      sc.holdBottom = true;
       sc.drawOpenHands();
       for (const s of sc.seats) s.setCount(17, false);
       sc.hand.setHand([], 0, { animate: false });
@@ -55,7 +56,11 @@ export async function playEvent(sc: DdzScene, e: DdzEvent): Promise<void> {
       sc.fxLog.push(`地主${e.seat}`);
       audio.sfx('gong');
       sc.placeHat(e.seat);
+      dropHat(sc);
+      sc.revealBottom = true;
+      sc.holdBottom = false;
       sc.buildTopBar(W);
+      sc.revealBottom = false;
       sc.seats[e.seat]!.setCount(20, false);
       sc.talk(e.seat, 'landlord', true);
       await banner(sc, sc.isMe(e.seat) ? `你当地主 · ${e.bid} 分` : `${seatName(e.seat)} 当地主 · ${e.bid} 分`);
@@ -216,6 +221,18 @@ export function placeHat(sc: DdzScene, seat: number): void {
   g.lineStyle(2, COLOR.gold, 1).strokeRoundedRect(-t.width / 2 - LANDLORD_HAT.padX / 2, -LANDLORD_HAT.halfH, t.width + LANDLORD_HAT.padX, LANDLORD_HAT.h, LANDLORD_HAT.halfH);
   c.add([g, t]);
   sc.hat = c;
+}
+
+/** 地主帽落到头像上：从上面放大着掉下来、压一下回弹，落地一圈金色冲击波（约 0.3 秒，和横幅同时播） */
+function dropHat(sc: DdzScene): void {
+  const hat = sc.hat;
+  if (!hat || dur(1) === 0) return;
+  const y = hat.y;
+  hat.setAlpha(0).setScale(1.8).y = y - 40;
+  sc.tweens.add({
+    targets: hat, y, scale: 1, alpha: 1, duration: dur(240), ease: 'Back.easeOut',
+    onComplete: () => hat.scene && shockwave(sc, hat.x, hat.y, { radius: 70, width: 4, ms: 300, depth: LANDLORD_HAT.depth - 1 }),
+  });
 }
 
 /** 摊开的手牌：残局里两家农民（座位 1 在右、2 在左），明牌局里明了牌的地主。每次出牌、刷新时重画 */

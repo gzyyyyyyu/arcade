@@ -7,6 +7,7 @@ import { currentMult, decideDdz, sortDdz } from '../../variants/doudizhu/index.t
 import { MOOD_LINES, PHRASES } from '../../net/fun-text.ts';
 import { taunt } from '../../net/emotes.ts';
 import { audio } from '../common/audio.ts';
+import { dur } from '../common/anim.ts';
 import { DDZ_ME, type DdzTableSession } from './session.ts';
 import { DailyPuzzleSession } from './puzzle.ts';
 import { clockText } from '../common/share-card.ts';
@@ -192,11 +193,18 @@ export function buildTopMid(sc: DdzScene, c: Phaser.GameObjects.Container, v: Re
   const bid = v.landlord >= 0 ? v.bid : Math.max(0, ...v.bids.map((b) => b ?? 0));
   const label = bid > 0 ? `${bid} 分 × ${mult} 倍` : mult > 1 ? `× ${mult} 倍` : '叫分中';
   c.add(text(sc, mx - DDZ_TOPMID.labelDx, DDZ_TOPBAR.midY, label, { size: TYPE.label, bold: true, color: COLOR.goldLight, ox: 1 }));
-  const bottom = v.bottom.length ? sortDdz(v.bottom) : [-1, -1, -1];
+  const bottom = v.bottom.length && !sc.holdBottom ? sortDdz(v.bottom) : [-1, -1, -1];
   bottom.forEach((card, i) => {
     const x = mx + DDZ_TOPMID.bottomX0 + i * DDZ_TOPMID.bottomStep;
-    if (card >= 0) c.add(new CardView(sc, x, DDZ_TOPBAR.midY, card, 0, DDZ_TOPMID.cardH));
-    else c.add(sc.add.image(x, DDZ_TOPBAR.midY, `back:${getSettings().back}`).setDisplaySize(DDZ_TOPMID.backW, DDZ_TOPMID.backH));
+    if (card >= 0) {
+      const cv = new CardView(sc, x, DDZ_TOPBAR.midY, card, 0, DDZ_TOPMID.cardH);
+      c.add(cv);
+      // 刚定了地主：三张底牌依次翻开（横向从 0 撑开，像翻面）
+      if (sc.revealBottom && dur(1) > 0) {
+        cv.scaleX = 0;
+        sc.tweens.add({ targets: cv, scaleX: 1, duration: dur(160), delay: dur(i * 90), ease: 'Back.easeOut' });
+      }
+    } else c.add(sc.add.image(x, DDZ_TOPBAR.midY, `back:${getSettings().back}`).setDisplaySize(DDZ_TOPMID.backW, DDZ_TOPMID.backH));
   });
   c.add(text(sc, mx + DDZ_TOPMID.dealDx, DDZ_TOPBAR.midY, `${sc.ses instanceof DdzStakeSession ? `实盘 · ${TIER_NAME[sc.ses.tier]} · ` : sc.ses.daily ? '每日 · ' : v.noShuffle ? '不洗牌 · ' : ''}第 ${v.dealNo}/${v.deals} 副`, { size: TYPE.small, color: 0xd8c6a6, ox: 0 }));
 }

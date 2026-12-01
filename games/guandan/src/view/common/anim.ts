@@ -75,3 +75,17 @@ export function wait(scene: Phaser.Scene, ms: number): Promise<void> {
   if (d <= 0) return Promise.resolve();
   return settle(new Promise((resolve) => scene.time.delayedCall(d, () => resolve())), d);
 }
+
+let lastScene: string | null = null;
+
+/**
+ * 场景之间不硬切：从别的场景进来（主页 ↔ 牌桌）、或 force（主页切掼蛋 / 斗地主）时从暗处淡入 220 毫秒。
+ * 同一场景重开（换窗口宽度、重连快照、云存档合并后重画）和启动第一屏不淡，免得一闪一闪
+ */
+export function fadeInScene(scene: Phaser.Scene, force = false): void {
+  const key = scene.scene.key;
+  const from = lastScene;
+  lastScene = key;
+  const d = dur(220);
+  if (d > 0 && (force || (from !== null && from !== key))) scene.cameras.main.fadeIn(d, 26, 15, 8);
+}
