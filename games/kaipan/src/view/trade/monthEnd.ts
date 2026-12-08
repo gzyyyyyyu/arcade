@@ -165,6 +165,7 @@ export async function playBill(scene: Phaser.Scene, anim: Animator, b: BillInfo,
     stamp.setScale(anim.calm ? 1.15 : 2.4).setAlpha(0);
     await anim.count(0, 1, anim.calm ? 160 : BILL_MS.stamp, (t) => stamp.setScale((anim.calm ? 1.15 : 2.4) - t * (anim.calm ? 0.15 : 1.4)).setAlpha(t), 'Cubic.easeIn');
     shake(scene, anim, 180, 0.006);
+    stampImpact(scene, anim, c.x + stamp.x, c.y + stamp.y, c.depth + 1, b.paid);
   }
   stamp.setScale(1).setAlpha(1);
   if (b.credit) {
@@ -178,6 +179,14 @@ export async function playBill(scene: Phaser.Scene, anim: Animator, b: BillInfo,
     c.add([pill, note]);
   }
   return c;
+}
+
+/** 印章砸下那一下：一圈印泥色的冲击环散开，还上了洒金星、没还上扬一撮灰（不占节拍；减少动态效果、关动画时不放）。 */
+function stampImpact(scene: Phaser.Scene, anim: Animator, x: number, y: number, depth: number, paid: boolean): void {
+  if (anim.calm) return;
+  const ring = scene.add.circle(x, y, 44).setStrokeStyle(6, paid ? COLOR.danger : 0x5a2a6a, 0.7).setFillStyle(0, 0).setDepth(depth);
+  anim.fx({ targets: ring, scale: { from: 0.7, to: 1.9 }, alpha: { from: 1, to: 0 }, duration: 320, ease: 'Quad.easeOut' }, () => ring.destroy());
+  sparkles(scene, anim, x, y, paid ? 14 : 10, paid ? COLOR.gold : 0x8a7a90);
 }
 
 /** 三选一翻牌进场：第一张延迟、逐张错开、每张展开多久（毫秒，1 倍速） */

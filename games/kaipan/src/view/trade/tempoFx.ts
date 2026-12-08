@@ -184,8 +184,15 @@ export function monthCard(
   const ring = scene.add.graphics();
   ring.fillStyle(boss ? 0x46305a : COLOR.paperHi, 1).fillCircle(ringX, ringY, R);
   ring.lineStyle(10, boss ? 0x5c4470 : COLOR.paperLo, 1).strokeCircle(ringX, ringY, R - 5);
-  if (frac > 0.001) ring.lineStyle(10, COLOR.accent, 1).beginPath().arc(ringX, ringY, R - 5, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, frac)).strokePath();
   ring.lineStyle(2.5, boss ? COLOR.gold : COLOR.ink, 1).strokeCircle(ringX, ringY, R + 1);
+  // 进度弧单独一层：进场时从 0 转到当前进度
+  const arc = scene.add.graphics();
+  const drawArc = (f: number): void => {
+    if (!arc.active) return;
+    arc.clear();
+    if (f > 0.001) arc.lineStyle(10, COLOR.accent, 1).beginPath().arc(ringX, ringY, R - 5, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, f)).strokePath();
+  };
+  drawArc(frac);
   const goalBig = addText(scene, ringX, ringY - 2, badge.big, { size: TYPE.big, bold: true, num: true, color: boss ? COLOR.gold : COLOR.accentDark, originX: 0.5, originY: 0.5 });
   const goalLabel = addText(scene, ringX, ringY + R + 8, badge.label, { size: TYPE.label, bold: true, color: ink, originX: 0.5 });
   // 奖励框下面一行：完整的目标句（环下的短标签说不清「当天买、当天收盘就赚」这类条件，手机上又没有悬停）；放不下才写进度数字
@@ -194,7 +201,7 @@ export function monthCard(
   if (progT) body.push(progT);
   const goalTarget = addGlyph(scene, ringX + R - 6, ringY - R + 8, 'target', 30);
   const ringHit = scene.add.circle(ringX, ringY, R + 4, 0xffffff, 0.001);
-  body.push(ring, goalBig, goalLabel, goalTarget, ringHit);
+  body.push(ring, arc, goalBig, goalLabel, goalTarget, ringHit);
   // 奖励：礼物 + 大金额（碎片 / 道具附在后面）
   const rx = pad + 160;
   const rw = mt?.goal.reward;
@@ -280,6 +287,21 @@ export function monthCard(
       const sc = iconImg.scaleX;
       iconImg.setScale(sc * 0.2);
       anim.fx({ targets: iconImg, scaleX: sc, scaleY: sc, duration: 360, delay: 120, ease: 'Back.easeOut' }, () => iconImg.setScale(sc));
+      if (frac > 0.001) {
+        drawArc(0);
+        anim.fx({ targets: { f: 0 }, f: frac, duration: 420, delay: 160, ease: 'Cubic.easeOut', onUpdate: (tw: Phaser.Tweens.Tween) => drawArc(tw.getValue() ?? frac) }, () => drawArc(frac));
+      }
+      // 目标数字、礼物依次弹一下，胶囊从左往右滑进
+      goalBig.setScale(0.3);
+      anim.fx({ targets: goalBig, scale: 1, duration: 260, delay: 200, ease: 'Back.easeOut' }, () => goalBig.setScale(1));
+      gift.setAngle(-18).setScale(gift.scaleX * 0.6);
+      const gs = gift.scaleX / 0.6;
+      anim.fx({ targets: gift, angle: 0, scale: gs, duration: 320, delay: 260, ease: 'Back.easeOut' }, () => gift.setAngle(0).setScale(gs));
+      chips.forEach((c, i) => {
+        const cx0 = c.node.x;
+        c.node.setAlpha(0).setX(cx0 - 16);
+        anim.fx({ targets: c.node, alpha: 1, x: cx0, duration: 200, delay: 220 + i * 70, ease: 'Quad.easeOut' }, () => c.node.setAlpha(1).setX(cx0));
+      });
     }
     if (boss) {
       sound.cue({ type: 'thunder' });
