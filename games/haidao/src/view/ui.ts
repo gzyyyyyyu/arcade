@@ -375,6 +375,9 @@ export function hallButton(onClick: () => void, parent: HTMLElement): void {
   el('span', '', '大厅', b);
 }
 
+/** 海面浅浪纹平铺（CSS background 一层）：海图全屏纹理、侦察和推荐布局的小地图、抢劫对手卡的小岛图共用 */
+export const SEA_WAVES = `url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='120'><g fill='none' stroke='%23fff' stroke-linecap='round' stroke-width='2' opacity='.3'><path d='M14 26q6-6 12 0t12 0'/><path d='M112 18q5-5 10 0t10 0t10 0'/><path d='M70 70q6-6 12 0t12 0'/><path d='M150 96q5-5 10 0t10 0'/><path d='M24 104q5-5 10 0'/></g></svg>") 0 0/180px 120px`;
+
 function css(): string {
   const c = P as Record<string, string>;
   const ink = c.ink!, cream = c.cream!, creamD = c.creamD!, gold = c.gold!, wood = c.wood!, woodL = c.woodL!, red = c.red!;
@@ -486,7 +489,9 @@ function css(): string {
 @media (max-width:419px) { .hd-ui .hd-scout-head { padding-left:60px; } .hd-ui .hd-scout-head h2 { font-size:16px; } }
 .hd-ui .hd-counter { margin:0; background:#fff8e6; border:2px solid ${c.redD}; border-radius:10px; padding:6px 10px; font-weight:800; }
 .hd-ui .hd-scout-tip { margin:0; text-align:center; }
-.hd-ui .hd-scout-map { flex:1; min-height:0; border:3px solid ${ink}; border-radius:14px; background:#2fb8c8; }
+.hd-ui .hd-scout-map { flex:1; min-height:0; border:3px solid ${ink}; border-radius:14px; }
+/* 小地图（侦察、推荐布局）的海：和海图同款渐变、浪纹、内阴影 */
+.hd-ui .hd-scout-map, .hd-ui .hd-preset-map { background:${SEA_WAVES},radial-gradient(ellipse at 50% 42%,${c.seaLight},${c.sea} 48%,${c.seaDeep}); box-shadow:inset 0 0 0 2px rgba(255,255,255,.28),inset 0 10px 28px rgba(8,40,70,.35); }
 .hd-ui .hd-scout-ov { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
 .hd-ui .hd-scout-chips { display:flex; gap:8px; flex-wrap:wrap; }
 .hd-ui .hd-scout-chip { display:inline-flex; align-items:center; gap:2px; background:rgba(0,0,0,.06); border-radius:10px; padding:0 6px; min-height:34px; }
@@ -496,7 +501,7 @@ function css(): string {
 .hd-ui .hd-scout-tip2 { display:flex; align-items:center; gap:6px; margin-top:2px; font-size:14px; }
 .hd-ui .hd-scout-info { min-height:64px; background:${cream}; border:3px solid ${ink}; border-radius:12px; padding:6px 10px; display:flex; flex-direction:column; }
 .hd-ui .hd-preset { display:flex; flex-direction:column; gap:4px; border:3px solid ${ink}; border-radius:12px; background:#fff8e6; padding:6px; margin-bottom:8px; }
-.hd-ui .hd-preset-map { height:160px; border-radius:8px; background:#2fb8c8; }
+.hd-ui .hd-preset-map { height:160px; border-radius:8px; }
 .hd-ui .hd-tabs { display:flex; gap:8px; margin-bottom:8px; }
 .hd-ui .hd-tabs .hd-btn { flex:1; }
 .hd-ui .hd-pill small { font-size:12px; opacity:.7; font-weight:700; }
@@ -582,6 +587,20 @@ function css(): string {
 .hd-ui .hd-map-deco { position:absolute; inset:0; pointer-events:none; overflow:hidden; }
 .hd-ui .hd-deco { position:absolute; transform:translate(-50%,-50%); }
 .hd-ui .hd-gull { animation:hd-drift 7s ease-in-out infinite alternate; }
+.hd-ui .hd-map::before { content:''; position:absolute; inset:-80px; pointer-events:none;
+  background:radial-gradient(ellipse 38% 22% at 18% 30%,rgba(255,255,255,.12),transparent 70%),radial-gradient(ellipse 30% 26% at 82% 62%,rgba(8,60,110,.18),transparent 70%),radial-gradient(ellipse 34% 20% at 70% 16%,rgba(255,255,255,.1),transparent 70%),radial-gradient(ellipse 40% 24% at 26% 84%,rgba(8,60,110,.14),transparent 70%),${SEA_WAVES};
+  will-change:transform; animation:hd-seadrift 24s ease-in-out infinite alternate; }
+.hd-ui .hd-isle::before { content:''; position:absolute; left:50%; top:60%; width:122%; height:60%; translate:-50% -50%; border-radius:50%; pointer-events:none;
+  background:radial-gradient(closest-side,rgba(160,244,232,.6),rgba(120,230,220,.38) 60%,rgba(255,255,255,.7) 72%,rgba(255,255,255,0) 86%); animation:hd-shoal 3.4s ease-in-out infinite; }
+.hd-ui .hd-isle-img, .hd-ui .hd-deco-rock .hd-img { position:relative; }
+.hd-ui .hd-node.lock .hd-isle::before { opacity:.3; animation:none; }
+.hd-ui .hd-deco-rock::before { content:''; position:absolute; left:50%; top:72%; width:150%; height:56%; translate:-50% -50%; border-radius:50%; pointer-events:none;
+  background:radial-gradient(closest-side,rgba(255,255,255,0) 58%,rgba(255,255,255,.65) 74%,rgba(255,255,255,0) 92%); animation:hd-shoal 2.8s ease-in-out infinite; }
+.hd-ui .hd-deco-ship { transform-origin:50% 80%; animation:hd-rock 4.2s ease-in-out infinite; }
+@keyframes hd-seadrift { from { transform:translate(-28px,-10px); } to { transform:translate(28px,12px); } }
+@keyframes hd-shoal { 50% { scale:1.07; opacity:.7; } }
+@keyframes hd-rock { 0%,100% { rotate:-3deg; } 50% { rotate:3deg; translate:0 -2px; } }
+@media (prefers-reduced-motion: reduce) { .hd-ui .hd-map::before, .hd-ui .hd-isle::before, .hd-ui .hd-deco-rock::before, .hd-ui .hd-deco-ship { animation:none; } }
 .hd-ui .hd-node { position:absolute; transform:translate(-50%,-50%); width:130px; display:flex; flex-direction:column; align-items:center; gap:2px; background:none; border:0; font:inherit; color:${ink}; padding:0; cursor:pointer; -webkit-tap-highlight-color:transparent; }
 .hd-ui .hd-isle { position:relative; width:112px; height:84px; display:flex; align-items:center; justify-content:center; }
 .hd-ui .hd-isle-img { filter:drop-shadow(0 3px 0 rgba(20,35,58,.35)); }

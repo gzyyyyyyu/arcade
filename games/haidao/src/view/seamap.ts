@@ -59,7 +59,7 @@ export function openSeaMap(onGo: (levelId: string, bounty: boolean) => void, onC
   }
   for (const [kind, x, y, h] of [['compass', 14, H - 150, 64], ['rock', 84, H - 360, 34], ['rock', 10, H - 640, 30], ['ship', 80, H - 470, 54]] as const) {
     const a = mapDecoArt(kind);
-    const d = el('div', 'hd-deco', undefined, deco);
+    const d = el('div', `hd-deco hd-deco-${kind}`, undefined, deco);
     d.style.cssText = `left:${x}%;top:${y}px`;
     d.appendChild(img(a, h));
   }
