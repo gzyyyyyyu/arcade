@@ -7,7 +7,7 @@ import { BRANCH_BY_ID, RAID_BRANCH_PCT, RAID_LINE_MAX } from '../content/branche
 import { RAID_HERO, RAID_HERO_AGGRO, RAID_HERO_CLUSTER, RAID_HERO_GUARD, RAID_HERO_LEASH, TD_KEG_THROW, TD_RALLY_PCT, TD_RALLY_R } from '../content/tdunits.ts';
 import { SNIPE_WARN, applyStun, flightTicks, inRing, laneOffset, leadPoint, rankTargets, shieldFaces, stunned } from './combat.ts';
 import { isqrt } from './fmath.ts';
-import { GRID, INF, cellIdx, cellOf, cellX, cellY, flowFrom, inGrid, inIsle, nextCell as gridNextCell } from './grid.ts';
+import { GRID, INF, cellIdx, cellOf, cellX, cellY, flowFrom, flowRelax, inGrid, inIsle, nextCell as gridNextCell } from './grid.ts';
 import { sanitizeBranch } from './tdbase.ts';
 import { FUN } from '../content/fun.ts';
 import { type FunState, allyPending, funCut, funFingerprint, makeFun, stepFun } from './fun.ts';
@@ -97,21 +97,21 @@ interface Internal {
   minSkill: number;
   /** 焦油减速：单位 id → 减速到哪一拍 */
   slow: number[];
-  /** 建筑占格或存亡变了就加一：寻路用的格子图和流场据此重算 */
+  /** 建筑占格或存亡变了就加一：寻路用的格子图据此重建、流场据此就地更新 */
   ver: number;
   gridVer: number;
   /** 格子占用：0 空，>0 为建筑下标+1（只含会挡路的建筑） */
   occ: Int16Array;
-  /** 目标建筑 id → 到它的代价流场 */
-  flow: Map<number, Int32Array>;
+  /** 进格子的代价倍数：0 走不了（墙以外的建筑），墙 WALL_COST，空地 1；和 occ 一起重建 */
+  cost: Uint8Array;
+  /** 目标建筑 id → 到它的代价流场；freed 是算好以后又空出来、还没就地更新进去的格（有兵要用这张时才更新） */
+  flow: Map<number, { tgt: BBuilding; dist: Int32Array; freed: number[] }>;
   /** 塔的数值缓存、减速百分比、地上的火 */
   stats: Map<number, BStats>;
   slowPct: number[];
   fires: Fire[];
   /** 兵 id → 到哪一拍之前不理驻岛英雄（追不过去时记下，免得每拍在"追英雄"和"拆房子"之间来回切） */
   ignoreHero: number[];
-  /** 远程兵为等盾兵已连续等了几拍（到 ESCORT_HOLD_MAX 就放行，打到敌人才清零） */
-  hold: number[];
   /** 狙击塔 id → 正在瞄的目标和开火拍（锁定后 SNIPE_WARN 拍才开火） */
   snipe: Map<number, { target: number; fireAt: number }>;
   /** 每条船落地的拍和放下的兵 id（撤回用） */
@@ -122,14 +122,11 @@ interface Internal {
 }
 
 const ENERGY_CAP = 20;
-/** DESIGN 10.2b：掷弹兵找目标比射程多看几格；船医只就近挑伤员的范围；远程兵等盾的距离差和最长等待 */
+/** DESIGN 10.2b：掷弹兵找目标比射程多看几格；船医只就近挑伤员的范围 */
 export const GRENADE_LOOK = 300;
 /** 炸药兵先找墙的范围（单位）：这么近有墙就先炸墙 */
 export const BOMBER_WALL_LOOK = 600;
 const MEDIC_REACH = 600;
-const ESCORT_GAP = 150;
-const ESCORT_HOLD_MAX = 60;
-const RANGED_KINDS: ReadonlySet<string> = new Set(['gunner', 'harpooner', 'cannoneer', 'grenadier']);
 /** 兵要砸一段墙的代价（相当于绕多远的路） */
 const WALL_COST = 7;
 /** 炸药兵炸墙的伤害倍数 */
@@ -216,12 +213,12 @@ export function createBattle(setup: BattleSetup): BattleState {
     ver: 1,
     gridVer: 0,
     occ: new Int16Array(GRID * GRID),
+    cost: new Uint8Array(GRID * GRID),
     flow: new Map(),
     stats: new Map(),
     slowPct: [],
     fires: [],
     ignoreHero: [],
-    hold: [],
     snipe: new Map(),
     landAt: [],
     landIds: [],
@@ -487,23 +484,6 @@ function pickGrenadeTarget(s: BattleState, u: BUnit): number {
   return best;
 }
 
-/** 远程兵要往前挪时，比最近的活盾兵更靠前 ESCORT_GAP 以上就原地等，最多等 ESCORT_HOLD_MAX 拍 */
-function escortHolds(s: BattleState, u: BUnit, tgt: BBuilding, dist: number): boolean {
-  const I = inner(s);
-  if ((I.hold[u.id] ?? 0) >= ESCORT_HOLD_MAX) return false;
-  let sd = Number.POSITIVE_INFINITY;
-  for (const o of s.units) {
-    if (o.kind !== 'shield' || o.mode === 'dead' || stunned(o, s.tick)) continue;
-    const dx = clamp(o.x, bx0(tgt), bx1(tgt)) - o.x;
-    const dy = clamp(o.y, by0(tgt), by1(tgt)) - o.y;
-    const d = isqrt(dx * dx + dy * dy);
-    if (d < sd) sd = d;
-  }
-  if (sd === Number.POSITIVE_INFINITY || dist + ESCORT_GAP > sd) return false;
-  I.hold[u.id] = (I.hold[u.id] ?? 0) + 1;
-  return true;
-}
-
 // ------------------------------------------------------------ 操作
 
 function doAction(s: BattleState, ev: BattleEvent[], a: BattleAction): void {
@@ -661,51 +641,92 @@ function throwGrenade(s: BattleState, ev: BattleEvent[], u: BUnit, tx: number, t
   ev.push({ type: 'shoot', from: 'unit', id: u.id, projectile: pr.id });
 }
 
-/** 格子占用图：建筑数量或存亡变了才重建，流场缓存同时清掉 */
+/**
+ * 格子占用图：建筑存亡变了才重建。流场不整张清掉重算（满编大岛每打掉一个建筑，正在走路的兵要的流场都得在同一拍重算，那一拍是尖峰）：
+ * 被打掉的建筑自己的流场删掉，别的流场记下刚空出来的格，有兵要用时只就这些格就地更新，和重算逐格相同。
+ */
 function ensureGrid(s: BattleState): void {
   const I = inner(s);
   if (I.gridVer === I.ver) return;
+  const prev = I.occ.slice();
   I.occ.fill(0);
   s.buildings.forEach((b, i) => {
     if (b.destroyed || isDeco(b) || b.kind === 'mine' || b.kind === 'tar') return;
     for (let ox = 0; ox < b.size; ox++) for (let oy = 0; oy < b.size; oy++) I.occ[cellIdx(b.x + ox, b.y + oy)] = i + 1;
   });
-  I.flow.clear();
+  for (let i = 0; i < I.occ.length; i++) {
+    const o = I.occ[i] as number;
+    I.cost[i] = o === 0 ? 1 : (s.buildings[o - 1] as BBuilding).kind === 'wall' ? WALL_COST : 0;
+  }
+  const first = I.gridVer === 0;
   I.gridVer = I.ver;
+  if (first) return;
+  const freed: number[] = [];
+  let onlyFreed = true;
+  for (let i = 0; i < prev.length; i++) {
+    if (prev[i] === I.occ[i]) continue;
+    if (I.occ[i] === 0) freed.push(i);
+    else onlyFreed = false;
+  }
+  // 摞着的建筑打掉上面一个、格子露出下面那个时，路可能变长，就地更新不成立，整张重算
+  if (!onlyFreed) {
+    I.flow.clear();
+    return;
+  }
+  for (const [id, e] of I.flow) {
+    if (e.tgt.destroyed) I.flow.delete(id);
+    else e.freed.push(...freed);
+  }
+}
+
+/** 流场终点：目标占地外一圈（含斜角）里的格 */
+function isFlowSeed(s: BattleState, tgt: BBuilding, idx: number): boolean {
+  const cx = Math.floor(cellX(idx) / UNIT);
+  const cy = Math.floor(cellY(idx) / UNIT);
+  const inRing = cx >= tgt.x - 1 && cx <= tgt.x + tgt.size && cy >= tgt.y - 1 && cy <= tgt.y + tgt.size;
+  const inside = cx >= tgt.x && cx < tgt.x + tgt.size && cy >= tgt.y && cy < tgt.y + tgt.size;
+  return inRing && !inside && inGrid(s.ext, cx, cy);
+}
+
+/** 到目标建筑的代价流场（按目标缓存）：墙可以走但贵（要砸），别的建筑不能走；目标四周的空格是终点 */
+function flowTo(s: BattleState, tgt: BBuilding): Int32Array {
+  ensureGrid(s);
+  const I = inner(s);
+  const blocked = (n: number): boolean => I.cost[n] === 0;
+  const mul = (n: number): number => I.cost[n] as number;
+  const e = I.flow.get(tgt.id);
+  if (e) {
+    if (e.freed.length > 0) {
+      flowRelax(e.dist, I.occ, s.ext, e.freed, (n) => isFlowSeed(s, tgt, n), blocked, mul);
+      e.freed = [];
+    }
+    return e.dist;
+  }
+  const dist = flowFrom(
+    I.occ,
+    s.ext,
+    (seed) => {
+      for (let cy = tgt.y - 1; cy <= tgt.y + tgt.size; cy++) {
+        for (let cx = tgt.x - 1; cx <= tgt.x + tgt.size; cx++) {
+          if (cx >= tgt.x && cx < tgt.x + tgt.size && cy >= tgt.y && cy < tgt.y + tgt.size) continue;
+          if (!inGrid(s.ext, cx, cy)) continue;
+          seed(cellIdx(cx, cy));
+        }
+      }
+    },
+    blocked,
+    mul,
+  );
+  I.flow.set(tgt.id, { tgt, dist, freed: [] });
+  return dist;
 }
 
 /** 下一步该走哪个格（流场里最低的邻格）；没有路时返回 -1 */
 function nextCell(s: BattleState, u: BUnit, tgt: BBuilding): number {
-  ensureGrid(s);
-  const I = inner(s);
-  // 到目标建筑的代价流场（按目标缓存）：墙可以走但贵（要砸），别的建筑不能走；目标四周的空格是终点
-  let f = I.flow.get(tgt.id);
-  if (!f) {
-    const isHard = (idx: number): boolean => {
-      const o = I.occ[idx] ?? 0;
-      return o > 0 && (s.buildings[o - 1] as BBuilding).kind !== 'wall';
-    };
-    f = flowFrom(
-      I.occ,
-      s.ext,
-      (seed) => {
-        // 终点：目标占地外一圈（含斜角）里能站的格
-        for (let cy = tgt.y - 1; cy <= tgt.y + tgt.size; cy++) {
-          for (let cx = tgt.x - 1; cx <= tgt.x + tgt.size; cx++) {
-            if (cx >= tgt.x && cx < tgt.x + tgt.size && cy >= tgt.y && cy < tgt.y + tgt.size) continue;
-            if (!inGrid(s.ext, cx, cy)) continue;
-            seed(cellIdx(cx, cy));
-          }
-        }
-      },
-      isHard,
-      (n) => ((I.occ[n] ?? 0) > 0 ? WALL_COST : 1),
-    );
-    I.flow.set(tgt.id, f);
-  }
+  const f = flowTo(s, tgt);
   // 脚下就是够不着的格（INF）时不找路；grid.nextCell 只认 0
   if ((f[cellOf(u.x, u.y)] as number) >= INF) return -1;
-  return gridNextCell(I.occ, s.ext, f, u.x, u.y);
+  return gridNextCell(inner(s).occ, s.ext, f, u.x, u.y);
 }
 
 /** 下一步的格子上是墙就返回那段墙 */
@@ -778,7 +799,6 @@ function stepUnits(s: BattleState, ev: BattleEvent[]): void {
     const dist = isqrt(d2);
     if (dist <= range) {
       u.mode = 'attack';
-      inner(s).hold[u.id] = 0;
       if (s.tick < u.cd) continue;
       u.cd = s.tick + lvl.reload;
       if (u.kind === 'bomber') {
@@ -805,7 +825,6 @@ function stepUnits(s: BattleState, ev: BattleEvent[]): void {
       }
     } else {
       u.mode = 'move';
-      if (RANGED_KINDS.has(u.kind) && escortHolds(s, u, tgt, dist)) continue;
       const spd = unitSpeed(s, u, lvl.speed);
       const wall = nextWall(s, u, tgt);
       if (wall) {
