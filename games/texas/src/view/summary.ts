@@ -123,14 +123,38 @@ function awardBox(body: HTMLElement, awards: Award[]): void {
 /** 这一场的大字：赢了金色、输了柔和的红，各配一句（不嘲讽、不催着再来） */
 function hero(body: HTMLElement, net: number, played: boolean): void {
   const mood = net > 0 ? 'win' : net < 0 ? 'lose' : 'even';
-  heroBox(body, signed(net), mood, !played ? '还没打完一手' : mood === 'win' ? '这一场赢了！' : mood === 'lose' ? '牌有起落，下次手气就来了' : '不输不赢，打了个平手');
+  heroBox(body, signed(net), mood, !played ? '还没打完一手' : mood === 'win' ? '这一场赢了！' : mood === 'lose' ? '牌有起落，下次手气就来了' : '不输不赢，打了个平手', net);
 }
 
-/** 结算类弹窗最上面的大字块：离桌结算、全下局结束、锦标赛出局共用一个样子 */
-export function heroBox(body: HTMLElement, big: string, mood: 'win' | 'lose' | 'even', line: string): void {
+/**
+ * 结算类弹窗最上面的大字块：离桌结算、全下局结束、锦标赛出局共用一个样子；大字落下来像盖章（style.css）。
+ * count：大字是输赢多少时传这个数，从 0 滚到它（0.8 秒，先快后慢），滚完和 big 一字不差；省内存、减少动态效果直接写 big
+ */
+export function heroBox(body: HTMLElement, big: string, mood: 'win' | 'lose' | 'even', line: string, count?: number): void {
   const box = el('div', `sum-hero ${mood}`, body);
-  el('b', 'sum-net', box, big);
+  const n = el('b', 'sum-net', box, big);
   el('span', 'sum-mood', box, line);
+  if (count) {
+    // 读屏和冒烟读终值，不读滚动中间的数
+    n.setAttribute('aria-label', big);
+    rollNet(n, big, count);
+  }
+}
+
+function rollNet(n: HTMLElement, big: string, to: number): void {
+  const calm = document.documentElement.classList.contains('lowfx') || (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false);
+  if (calm) return;
+  const ms = 800;
+  const t0 = performance.now() + 150;
+  // 滚动中保持终值的正负号（不出现"±0"）
+  const show = (v: number): string => (v === 0 ? (to > 0 ? '+0' : '−0') : signed(v));
+  n.textContent = show(0);
+  const tick = (now: number): void => {
+    const k = Math.max(0, Math.min(1, (now - t0) / ms));
+    n.textContent = k >= 1 ? big : show(Math.round(to * (1 - (1 - k) ** 3)));
+    if (k < 1) requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
 }
 
 /** 大字下面的两栏数 */

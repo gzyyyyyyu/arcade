@@ -43,6 +43,30 @@ export function coinBurst(layer: HTMLElement, at: Pt, pace: number, big = false,
   }
 }
 
+/** 我赢了池子：从我的头像往外扩两圈金环（不是大牌庆祝那种全场光爆，只在我身上亮一下）；省内存、减少动态效果不放 */
+export function winRings(layer: HTMLElement, at: Pt, pace: number): void {
+  const ms = Math.min(MAX_MS, Math.round(700 * pace));
+  if (ms <= 0 || lowFx() || pace < 0.5) return;
+  for (let i = 0; i < 2; i++) {
+    const r = document.createElement('i');
+    r.className = 'fx-ring';
+    r.style.left = `${at.x}px`;
+    r.style.top = `${at.y}px`;
+    layer.appendChild(r);
+    r.animate(
+      [
+        { transform: 'translate(-50%, -50%) scale(.6)', opacity: 0 },
+        { transform: 'translate(-50%, -50%) scale(1)', opacity: 1, offset: 0.2 },
+        { transform: 'translate(-50%, -50%) scale(2.4)', opacity: 0 },
+      ],
+      { duration: ms, delay: i * ms * 0.28, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'backwards' },
+    ).finished.then(
+      () => r.remove(),
+      () => r.remove(),
+    );
+  }
+}
+
 /** 全下：整张桌子暗下去，聚光收在这个座位上，亮一下再散开 */
 export function spotlight(layer: HTMLElement, at: Pt, pace: number): void {
   const ms = fxMs(pace);

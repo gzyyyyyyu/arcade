@@ -350,6 +350,15 @@ html, body, body::before { background: var(--night); }
   background: radial-gradient(circle at 35% 30%, #fff6cf, #f3c86b 45%, #b8862e 80%);
   box-shadow: inset 0 0 0 2px rgba(124, 85, 19, .55), 0 0 8px rgba(255, 214, 110, .7);
 }
+.fx .fx-ring {
+  position: absolute;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  border: 4px solid #f7c43a;
+  box-shadow: 0 0 12px rgba(255, 214, 110, .8), inset 0 0 8px rgba(255, 214, 110, .6);
+  pointer-events: none;
+}
 .fx-spot {
   position: absolute;
   inset: -40px;
@@ -861,6 +870,20 @@ body .scene::after { background: radial-gradient(ellipse 85% 75% at 50% 45%, tra
     repeating-linear-gradient(45deg, rgba(255, 255, 255, .04) 0 1px, transparent 1px 3px),
     radial-gradient(ellipse at 50% 38%, var(--felt-hi), var(--felt) 62%, var(--felt-lo));
   box-shadow: 0 0 0 3px var(--cg-ink), 0 0 0 10px var(--wood), 0 0 0 13px var(--cg-ink), inset 0 6px 14px rgba(0, 0, 0, .45), 0 18px 20px 6px rgba(43, 29, 20, .3);
+}
+
+/* 主页主视觉：进来时五张牌从一叠里展开、标题轻轻弹一下；之后每 7 秒五张牌从左到右轮流抬一下（独立的 translate 属性，不碰摆扇形的 transform） */
+.stage .lobby .fan-card {
+  animation: fan-open .55s cubic-bezier(.2, .9, .3, 1.25) both, fan-wave 7s ease-in-out infinite;
+  animation-delay: calc((var(--k) + 2) * 60ms), calc(1.4s + (var(--k) + 2) * 140ms);
+}
+@keyframes fan-open { from { transform: translate(-50%, -50%) translateY(16px) rotate(0deg); opacity: 0; } }
+@keyframes fan-wave { 0%, 12%, 100% { translate: 0 0; } 6% { translate: 0 -10px; } }
+.stage .lobby .title { animation: title-pop .45s cubic-bezier(.2, .9, .3, 1.3) both; }
+@keyframes title-pop { from { scale: .82; opacity: 0; } }
+.lowfx .stage .lobby :is(.fan-card, .title) { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .stage .lobby :is(.fan-card, .title) { animation: none; }
 }
 
 /* ---------- 右栏：纸面细纹 + 内沿光 + 底部暖影 ---------- */
