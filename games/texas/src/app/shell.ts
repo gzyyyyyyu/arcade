@@ -156,7 +156,13 @@ export function buildShell(app: HTMLElement, s: State, fn: Fns) {
   rebuyBtn.type = 'button';
   const toastEl = el('div', 'toast', stage);
   const achToasts = new AchToasts(stage);
-  const bar = new ActionBar(screen, (a) => void fn.act(a), (r) => tableView.avoid(r), () => fn.raiseHint());
+  const bar = new ActionBar(
+    screen,
+    (a) => void fn.act(a),
+    (r) => tableView.avoid(r),
+    () => fn.raiseHint(),
+    (v, i) => tableView.nameOf(v, i),
+  );
   const lobby = new Lobby(stage, {
     start: (...a) => fn.start(...a),
     howTo: () => fn.setGuide(replay()),

@@ -29,6 +29,9 @@ export class ActionBar {
   private readonly quicks: HTMLButtonElement[] = [];
   private readonly preCheck: HTMLButtonElement;
   private readonly preCall: HTMLButtonElement;
+  private readonly wait: HTMLDivElement;
+  private readonly waitName: HTMLSpanElement;
+  private readonly nameOf: (v: View, seat: number) => string;
   private v: View | null = null;
   /** 跟注提示上次算的局面和结果：同一个局面重画不再抽样 */
   private oddsKey = '';
@@ -41,8 +44,15 @@ export class ActionBar {
   private onOpen: () => void;
 
   /** onOpen：第一次点"加注"展开滑杆时（新手指引的情境提示）。onPanel：操作区（含赔率、一键下注、展开的加注面板）在屏幕上的位置，收起时 null；牌桌把被盖住的座位挪开 */
-  constructor(parent: HTMLElement, onAct: (a: Action) => void, onPanel: (r: DOMRect | null) => void = () => {}, onOpen: () => void = () => {}) {
+  constructor(
+    parent: HTMLElement,
+    onAct: (a: Action) => void,
+    onPanel: (r: DOMRect | null) => void = () => {},
+    onOpen: () => void = () => {},
+    nameOf: (v: View, seat: number) => string = () => '',
+  ) {
     this.onAct = onAct;
+    this.nameOf = nameOf;
     this.onOpen = onOpen;
     this.onPanel = onPanel;
     this.root = el('div', 'actions', parent);
@@ -87,10 +97,26 @@ export class ActionBar {
     this.panel.addEventListener('wheel', (e) => this.wheel(e), { passive: false });
 
     this.pre = el('div', 'pre', parent);
+    // 等别人出手时在预选上面写一行"等谁出手"：竖屏轮到我时这块是胜率和快捷下注，不轮到我时不再空一大截（只有竖屏显示，style.css）
+    this.wait = el('div', 'pre-wait hidden', this.pre);
+    el('span', '', this.wait, '等 ');
+    this.waitName = el('span', 'who', this.wait);
+    el('span', '', this.wait, ' 出手');
+    el('i', 'dots', this.wait).innerHTML = '<i></i><i></i><i></i>';
     this.preCheck = btn(this.pre, 'pre-btn', '过牌或弃牌', () => this.togglePre('checkfold'));
     this.preCall = btn(this.pre, 'pre-btn', '跟任何注', () => this.togglePre('callany'));
 
     window.addEventListener('keydown', (e) => this.key(e));
+  }
+
+  /** "等谁出手"换了人时那一行轻轻弹一下；没有名字（发牌中、不在这一手里）就收起 */
+  private showWait(name: string): void {
+    toggle(this.wait, 'hidden', !name);
+    if (!name || this.waitName.textContent === name) return;
+    setText(this.waitName, name);
+    this.wait.classList.remove('pop');
+    void this.wait.offsetWidth;
+    this.wait.classList.add('pop');
   }
 
   /**
@@ -106,6 +132,7 @@ export class ActionBar {
     const inHand = !!v && v.me !== null && v.seats[v.me]?.status === 'active' && v.phase !== 'idle';
     // 全下或弃牌的全下局只有两个键，不预选
     toggle(this.pre, 'on', !lg && inHand && v?.toAct !== v?.me && !v?.pf);
+    this.showWait(v && inHand && v.toAct !== null && v.toAct !== v.me ? this.nameOf(v, v.toAct) : '');
     toggle(this.root, 'pf', v?.pf === true);
     toggle(this.preCheck, 'sel', this.preset === 'checkfold');
     toggle(this.preCall, 'sel', this.preset === 'callany');

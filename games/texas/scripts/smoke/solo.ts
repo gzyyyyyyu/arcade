@@ -271,8 +271,9 @@ export async function summary(page: Page, name: string): Promise<number> {
   if ((await page.locator('.sum-hero').count()) !== 1) throw new Error('summary should lead with the big +/− line');
   const buttons = await page.locator('.dialog .d-btn').allTextContents();
   if (buttons.join() !== '回首页') throw new Error(`summary buttons: ${buttons.join()}`);
-  // 这一场的 +/− 是最上面的大字
-  const net = ((await page.locator('.sum-hero .sum-net').textContent()) ?? '').replace(/,/g, '');
+  // 这一场的 +/− 是最上面的大字：它从 0 滚到终值，终值写在 aria-label 上
+  const big = page.locator('.sum-hero .sum-net');
+  const net = ((await big.getAttribute('aria-label')) ?? (await big.textContent()) ?? '').replace(/,/g, '');
   await shot(page, name);
   // 分享卡（仓库根 docs/social.md 1.1，kit 的 share）：无头浏览器不能带文件分享，出预览层；看一眼再关，结算页还在
   if (await page.locator('.sum-share').isVisible()) {

@@ -80,7 +80,7 @@ export function createDaily(c: App) {
     const body = el('div', 'summary pf-sum');
     // 大字写输赢（和开局比），剩下的筹码放下面，免得"0"被读成得了 0 分；最后一手写清输给了谁
     const diff = final - start;
-    heroBox(body, signed(diff), diff > 0 ? 'win' : diff < 0 ? 'lose' : 'even', final === 0 ? '筹码输光了' : diff > 0 ? '这一局赢了！' : diff < 0 ? '牌有起落，下次手气就来了' : '不输不赢');
+    heroBox(body, signed(diff), diff > 0 ? 'win' : diff < 0 ? 'lose' : 'even', final === 0 ? '筹码输光了' : diff > 0 ? '这一局赢了！' : diff < 0 ? '牌有起落，下次手气就来了' : '不输不赢', diff);
     sumGrid(body, [
       ['剩下', `${chips(final)}（开局 ${chips(start)}）`],
       ['打了', `${st.hands} 手，赢了 ${st.won} 手`],

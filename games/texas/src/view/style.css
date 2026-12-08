@@ -1407,6 +1407,22 @@ body.texas-raising-tall .atf-btn { visibility: hidden; }
 .stage.tall .odds { align-self: center; }
 .stage.tall .raise-panel { width: auto; }
 .stage.tall .pre-btn { flex: 1; height: 52px; }
+/* 等别人出手：预选上面一行"等 xx 出手 · · ·"，和轮到我时的胜率条同一种奶油胶囊（只有竖屏；电脑和横屏右下角只有预选，上面就是牌桌） */
+.stage .pre-wait { display: none; }
+.stage.tall .pre { flex-wrap: wrap; }
+.stage.tall .pre-wait:not(.hidden) {
+  display: flex; flex-basis: 100%; align-items: center; justify-content: center; gap: 2px;
+  height: 34px; margin-bottom: var(--s-1); border-radius: 999px; pointer-events: none;
+  background: var(--cg-cream, #f5e6c0); box-shadow: 0 0 0 1.5px var(--cg-ink, #2b1d14); color: var(--cg-ink, #2b1d14); font-size: var(--fs-3); white-space: nowrap;
+}
+.stage.tall .pre-wait .who { max-width: 9em; overflow: hidden; text-overflow: ellipsis; font-weight: 800; }
+.stage.tall .pre-wait.pop { animation: rise .2s ease-out; }
+.stage .pre-wait .dots { display: inline-flex; gap: 3px; margin-left: 6px; }
+.stage .pre-wait .dots i { width: 5px; height: 5px; border-radius: 50%; background: currentColor; opacity: .35; animation: wait-dot 1.2s ease-in-out infinite; }
+.stage .pre-wait .dots i:nth-child(2) { animation-delay: .2s; }
+.stage .pre-wait .dots i:nth-child(3) { animation-delay: .4s; }
+@keyframes wait-dot { 30% { opacity: 1; translate: 0 -3px; } 60% { opacity: .35; translate: 0 0; } }
+.lowfx .stage .pre-wait .dots i { animation: none; opacity: .6; }
 .stage.tall .between { justify-content: flex-end; }
 .stage.tall .rebuy-cta { bottom: calc(300px + var(--lift)); }
 /* 别人的座位徽章（没筹码、暂离、离桌）挂在名牌下面，不盖头像；名牌下沿约 72。摊牌的牌型小签也在这一带，同时有就让到徽章下面 */
@@ -1502,6 +1518,10 @@ body.texas-paused :where(#app, .coach-layer) *, body.texas-paused :where(#app, .
 /* 这一场的大字：赢了绿字配一圈慢慢转的金光，输了柔和的红，平手白（赢绿输红和全站一致，仓库根 docs/ui.md） */
 .sum-hero { position: relative; display: flex; flex-direction: column; align-items: center; gap: var(--s-1); margin-bottom: var(--s-4); padding: var(--s-3) var(--s-4); border-radius: var(--r-4); overflow: hidden; }
 .sum-net { position: relative; font-size: 44px; font-weight: 900; line-height: 1.05; letter-spacing: 1px; }
+/* 大字像盖章落下：从大一圈、透明落到原大，略压过头再回弹 */
+:where(#app, .coach-layer) .mask .sum-net { animation: sum-stamp .42s cubic-bezier(.2, .9, .3, 1.35) .1s both; }
+@keyframes sum-stamp { from { scale: 1.6; opacity: 0; } }
+.lowfx :where(#app, .coach-layer) .mask .sum-net { animation: none; }
 .sum-mood { position: relative; font-size: var(--fs-3); color: var(--muted); }
 .sum-hero.win { background: linear-gradient(rgba(243, 200, 107, .2), rgba(243, 200, 107, .05)); border: 1px solid rgba(243, 200, 107, .45); }
 .sum-hero.win .sum-net { color: var(--win-ink); }

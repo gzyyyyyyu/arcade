@@ -1,7 +1,7 @@
 /** 一步一步的大动画（TableHand）：一步操作、一手打完、新的一手发牌（table.ts 拆分） */
 import { el } from '../dom.ts';
 import { boardPos, buttonPos, isPacked, isTop, potPos } from '../layout.ts';
-import { badBeatTag, celebrate, coinBurst, edgeGlow, handBanner, potFlight, spotlight } from '../fx.ts';
+import { badBeatTag, celebrate, coinBurst, edgeGlow, handBanner, potFlight, spotlight, winRings } from '../fx.ts';
 import { play } from '../sound.ts';
 import type { Action, HandResult, LogEntry } from '../../core/table.ts';
 import type { View } from '../../core/view.ts';
@@ -176,7 +176,10 @@ export class TableHand {
       play(cele.tier === 2 ? 'cele2' : 'cele1');
       const quick = this.c.opts.quick?.() === true;
       celebrate(this.c.fx, { at: this.scene.seatPt(cele.seat), mid: this.motion.bigTextPt(cele.seat), w: this.c.g.w, h: this.c.g.h, pace: this.c.opts.pace(), tier: cele.tier, text: cele.text, quick });
-    } else if (mine > 0) play('win');
+    } else if (mine > 0) {
+      play('win');
+      winRings(this.c.fx, this.scene.seatPt(this.c.me), this.c.opts.pace());
+    }
     // 摊牌我亮了牌却没赢到：轻轻两个往下的音（弃牌认输不响）
     else if (!r.byFold && r.shown.some((x) => x.seat === this.c.me)) play('lose');
     // 摊牌：赢的牌型名在公共牌上方放大停一下（大牌庆祝自己有横幅，不再叠；结果条照旧）。只是画面，不占牌局时间

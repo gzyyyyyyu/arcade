@@ -19,6 +19,7 @@ import { TableProbe } from './table/probe.ts';
 import { TableMotion } from './table/motion.ts';
 import { TableHand } from './table/hand.ts';
 import type { SeatPeople, TableViewOpts } from './table/types.ts';
+import { seatName } from './table/result.ts';
 export type { TableViewOpts, SeatPeople } from './table/types.ts';
 export { seatName, resultLines } from './table/result.ts';
 
@@ -45,6 +46,11 @@ export class TableView {
 
   setMark(text: string): void {
     this.scene.setMark(text);
+  }
+  /** 这个座位在画面上叫什么（和名牌一样：真人用他的名字、电脑用人设名、我是"你"） */
+  nameOf(v: View, i: number): string {
+    const s = v.seats[i];
+    return s ? seatName(s, i === v.me, this.c.people?.[i]?.name ?? null) : '';
   }
   setPeople(p: SeatPeople[] | null): void {
     this.scene.setPeople(p);
