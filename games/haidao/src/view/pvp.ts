@@ -18,7 +18,8 @@ import { sfx } from './audio/sfx.ts';
 import { lackText } from './basefeel.ts';
 import { iconA } from './art.ts';
 import { trophyBadgeArt } from './art/trophybadge.ts';
-import { button, costRow, el, img, openModal, toast, uiRoot } from './ui.ts';
+import { PALETTE as P } from './art/index.ts';
+import { SEA_WAVES, button, costRow, el, img, openModal, toast, uiRoot } from './ui.ts';
 import { goalTick } from '../core/goals.ts';
 import { dayIndex, runAchievements } from './meta.ts';
 
@@ -106,7 +107,7 @@ function style(): void {
 .hd-ui .hd-pvp-chip.strong { background:#b3261e; color:#fff4dc; }
 .hd-ui .hd-pvp-gain { font-size:16px; padding:6px 14px; background:rgba(224,168,36,.25); }
 .hd-ui .hd-pvp-scout { display:flex; gap:10px; align-items:center; justify-content:center; margin:0 0 8px; }
-.hd-ui .hd-pvp-map { width:150px; flex:none; }
+.hd-ui .hd-pvp-map { width:150px; flex:none; box-sizing:border-box; padding:4px; border:2px solid ${P.ink}; border-radius:12px; background:${SEA_WAVES},radial-gradient(ellipse at 50% 45%,${P.seaLight},${P.sea} 55%,${P.seaDeep}); box-shadow:inset 0 0 0 2px rgba(255,255,255,.28),inset 0 6px 14px rgba(8,40,70,.3); }
 .hd-ui .hd-pvp-towers { display:flex; flex-direction:column; gap:2px; font-size:14px; }
 .hd-ui .hd-pvp-tcount { font-weight:900; }
 .hd-ui .hd-pvp-tower::before { content:''; display:inline-block; width:8px; height:8px; border-radius:2px; background:#c8423a; margin-right:6px; vertical-align:middle; }
