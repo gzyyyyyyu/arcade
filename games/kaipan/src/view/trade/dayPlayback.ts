@@ -1,3 +1,4 @@
+import { settleTier } from '../audio/logic.ts';
 import { BALANCE, faceOf, formatMoney, formatPoints, ipoToday, itemView, monthThemeView, runMonths, shortNeed, stockById, swanNotice, type GameEvent, type GameState, type HoldingMove, type StockMove } from '../../core/index.ts';
 import { floatText, pop, shake } from '../fx/effects.ts';
 import { swanCurtain, swanGlow } from '../fx/swan.ts';
@@ -292,6 +293,8 @@ export class DayPlayback {
         floatText(this.s, a, VIEW.w / 2, SHOUT_AT.y + 150, text, swanR.money < 0 ? COLOR.danger : 0x2e8b57, { size: 24, pop: true, hold: 1300, depth: 170 });
       }
       await rolling;
+      // 大赚的一天（和收盘音效的「大赚」同一档）：账户落定时一圈金光、洒金星，不占节拍
+      if (!fast && settleTier(acc.ret) === 'bigWin') this.s.top.celebrate(a);
     }
     await this.playIpo(events);
     if (report) {

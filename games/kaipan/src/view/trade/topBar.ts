@@ -742,6 +742,14 @@ export class TopBarView {
     return { x: this.account.x + this.account.width / 2, y: this.account.y + this.account.height / 2 };
   }
 
+  /** 大赚的一天收盘：账户数字外闪一圈金框、洒一撮金星（减少动态效果、关动画时不放）。 */
+  celebrate(anim: Animator): void {
+    const t = this.account;
+    flashBox(this.scene, anim, t.x - 8, t.y - 4, t.width + 16, t.height + 8, COLOR.gold, 61);
+    const c = this.accountAt();
+    sparkles(this.scene, anim, c.x, c.y, 16);
+  }
+
   /** 逐张结算时账户数字跳一下（比滚完那一下轻）。 */
   nudgeAccount(anim: Animator): void {
     pop(anim, this.account, 1.08);
