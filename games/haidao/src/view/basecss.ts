@@ -65,8 +65,10 @@ ${W} .hd-sheet .hd-up-foot { display:flex; flex-wrap:wrap; align-items:center; g
 ${W} .hd-sheet .hd-nextup-k { font-size:14px; font-weight:800; }
 ${W} .hd-sheet .hd-nextup .hd-upchip { min-height:44px; }
 ${W} .hd-sheet .hd-unlock, ${W} .hd-sheet .hd-rank { margin:0 0 6px; padding:6px 10px; }
-${W} .hd-sheet .hd-unlock .hd-items { margin:4px 0; }
-${W} .hd-sheet .hd-unlock .hd-need { margin:0; }
+/* 「升到 N 级开放：」和开放的东西排在同一行，放不下再折到下一行 */
+${W} .hd-sheet .hd-unlock { display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; }
+${W} .hd-sheet .hd-unlock .hd-items { margin:0; }
+${W} .hd-sheet .hd-unlock > p { flex:1 1 100%; margin:0; }
 
 /* 军械所研究（researchList）：兵种一整排网格，技能和英雄并排在下面；整张卡是按钮 */
 ${W} .hd-sheet .hd-rs { display:grid; grid-template-columns:minmax(0,3fr) minmax(0,2fr); gap:4px 8px; align-content:start; }
@@ -112,6 +114,12 @@ ${W} .hd-sheet .hd-up-more .hd-td-note { margin:6px 0 0; }
   ${W} .hd-sbody:has(.hd-rs) > .hd-up { grid-column:1; grid-row:1; grid-template-columns:150px minmax(0,1fr); }
   ${W} .hd-sbody:has(.hd-rs) > .hd-up-foot { grid-column:1; grid-row:2; }
   ${W} .hd-sbody:has(.hd-rs) > .hd-up-more { grid-column:2; grid-row:1 / span 2; }
+  /* 主寨：开放预告和王阶放右栏，不然主寨 8 级（多一块王阶）在 1280×720 上高出一截 */
+  ${W} .hd-base > .hd-sheet:has(.hd-unlock) { width:min(960px,calc(100% - 24px)); }
+  ${W} .hd-sbody:has(.hd-unlock) { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,380px); gap:0 14px; align-items:start; }
+  ${W} .hd-sbody:has(.hd-unlock) > .hd-up { grid-column:1; grid-row:1; }
+  ${W} .hd-sbody:has(.hd-unlock) > .hd-up-foot { grid-column:1; grid-row:2; }
+  ${W} .hd-sbody:has(.hd-unlock) > .hd-up-more { grid-column:2; grid-row:1 / span 2; }
 }
 /* 手机横屏：右侧面板。有其余内容（解锁预告、分叉、研究）时面板铺满宽，升级两栏在左、其余内容在右，底下一行收取 / 移动 / 接着升 */
 @media (orientation:landscape) and (max-height:500px) {
@@ -147,13 +155,13 @@ ${W} .hd-sheet .hd-up-more .hd-td-note { margin:6px 0 0; }
   ${W} .hd-sheet .hd-up-more .hd-td-branches { grid-template-columns:minmax(0,1fr); gap:8px; }
   ${W} .hd-sheet .hd-up-more .hd-td-branch { flex-direction:row; flex-wrap:wrap; align-items:center; gap:0 8px; padding:2px 8px; }
   ${W} .hd-sheet .hd-unlock, ${W} .hd-sheet .hd-rank { margin-bottom:4px; padding:4px 8px; }
-  ${W} .hd-sheet .hd-rank .hd-rank-head { margin:0 0 2px; }
-  ${W} .hd-sheet .hd-rank .hd-rank-pic { width:36px; height:40px; }
-  ${W} .hd-sheet .hd-rank .hd-rank-pic .hd-img { max-width:36px; max-height:40px; }
-  ${W} .hd-sheet .hd-rank .hd-rank-row { margin:0 0 2px; }
-  ${W} .hd-sheet .hd-rank .hd-rank-lack { margin:0 0 2px; }
-  ${W} .hd-sheet .hd-rank .hd-btn.hd-rank-go { min-height:44px; font-size:16px; margin:2px 0 0; }
-  ${W} .hd-sheet .hd-rank .hd-rank-note { margin:2px 0 0; }
+  ${W} .hd-sheet .hd-rank .hd-rank-head { margin:0 0 2px; gap:8px; }
+  ${W} .hd-sheet .hd-rank .hd-rank-pic { width:28px; height:32px; }
+  ${W} .hd-sheet .hd-rank .hd-rank-pic .hd-img { max-width:28px; max-height:32px; }
+  ${W} .hd-sheet .hd-rank .hd-rank-t { flex-direction:row; flex-wrap:wrap; align-items:baseline; gap:0 8px; }
+  ${W} .hd-sheet .hd-rank .hd-rank-bars { margin:0 0 2px; }
+  ${W} .hd-sheet .hd-rank .hd-rank-say { margin:0 0 2px; }
+  ${W} .hd-sheet .hd-rank .hd-btn.hd-rank-go { min-height:44px; font-size:16px; }
   ${W} .hd-sheet .hd-rs-top > .hd-img { height:24px !important; }
   ${W} .hd-sheet .hd-btn.hd-rs-card { padding:2px 4px; gap:2px; }
 }
@@ -188,6 +196,11 @@ ${W} .hd-sheet .hd-up-more .hd-td-note { margin:6px 0 0; }
   ${W} .hd-sheet .hd-up-foot .hd-nextup-k { font-size:12px; flex:none; }
   ${W} .hd-sheet .hd-up-foot .hd-upchip { flex:0 1 auto; min-width:0; padding:0 8px; font-size:12px; white-space:nowrap; }
   ${W} .hd-sheet .hd-up-acts .hd-btn { padding:0 8px; }
+  /* 主寨：描述放到「这一级 → 下一级」两张图右边，省出一整行给开放预告和王阶 */
+  ${W} .hd-sbody:has(.hd-unlock) > .hd-up:not(.max) { grid-template-columns:auto minmax(0,1fr); column-gap:8px; }
+  ${W} .hd-sbody:has(.hd-unlock) > .hd-up:not(.max) > .hd-up-side { display:contents; }
+  ${W} .hd-sbody:has(.hd-unlock) > .hd-up:not(.max) > .hd-up-side > * { grid-column:1 / -1; }
+  ${W} .hd-sbody:has(.hd-unlock) > .hd-up:not(.max) > .hd-up-side > .hd-desc { grid-column:2; grid-row:1; align-self:center; font-size:12px; }
 }
 @media (max-width:559px) and (orientation:portrait) and (max-height:700px) {
   ${W} .hd-sheet .hd-up-side > .hd-desc { font-size:12px; }
@@ -199,13 +212,25 @@ ${W} .hd-sheet .hd-up-more .hd-td-note { margin:6px 0 0; }
   ${W} .hd-sheet .hd-upbox { padding:4px 8px 6px; gap:4px; }
   ${W} .hd-sheet .hd-btn.hd-upbtn { min-height:44px; font-size:16px; }
   ${W} .hd-sheet .hd-unlock, ${W} .hd-sheet .hd-rank { margin-bottom:4px; padding:4px 8px; }
-  ${W} .hd-sheet .hd-rank .hd-rank-head { margin:0 0 2px; }
-  ${W} .hd-sheet .hd-rank .hd-rank-pic { width:36px; height:40px; }
-  ${W} .hd-sheet .hd-rank .hd-rank-pic .hd-img { max-width:36px; max-height:40px; }
-  ${W} .hd-sheet .hd-rank .hd-rank-row { margin:0 0 2px; }
-  ${W} .hd-sheet .hd-rank .hd-rank-lack { margin:0 0 2px; }
-  ${W} .hd-sheet .hd-rank .hd-btn.hd-rank-go { min-height:44px; font-size:16px; margin:2px 0 0; }
-  ${W} .hd-sheet .hd-rank .hd-rank-note { margin:2px 0 0; }
+  ${W} .hd-sheet .hd-rank .hd-rank-head { margin:0 0 2px; gap:8px; }
+  ${W} .hd-sheet .hd-rank .hd-rank-pic { width:28px; height:32px; }
+  ${W} .hd-sheet .hd-rank .hd-rank-pic .hd-img { max-width:28px; max-height:32px; }
+  ${W} .hd-sheet .hd-rank .hd-rank-t { flex-direction:row; flex-wrap:wrap; align-items:baseline; gap:0 8px; }
+  ${W} .hd-sheet .hd-rank .hd-rank-bars { margin:0 0 2px; }
+  ${W} .hd-sheet .hd-rank .hd-rank-say { margin:0 0 2px; }
+  ${W} .hd-sheet .hd-rank .hd-btn.hd-rank-go { min-height:44px; font-size:16px; }
+  ${W} .hd-sbody:has(.hd-unlock) .hd-uppic { width:60px; height:40px; }
+  ${W} .hd-sbody:has(.hd-unlock) .hd-uppic .hd-img { max-width:56px; max-height:36px; }
+  ${W} .hd-sbody:has(.hd-unlock) > .hd-up { row-gap:4px; margin-bottom:4px; }
+  ${W} .hd-sheet .hd-rank .hd-rank-pic { width:24px; height:28px; }
+  ${W} .hd-sheet .hd-rank .hd-rank-pic .hd-img { max-width:24px; max-height:28px; }
+  ${W} .hd-sheet .hd-rank .hd-rank-bar { height:10px; }
+  ${W} .hd-sheet .hd-rank .hd-rank-say { font-size:12px; }
+  ${W} .hd-base > .hd-sheet:has(.hd-up) .hd-unlock { padding:4px 8px; margin-bottom:4px; }
+  ${W} .hd-sheet .hd-unlock .hd-item .hd-img { width:24px !important; height:24px !important; }
+  ${W} .hd-sbody:has(.hd-unlock) > .hd-up-foot { margin-top:4px; }
+  ${W} .hd-sbody:has(.hd-unlock) > .hd-up-more { margin-bottom:0; }
+  ${W} .hd-sheet .hd-up-more > .hd-rank:last-child { margin-bottom:0; }
 }
 
 /* ---------- 海盗王阶（rankui.ts）：主寨面板里的称号、进度条、献上钮；顶栏船长钮上的王旗色点 ---------- */
@@ -216,25 +241,27 @@ ${W} .hd-rank .hd-rank-pic .hd-img { max-width:56px; max-height:64px; width:auto
 ${W} .hd-rank .hd-rank-t { display:flex; flex-direction:column; gap:2px; min-width:0; }
 ${W} .hd-rank .hd-rank-t b { font-size:16px; font-weight:900; }
 ${W} .hd-rank .hd-rank-t small { font-size:14px; color:#6b4a2a; font-weight:700; }
-${W} .hd-rank .hd-rank-row { display:flex; align-items:center; gap:8px; margin:0 0 4px; }
+${W} .hd-rank .hd-rank-bars { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px 12px; margin:0 0 4px; }
+${W} .hd-rank .hd-rank-row { display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:0 6px; }
+${W} .hd-rank .hd-rank-row > .hd-img { grid-row:1 / span 2; }
 ${W} .hd-rank .hd-rank-bar { flex:1 1 auto; min-width:40px; height:14px; border-radius:7px; border:2px solid rgba(94,55,25,.55); background:rgba(60,30,10,.18); overflow:hidden; }
 ${W} .hd-rank .hd-rank-bar i { display:block; height:100%; border-radius:5px; background:linear-gradient(#ffe885,#e0a824); transition:width .5s cubic-bezier(.2,.8,.2,1); }
-${W} .hd-rank .hd-rank-row:last-of-type .hd-rank-bar i { background:linear-gradient(#e9b878,#b97a3d); }
-${W} .hd-rank .hd-rank-n { flex:none; font-size:14px; font-weight:800; min-width:112px; text-align:right; }
-${W} .hd-rank .hd-rank-lack { margin:0 0 6px; color:${red}; font-weight:700; }
-${W} .hd-rank .hd-btn.hd-rank-go { width:100%; min-height:48px; font-size:20px; font-weight:900; gap:8px; margin:4px 0 0; }
+${W} .hd-rank .hd-rank-row:last-child .hd-rank-bar i { background:linear-gradient(#e9b878,#b97a3d); }
+${W} .hd-rank .hd-rank-bar { grid-column:2; }
+${W} .hd-rank .hd-rank-n { grid-column:2; font-size:14px; font-weight:800; text-align:right; white-space:nowrap; }
+${W} .hd-rank .hd-rank-say { margin:0 0 4px; }
+${W} .hd-rank .hd-rank-lack { color:${red}; font-weight:700; }
+${W} .hd-rank .hd-btn.hd-rank-go { width:100%; min-height:48px; font-size:20px; font-weight:900; gap:8px; margin:0; }
 ${W} .hd-rank .hd-btn.hd-rank-go:disabled { font-size:16px; }
-${W} .hd-rank .hd-rank-note { margin:6px 0 0; font-size:12px; }
+${W} .hd-rank .hd-rank-note { font-size:12px; }
 ${W} .hd-rank-lock { margin:6px 0 0; }
 ${W} .hd-rank-title { font-weight:800; }
 ${W} .hd-profile.hd-ranked { position:relative; }
 ${W} .hd-profile.hd-ranked::after { content:''; position:absolute; top:4px; right:4px; width:12px; height:12px; border-radius:50%; background:var(--rk); border:2px solid var(--rk-trim); box-shadow:0 0 0 1px #2b1a15, 0 0 6px var(--rk-trim); pointer-events:none; }
-}
 @media (max-width:559px) and (orientation:portrait) {
   ${W} .hd-rank { padding:6px 8px 8px; margin-bottom:6px; }
   ${W} .hd-rank .hd-rank-pic { width:44px; height:52px; }
   ${W} .hd-rank .hd-rank-pic .hd-img { max-width:44px; max-height:52px; }
-  ${W} .hd-rank .hd-rank-n { min-width:104px; }
   ${W} .hd-rank .hd-btn.hd-rank-go { min-height:44px; }
 }
 
@@ -302,6 +329,8 @@ ${W} .hd-scout-map { overflow:clip !important; }
 /* 手机竖屏：抽屉可以到顶栏下面，不再只给 60% */
 @media (max-width:559px) and (orientation:portrait) {
   ${W} .hd-base > .hd-sheet { max-height:calc(100% - 104px); padding:8px 10px 10px; }
+  /* 主寨面板（升级 + 开放预告 + 王阶 + 接着升）最高，准它顶到顶栏下沿；主寨的样子面板里有图 */
+  ${W} .hd-base > .hd-sheet:has(.hd-unlock) { max-height:calc(100% - 56px); }
   ${W} .hd-base > .hd-sheet .hd-head { margin-bottom:4px; }
   ${W} .hd-base > .hd-sheet .hd-desc { margin:0 0 6px; }
   ${W} .hd-fleetgrid { grid-template-columns:repeat(5,minmax(0,1fr)); gap:8px; }

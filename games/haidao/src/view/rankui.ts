@@ -36,20 +36,24 @@ export function rankBlock(bs: BaseScene, body: HTMLElement, reopen: () => void):
   el('small', '', v.next ? `下一阶：${v.next.name}` : '已经是海盗王', t);
   if (!v.next) return;
 
+  // 金、木两条并排（数在条下面），省一行高度，主寨面板在 360×640 上才放得下
+  const bars = el('div', 'hd-rank-bars', undefined, box);
   for (const k of ['gold', 'wood'] as const) {
-    const row = el('div', 'hd-rank-row', undefined, box);
+    const row = el('div', 'hd-rank-row', undefined, bars);
     row.appendChild(img(iconA(k), 22));
     const bar = el('span', 'hd-rank-bar', undefined, row);
     el('i', '', undefined, bar).style.width = `${pctOf(v.next.fund[k], v.next.cost[k])}%`;
     const n = el('span', 'hd-rank-n hd-n', `${fmt(v.next.fund[k])} / ${fmt(v.next.cost[k])}`, row);
     n.title = k === 'gold' ? '金币' : '木材';
   }
-  // 和手里的比：够一次献满就不标红，免得看着像"付不起"
-  const lack = lackText(v.next.left, p.res);
-  if (lack) el('p', 'hd-sub hd-rank-lack', `${lack}才能升到「${v.next.name}」`, box);
-  else el('p', 'hd-sub', `献上就升到「${v.next.name}」`, box);
-
+  // 和手里的比：够一次献满就不标红，免得看着像"付不起"；提醒接在同一段后面，不另占一行
   const r = donateRank(p);
+  const lack = lackText(v.next.left, p.res);
+  const say = el('p', 'hd-sub hd-rank-say', undefined, box);
+  if (lack) el('span', 'hd-rank-lack', `${lack}才能升到「${v.next.name}」。`, say);
+  else el('span', '', `献上就升到「${v.next.name}」。`, say);
+  el('span', 'hd-rank-note', r.ok ? '献进去拿不回来，只换外观，不加战力。' : '手里没有金币和木材可献。', say);
+
   const go = button('', 'hd-btn-gold hd-rank-go', () => donate(bs, reopen), box, 'confirm');
   if (r.ok) {
     el('span', '', '献上', go);
@@ -58,7 +62,6 @@ export function rankBlock(bs: BaseScene, body: HTMLElement, reopen: () => void):
     go.disabled = true;
     go.textContent = '献上';
   }
-  el('p', 'hd-sub hd-rank-note', r.ok ? '献进去拿不回来，只换外观，不加战力。' : '手里没有金币和木材可献。', box);
 }
 
 function donate(bs: BaseScene, reopen: () => void): void {
