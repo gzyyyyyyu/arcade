@@ -193,8 +193,10 @@ export function renderUnits(bs: BattleScene, frac: number, time: number, dt: num
     if (lod === 0) full++;
     // 被震晕：站住不动、整个人晃、头顶转星
     const stun = stunned(u, bs.st.tick);
+    // 规则里是 move、这一拍却没挪（没路、被挡住）就画站着，不然走路循环按距离推进，腿会定在半步上像卡住
+    const walking = u.mode === 'move' && (u.px === undefined || u.x !== u.px || u.y !== u.py);
     const udep = depthOf(o.x / UNIT, o.y / UNIT) + 0.4;
-    sp.rig.update({ x: w.x, y: w.y, depth: udep, face: sp.face, mode: stun ? 'idle' : u.mode === 'attack' ? 'attack' : u.mode === 'move' ? 'walk' : 'idle', dist: sp.dist, atk: stun ? -1 : atk, oy, sq: squash, alpha: 1, lod, full: every === 1 || (bs.frameN + id) % every === 0, wob: stun ? wobbleAt(time, id) : 0, gx: bs.devDir ? bs.devDir.gx : u.gx, gy: bs.devDir ? bs.devDir.gy : u.gy, gdown: stun }, time);
+    sp.rig.update({ x: w.x, y: w.y, depth: udep, face: sp.face, mode: stun ? 'idle' : u.mode === 'attack' ? 'attack' : walking ? 'walk' : 'idle', dist: sp.dist, atk: stun ? -1 : atk, oy, sq: squash, alpha: 1, lod, full: every === 1 || (bs.frameN + id) % every === 0, wob: stun ? wobbleAt(time, id) : 0, gx: bs.devDir ? bs.devDir.gx : u.gx, gy: bs.devDir ? bs.devDir.gy : u.gy, gdown: stun }, time);
     if (stun && lod !== 2) bs.stunMarks.mark(w.x, sp.rig.topY - 4, time, udep, ((u.stunUntil ?? 0) - tk) * STEP_MS);
     if (lod === 0) occ.check(sp.rig, sp.rig.c.depth, time);
     // 焦油（和命中减速）：还在减速期内就画兵身上的黑点、颜色发暗；减速到哪一拍只从核心读，画面不自己算
